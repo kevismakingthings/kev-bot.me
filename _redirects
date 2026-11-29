@@ -1,0 +1,3 @@
+# Old WordPress paths -> new static pages (Cloudflare Pages + Netlify)
+/photos        /gallery/   301
+/photos/       /gallery/   301
