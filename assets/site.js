@@ -14,9 +14,10 @@
      --win-open and --win-close.
      ========================================================== */
   const SETTINGS = {
-    // ---- Boot: BIOS screen (~20% of the time), then the splash logo (~80%) ----
-    biosMs: 730,             // BIOS text, first visit
-    splashMs: 2900,          // splash logo drawing + hold, first visit (waits longer if loading is slow)
+    // ---- Boot: BIOS screen, then the splash logo — an even 50/50 split ----
+    biosMs: 1800,            // BIOS text, first visit
+    splashMs: 1800,          // splash logo: drawing + hold + fade to black, first visit
+                             // (waits longer if loading is slow). Equal numbers = a 50/50 split.
     splashHoldMs: 300,       // the finished logo stays up this long (part of splashMs)
     repeatVisitSpeed: 0.3,   // later visits in the same browser session take this fraction of the time
     biosText: {
@@ -706,11 +707,12 @@
   }
 
   /* ========================================================
-     BOOT — part 1: BIOS text (~20% of the time)
+     BOOT — part 1: BIOS text (half the time)
             part 2: splash logo, drawn row by row of pixels as
-                    things load (~80% of the time)
+                    things load (the other half)
      ======================================================== */
   // Durations come from SETTINGS (biosMs, splashMs, splashHoldMs, repeatVisitSpeed).
+  const LOGO_FADE_MS = 180;   // the finished logo fading to black (counted inside splashMs)
 
   function loadImage(src) {
     return new Promise(res => {
@@ -787,7 +789,7 @@
     bios.addEventListener("pointerdown", onPointer);
 
     try {
-      /* ---- part 1: BIOS (~20%) ---- */
+      /* ---- part 1: BIOS (~50%) ---- */
       if (document.fonts && document.fonts.load) {
         await Promise.race([document.fonts.load('21px "VT323"').catch(() => {}), wait(700)]);
       }
@@ -827,12 +829,13 @@
       boot.append(tag("", "b-caret"));
       await pause(80);
 
-      /* ---- part 2: splash logo (~80%), drawn as loading progresses ---- */
+      /* ---- part 2: splash logo (~50%), drawn as loading progresses ---- */
       inBios = false;
       const draw = createSplash($(".splash-logo", bios), await logoReady);
       draw(0);
       bios.classList.add("is-splash");
-      const reveal = Math.max(1, SETTINGS.splashMs - SETTINGS.splashHoldMs) * speed;
+      // drawing time = what's left of splashMs after the hold and the fade to black
+      const reveal = Math.max(150, (SETTINGS.splashMs - SETTINGS.splashHoldMs) * speed - LOGO_FADE_MS);
       const QUICK = 260;   // skipping fast-forwards the drawing instead of cutting it
       let shown = 0, last = performance.now();
       for (;;) {
@@ -1179,7 +1182,7 @@
     const D = reduceMotion ? 220 : SETTINGS.homeEnterMs;
     if (bios) {
       bios.classList.add("is-leaving");
-      await wait(reduceMotion ? 0 : 180);
+      await wait(reduceMotion ? 0 : LOGO_FADE_MS);
     }
     if (bgCanvas) bgCanvas.style.transition = "none";   // on at once, hidden under the black screen
     html.classList.add("is-booted");

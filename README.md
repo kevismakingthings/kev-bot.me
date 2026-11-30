@@ -36,7 +36,7 @@ in the email block (the icon link and its drop-down label).
 
 ## Boot screen + splash logo
 
-Loading shows a quick BIOS screen (about 20% of the time), then the splash
+Loading shows a BIOS screen (half the time), then the splash
 logo, drawn pixel by pixel (row by row, left to right) as the site loads.
 The logo is `assets/img/splash-logo.png`, currently an 80x80 placeholder that
 says "logo coming soon :)". To use a real logo, replace that file with a

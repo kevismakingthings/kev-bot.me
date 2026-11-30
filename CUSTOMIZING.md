@@ -150,8 +150,8 @@ a shared Drive folder), not on the website.
 | Subpage window: opening (scales up from 0% at the center) | `--win-open` in `assets/style.css` (`:root`) | `.64s` |
 | Subpage window: closing (scales back down to 0%) | `--win-close` | `.44s` |
 | The dimmed, pixelated scene behind the window + its shadow and grain | follow the two above automatically | — |
-| BIOS screen | `SETTINGS.biosMs` in `assets/site.js` | `730` ms |
-| Splash logo (drawing + hold) | `SETTINGS.splashMs` / `splashHoldMs` | `2900` / `300` ms |
+| BIOS screen | `SETTINGS.biosMs` in `assets/site.js` | `1800` ms |
+| Splash logo (drawing + hold + fade to black) | `SETTINGS.splashMs` / `splashHoldMs` | `1800` / `300` ms (same as `biosMs` = an even split) |
 | Later visits in the same session | `SETTINGS.repeatVisitSpeed` (fraction of the time) | `0.3` |
 | After the splash: screen fades up from black while HOME pixel-fades, fades and scales in | `SETTINGS.homeEnterMs` | `500` ms |
 | Typing in the HOME heading | `SETTINGS.typing` | type 170, erase 100, hold 1300 ms |
