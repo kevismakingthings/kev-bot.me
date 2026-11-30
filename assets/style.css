@@ -113,19 +113,64 @@ html:not(.js) #bg { display: none; }
 }
 .home-snap[hidden] { display: none; }
 
+/* Behind an open window: a light tint, a shadow that rises over the lower
+   half (the scene "sinks" as the window floats up) and animated film grain.
+   Timings match the window: ~0.6s ease-out in, ~0.3s ease-in-out out. */
 #backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgba(4, 8, 30, .22);
+  overflow: hidden;
+  background: rgba(4, 8, 30, .1);
   opacity: 0;
   visibility: hidden;
-  transition: opacity .2s cubic-bezier(.4, 0, 1, 1), visibility 0s linear .2s;
+  transition: opacity .32s cubic-bezier(.65, 0, .35, 1), visibility 0s linear .32s;
 }
 #backdrop.is-on {
   opacity: 1;
   visibility: visible;
-  transition: opacity .26s cubic-bezier(.22, 1, .36, 1), visibility 0s;
+  transition: opacity .6s cubic-bezier(.33, 1, .68, 1), visibility 0s;
+}
+#backdrop::before {               /* brightness fades out from halfway down */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,
+    rgba(14, 18, 10, 0) 0%, rgba(14, 18, 10, 0) 50%,
+    rgba(14, 18, 10, .2) 66%, rgba(14, 18, 10, .44) 84%, rgba(14, 18, 10, .62) 100%);
+  transform: translateY(50%);
+  transition: transform .32s cubic-bezier(.65, 0, .35, 1);
+}
+#backdrop.is-on::before {
+  transform: none;
+  transition: transform .72s cubic-bezier(.22, 1, .36, 1);
+}
+#backdrop::after {                /* grain */
+  content: "";
+  position: absolute;
+  inset: -64px;
+  background-image: var(--grain, none);
+  background-size: 256px 256px;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity .2s linear;
+  animation: grain .64s steps(1, end) infinite paused;
+}
+#backdrop.is-on::after {
+  opacity: .7;
+  transition: opacity .5s cubic-bezier(.33, 1, .68, 1) .06s;
+  animation-play-state: running;
+}
+@keyframes grain {
+  0%     { transform: translate(0, 0); }
+  12.5%  { transform: translate(-22px, 14px); }
+  25%    { transform: translate(18px, -26px); }
+  37.5%  { transform: translate(-30px, -8px); }
+  50%    { transform: translate(26px, 22px); }
+  62.5%  { transform: translate(-12px, 30px); }
+  75%    { transform: translate(32px, -16px); }
+  87.5%  { transform: translate(-26px, -28px); }
 }
 
 /* ==========================================================
@@ -838,6 +883,8 @@ html:not(.js) #bios { display: none; }
   .reel-row { overflow-x: auto; }
   .sub-window, .sub-window.is-open { transform: none; translate: none; }
   .sub-window::after { display: none; }
+  #backdrop::after { animation: none; }
+  #backdrop::before, #backdrop.is-on::before { transform: none; }
   .tray-menu, ul.tray-menu li, .tray-btn svg { transition-duration: 0s !important; transition-delay: 0s !important; }
   .sub-window { transition: opacity .15s linear, visibility 0s linear .15s; }
   .sub-window.is-open { transition: opacity .15s linear, visibility 0s; }

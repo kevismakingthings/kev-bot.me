@@ -71,18 +71,23 @@
     const WOBBLE = 12, WOBBLE_PERIOD = 53;  // the two hues also lean apart / together a little
     const dim = tween(0);     // 0 = normal, 1 = pixelated + blurred (subpage open)
     let px = 0, cw = 0, ch = 0, image, pixels, dist, thresh, tmp;
-    let lastDraw = -1e9, dirty = true, lastDim = 0, shift = 0, t0 = null;
+    let lastDraw = -1e9, dirty = true, lastDim = 0, t0 = null, over = 0, drift = null;
 
     const basePx = () => (innerWidth < 700 ? 3 : 4);
+    // Extra canvas above the screen, so the whole background can slide down
+    // with the HOME window without uncovering a gap at the top.
+    const overscan = () => (innerWidth < 640 ? 60 : 220);
 
     function setup(p) {
       px = p;
+      over = overscan();
       cw = Math.max(1, Math.ceil(innerWidth / p));
-      ch = Math.max(1, Math.ceil(innerHeight / p));
+      ch = Math.max(1, Math.ceil((innerHeight + over) / p));
       canvas.width = cw;
       canvas.height = ch;
       canvas.style.width = cw * p + "px";
       canvas.style.height = ch * p + "px";
+      canvas.style.top = -over + "px";
       image = ctx.createImageData(cw, ch);
       pixels = new Uint32Array(image.data.buffer);
       tmp = new Uint8ClampedArray(image.data.length);
@@ -94,13 +99,12 @@
       computeDist();
     }
 
-    // Distance from the gradient's center; the center sinks a little
-    // (with the HOME window) while a subpage window is open.
+    // Distance from the gradient's center (the middle of the visible screen)
     function computeDist() {
-      const cx = cw / 2, cy = ch / 2, max = Math.hypot(cx, cy) || 1;
-      const oy = cy + shift * ch;
+      const half = innerHeight / 2 / px;
+      const cx = cw / 2, cy = over / px + half, max = Math.hypot(cx, half) || 1;
       for (let y = 0, i = 0; y < ch; y++) {
-        for (let x = 0; x < cw; x++, i++) dist[i] = Math.hypot(x + 0.5 - cx, y + 0.5 - oy) / max;
+        for (let x = 0; x < cw; x++, i++) dist[i] = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / max;
       }
       dirty = true;
     }
@@ -178,8 +182,6 @@
       const dv = dim.at(now);
       const want = Math.round(basePx() * (1 + dv * 1.5));
       if (want !== px) setup(want);
-      const s = reduceMotion ? 0 : Math.round(dv * 0.1 * ch) / ch;
-      if (s !== shift) { shift = s; computeDist(); }
       if (dv !== lastDim) { dirty = true; lastDim = dv; }
       if (dirty || (!reduceMotion && now - lastDraw >= 33)) {
         if (t0 == null) t0 = now;
@@ -189,9 +191,17 @@
       }
     }
 
+    // Slide the whole background down (px) as one piece, together with HOME
+    function slide(y) {
+      const v = Math.round(y * 10) / 10;
+      if (v === drift) return;
+      drift = v;
+      canvas.style.transform = v ? `translate3d(0, ${v}px, 0)` : "";
+    }
+
     setup(basePx());
     addEventListener("resize", () => setup(Math.round(basePx() * (1 + dim.at(performance.now()) * 1.5))));
-    return { frame, dim };
+    return { frame, dim, slide };
   }
 
   /* ========================================================
@@ -776,6 +786,21 @@
   const typing = createTyping($("[data-typing]"));
   const drops = createDrops(homeWin);
   const DEFAULT_TITLE = document.title;
+
+  // Film grain for the backdrop behind open windows (a small noise tile)
+  try {
+    const g = document.createElement("canvas");
+    g.width = g.height = 128;
+    const gctx = g.getContext("2d");
+    const img = gctx.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const light = Math.random() < 0.5;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = light ? 255 : 0;
+      img.data[i + 3] = Math.random() * (light ? 46 : 64);
+    }
+    gctx.putImageData(img, 0, 0);
+    html.style.setProperty("--grain", `url(${g.toDataURL("image/png")})`);
+  } catch (err) { /* no grain, no problem */ }
   const PAGES = {};
   let ready = false, entering = true, current = null, backPending = false, pendingFocus = null, homeDrift = 60;
 
@@ -977,6 +1002,7 @@
     if (bg) bg.frame(now);
     if (entering || !bg) return;
     const dv = bg.dim.at(now);
+    bg.slide(reduceMotion ? 0 : dv * homeDrift);   // background + HOME sink together
     if (bg.dim.target > 0 || dv > 0.002) {
       if (home.ghosted) home.render(1 + dv * 4, dv * 1.8, null, dv * homeDrift, dv);
     } else if (home.ghosted) {
