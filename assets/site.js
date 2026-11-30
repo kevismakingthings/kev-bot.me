@@ -73,7 +73,7 @@
     })();
     const dim = tween(0);     // 0 = normal, 1 = pixelated + blurred (subpage open)
     let px = 0, cw = 0, ch = 0, image, pixels, dist, thresh, tmp;
-    let lastDraw = -1e9, dirty = true, lastDim = 0;
+    let lastDraw = -1e9, dirty = true, lastDim = 0, shift = 0;
 
     const basePx = () => (innerWidth < 700 ? 3 : 4);
 
@@ -90,12 +90,19 @@
       tmp = new Uint8ClampedArray(image.data.length);
       dist = new Float32Array(cw * ch);
       thresh = new Float32Array(cw * ch);
-      const cx = cw / 2, cy = ch / 2, max = Math.hypot(cx, cy) || 1;
       for (let y = 0, i = 0; y < ch; y++) {
-        for (let x = 0; x < cw; x++, i++) {
-          dist[i] = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / max;
-          thresh[i] = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-        }
+        for (let x = 0; x < cw; x++, i++) thresh[i] = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      }
+      computeDist();
+    }
+
+    // Distance from the gradient's center; the center sinks a little
+    // (with the HOME window) while a subpage window is open.
+    function computeDist() {
+      const cx = cw / 2, cy = ch / 2, max = Math.hypot(cx, cy) || 1;
+      const oy = cy + shift * ch;
+      for (let y = 0, i = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++, i++) dist[i] = Math.hypot(x + 0.5 - cx, y + 0.5 - oy) / max;
       }
       dirty = true;
     }
@@ -167,6 +174,8 @@
       const dv = dim.at(now);
       const want = Math.round(basePx() * (1 + dv * 1.5));
       if (want !== px) setup(want);
+      const s = reduceMotion ? 0 : Math.round(dv * 0.1 * ch) / ch;
+      if (s !== shift) { shift = s; computeDist(); }
       if (dv !== lastDim) { dirty = true; lastDim = dv; }
       if (dirty || (!reduceMotion && now - lastDraw >= 33)) {
         draw(reduceMotion ? 0 : now / 1000, dv * 0.85);
@@ -367,6 +376,7 @@
   }
 
   function paintNode(ctx, el, isRoot, scale, underline) {
+    if (el.hasAttribute("data-no-snap")) return;
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") return;
     const op = isRoot ? 1 : parseFloat(cs.opacity);
@@ -455,7 +465,7 @@
     overlay.setAttribute("aria-hidden", "true");
     overlay.hidden = true;
     win.parentElement.append(overlay);
-    let mosaic = null, lastBlock = -1, ghosted = false, lastFilter = null, lastOpacity = null;
+    let mosaic = null, lastBlock = -1, ghosted = false, lastFilter = null, lastOpacity = null, lastShift = null;
 
     return {
       win,
@@ -466,8 +476,11 @@
         overlay.style.top = win.offsetTop - PAD + "px";
         lastBlock = -1;
       },
-      render(block, blur, opacity) {
+      render(block, blur, opacity, drift = 0, depth = 0) {
         if (!mosaic) return;
+        // drift (px) floats the HOME stand-in down; depth (0..1) shrinks it back a little
+        const tr = !reduceMotion && drift > 0.1 ? `translateY(${drift.toFixed(1)}px) scale(${(1 - depth * 0.04).toFixed(4)})` : "";
+        if (tr !== lastShift) { overlay.style.transform = tr; lastShift = tr; }
         const b = Math.max(1, Math.round(block));
         if (b !== lastBlock) { mosaic(b); lastBlock = b; }
         const f = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
@@ -546,6 +559,43 @@
         timer = null;
       },
     };
+  }
+
+  /* ========================================================
+     TRAY DROP-DOWNS — hover on desktop, tap on touch screens
+     ======================================================== */
+  function createDrops(root) {
+    const drops = $$("[data-drop]", root);
+    let pointer = "mouse";
+    const set = (d, on) => {
+      d.classList.toggle("is-open", on);
+      const btn = $(".tray-btn", d);
+      if (btn.tagName === "BUTTON") btn.setAttribute("aria-expanded", String(on));
+    };
+    const api = {
+      close(except) { drops.forEach(d => { if (d !== except && d.classList.contains("is-open")) set(d, false); }); },
+      open() { return drops.find(d => d.classList.contains("is-open")) || null; },
+    };
+    addEventListener("pointerdown", e => {
+      pointer = e.pointerType || "mouse";
+      if (!e.target.closest("[data-drop]")) api.close();
+    }, true);
+    for (const d of drops) {
+      const btn = $(".tray-btn", d);
+      btn.addEventListener("click", e => {
+        // A mouse (or keyboard) click on the email icon just opens the mail app;
+        // on touch screens the first tap shows the address instead.
+        const touch = e.detail !== 0 && pointer !== "mouse";
+        if (btn.tagName === "A" && !touch) return;
+        e.preventDefault();
+        const on = !d.classList.contains("is-open");
+        api.close(d);
+        set(d, on);
+      });
+      // picking an account (or the email) closes the menu behind it
+      for (const a of $$(".tray-menu a", d)) a.addEventListener("click", () => setTimeout(() => api.close(), 0));
+    }
+    return api;
   }
 
   /* ========================================================
@@ -713,9 +763,10 @@
   const bios = $("#bios");
   const home = createHome(homeWin);
   const typing = createTyping($("[data-typing]"));
+  const drops = createDrops(homeWin);
   const DEFAULT_TITLE = document.title;
   const PAGES = {};
-  let ready = false, entering = true, current = null, backPending = false, pendingFocus = null;
+  let ready = false, entering = true, current = null, backPending = false, pendingFocus = null, homeDrift = 60;
 
   for (const a of $$("[data-page]", homeWin)) {
     PAGES[a.dataset.page] = { id: a.dataset.page, href: a.getAttribute("href"), title: a.textContent.trim(), link: a, win: null, body: null, request: null };
@@ -808,12 +859,17 @@
       home.render(1, 0, null);
       home.ghost(true);
     }
+    // HOME sinks while the subpage floats up — far enough on big screens
+    // that its bottom edge peeks out below the subpage window.
+    const homeRect = homeWin.getBoundingClientRect();
+    homeDrift = innerWidth < 640 ? 40 : clamp(win.offsetTop + win.offsetHeight - homeRect.bottom + 34, 60, 190);
     typing.pause();
+    drops.close();
     pendingFocus = null;
-    win.classList.add("is-open");
+    win.classList.add("is-open", "was-open");
     backdrop.classList.add("is-on");
     desktop.inert = true;
-    bg && bg.dim.to(1, 300, ease.outCubic);
+    bg && bg.dim.to(1, 620, ease.outCubic);
     current = id;
     document.title = `${page.title} – kev_bot`;
     updateBodySize(page);
@@ -826,7 +882,7 @@
     setOrigin(page);
     page.win.classList.remove("is-open");
     backdrop.classList.remove("is-on");
-    bg && bg.dim.to(0, 240, ease.inOutCubic);
+    bg && bg.dim.to(0, 320, ease.inOutCubic);
     current = null;
     pendingFocus = page.link;
     document.title = DEFAULT_TITLE;
@@ -870,9 +926,14 @@
   }
   backdrop.addEventListener("click", requestClose);
   addEventListener("keydown", e => {
-    if (e.key === "Escape" && current) {
+    if (e.key !== "Escape") return;
+    if (current) {
       e.preventDefault();
       requestClose();
+    } else if (drops.open()) {
+      const d = drops.open();
+      drops.close();
+      $(".tray-btn", d).focus({ preventScroll: true });
     }
   });
 
@@ -892,7 +953,7 @@
     if (entering || !bg) return;
     const dv = bg.dim.at(now);
     if (bg.dim.target > 0 || dv > 0.002) {
-      if (home.ghosted) home.render(1 + dv * 4, dv * 1.8, null);
+      if (home.ghosted) home.render(1 + dv * 4, dv * 1.8, null, dv * homeDrift, dv);
     } else if (home.ghosted) {
       home.render(1, 0, null);
       home.ghost(false);

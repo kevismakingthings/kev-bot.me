@@ -27,6 +27,13 @@ To add a page: copy one of the page folders, change its title and the
 `index.html` (`<a href="/newpage/" data-page="newpage">`). A title-bar icon
 can be added in the `ICONS` list in `assets/site.js`.
 
+## Instagram + email icons
+
+They're at the bottom of the HOME window in `index.html` (look for
+`class="tray"`). Each Instagram account is one `<li>` in the menu; change the
+link or the name (music / photo / skate) there. The email address appears twice
+in the email block (the icon link and its drop-down label).
+
 ## Images
 
 Swap each placeholder `<div class="ph" …><span>name.jpg</span></div>` for

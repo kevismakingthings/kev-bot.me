@@ -35,17 +35,28 @@
             </ul>
           </nav>
 
-          <ul class="socials" role="list" aria-label="Instagram">
-            <li><a href="https://www.instagram.com/duck.truck.blading/" target="_blank" rel="noopener" aria-label="duck.truck.blading on Instagram">
-              <svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="ig-a" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs><rect x="1" y="1" width="30" height="30" rx="8" fill="url(#ig-a)"/><path d="M1 10a9 9 0 0 1 9-9h12a9 9 0 0 1 9 9v2.5C22 16 10 16 1 12.5z" fill="#fff" opacity=".2"/><rect x="8" y="8" width="16" height="16" rx="5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="16" cy="16" r="3.8" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="21.2" cy="10.8" r="1.3" fill="#fff"/></svg>
-              <span class="caption">duck.<wbr>truck.<wbr>blading</span></a></li>
-            <li><a href="https://www.instagram.com/kev_bots.shots/" target="_blank" rel="noopener" aria-label="kev_bots.shots on Instagram">
-              <svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="ig-b" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs><rect x="1" y="1" width="30" height="30" rx="8" fill="url(#ig-b)"/><path d="M1 10a9 9 0 0 1 9-9h12a9 9 0 0 1 9 9v2.5C22 16 10 16 1 12.5z" fill="#fff" opacity=".2"/><rect x="8" y="8" width="16" height="16" rx="5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="16" cy="16" r="3.8" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="21.2" cy="10.8" r="1.3" fill="#fff"/></svg>
-              <span class="caption">kev_bots.<wbr>shots</span></a></li>
-            <li><a href="https://www.instagram.com/kev_bot.prod/" target="_blank" rel="noopener" aria-label="kev_bot.prod on Instagram">
-              <svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="ig-c" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs><rect x="1" y="1" width="30" height="30" rx="8" fill="url(#ig-c)"/><path d="M1 10a9 9 0 0 1 9-9h12a9 9 0 0 1 9 9v2.5C22 16 10 16 1 12.5z" fill="#fff" opacity=".2"/><rect x="8" y="8" width="16" height="16" rx="5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="16" cy="16" r="3.8" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="21.2" cy="10.8" r="1.3" fill="#fff"/></svg>
-              <span class="caption">kev_bot.<wbr>prod</span></a></li>
-          </ul>
+          <div class="tray">
+            <!-- Instagram: drops down on hover (tap on phones) -->
+            <div class="tray-item" data-drop>
+              <button class="tray-btn" type="button" aria-expanded="false" aria-controls="ig-menu">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="ig-a" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs><rect x="1" y="1" width="30" height="30" rx="8" fill="url(#ig-a)"/><path d="M1 10a9 9 0 0 1 9-9h12a9 9 0 0 1 9 9v2.5C22 16 10 16 1 12.5z" fill="#fff" opacity=".2"/><rect x="8" y="8" width="16" height="16" rx="5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="16" cy="16" r="3.8" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="21.2" cy="10.8" r="1.3" fill="#fff"/></svg>
+                <span class="caption">instagram</span>
+              </button>
+              <ul class="tray-menu" id="ig-menu" role="list" aria-label="Instagram accounts" data-no-snap>
+                <li style="--i: 0"><a href="https://www.instagram.com/kev_bot.prod/" target="_blank" rel="noopener"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 12.2V3.6L13 2v8.4" fill="none" stroke="#14306f" stroke-width="1.6"/><ellipse cx="3.9" cy="12.3" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/><ellipse cx="11.3" cy="10.6" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/></svg>music</a></li>
+                <li style="--i: 1"><a href="https://www.instagram.com/kev_bots.shots/" target="_blank" rel="noopener"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>photo</a></li>
+                <li style="--i: 2"><a href="https://www.instagram.com/duck.truck.blading/" target="_blank" rel="noopener"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd23f" stroke="#6b4e00"/><circle cx="8" cy="8" r="2.5" fill="#fff" stroke="#6b4e00"/><circle cx="8" cy="8" r=".9" fill="#6b4e00"/></svg>skate</a></li>
+              </ul>
+            </div>
+            <!-- Email: label drops down on hover (tap on phones) -->
+            <div class="tray-item" data-drop>
+              <a class="tray-btn" href="mailto:kevismakingthings@gmail.com" aria-label="Email kevismakingthings@gmail.com">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mail-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde5c8"/></linearGradient></defs><rect x="2" y="6" width="28" height="20" rx="2.5" fill="url(#mail-g)" stroke="#4f6328" stroke-width="1.4"/><path d="M3.5 24.5l9.5-8.2M28.5 24.5L19 16.3" fill="none" stroke="#a2b47c" stroke-width="1.3"/><path d="M3 8.2l13 10 13-10" fill="none" stroke="#4f6328" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                <span class="caption">email</span>
+              </a>
+              <div class="tray-menu tray-label" data-no-snap><a href="mailto:kevismakingthings@gmail.com" tabindex="-1">kevismakingthings@gmail.com</a></div>
+            </div>
+          </div>
         </div>
       </main>
     </div>
