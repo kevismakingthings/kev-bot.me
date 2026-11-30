@@ -38,7 +38,7 @@
     },
 
     // ---- HOME window ----
-    homeEnterMs: 720,        // the pixel-blur fade-in after the boot screen
+    homeEnterMs: 500,        // HOME pixel-blur + fade + scale in, while the screen fades up from black
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
 
     // ---- Background ----
@@ -543,10 +543,12 @@
         overlay.style.top = win.offsetTop - PAD + "px";
         lastBlock = -1;
       },
-      render(block, blur, opacity, drift = 0, depth = 0) {
+      render(block, blur, opacity, drift = 0, depth = 0, zoom = 1) {
         if (!mosaic) return;
-        // drift (px) floats the HOME stand-in down; depth (0..1) shrinks it back a little
-        const tr = !reduceMotion && drift > 0.1 ? `translateY(${drift.toFixed(1)}px) scale(${(1 - depth * 0.04).toFixed(4)})` : "";
+        // drift (px) floats the HOME stand-in down; depth (0..1) shrinks it back a little;
+        // zoom scales it from its center (used by the entrance)
+        const sc = zoom * (1 - depth * 0.04);
+        const tr = !reduceMotion && (drift > 0.1 || Math.abs(sc - 1) > 0.0005) ? `translateY(${drift.toFixed(1)}px) scale(${sc.toFixed(4)})` : "";
         if (tr !== lastShift) { overlay.style.transform = tr; lastShift = tr; }
         const b = Math.max(1, Math.round(block));
         if (b !== lastBlock) { mosaic(b); lastBlock = b; }
@@ -563,22 +565,24 @@
     };
   }
 
-  function enterHome(home) {
+  function enterHome(home, D) {
     return new Promise(resolve => {
+      const STEPS = [28, 20, 14, 10, 7, 5, 3, 2, 1];
+      const ZOOM_FROM = 0.9;   // starts at 90% size and scales up from its center
       home.snapshot();
-      home.render(28, 5, 0);
+      home.render(STEPS[0], 5, 0, 0, 0, reduceMotion ? 1 : ZOOM_FROM);
       home.ghost(true);
       home.win.classList.add("is-shown");
-      const STEPS = [28, 20, 14, 10, 7, 5, 3, 2, 1];
-      const D = reduceMotion ? 220 : SETTINGS.homeEnterMs;
       const t0 = performance.now();
       const step = now => {
         const p = clamp((now - t0) / D, 0, 1);
-        if (reduceMotion) home.render(1, 0, p);
+        if (reduceMotion) home.render(1, 0, ease.outCubic(p));
         else {
           const e = ease.outCubic(p);
-          // chunky pixels step down evenly while a soft blur clears quickly
-          home.render(STEPS[Math.min(STEPS.length - 1, Math.floor(p * STEPS.length))], Math.pow(1 - e, 2) * 5, Math.min(1, p / 0.3));
+          // eased throughout: the pixel steps linger a moment at both ends, the blur clears,
+          // the window fades up and scales in from its center
+          const block = STEPS[Math.min(STEPS.length - 1, Math.floor(ease.inOutCubic(p) * STEPS.length))];
+          home.render(block, Math.pow(1 - e, 2) * 5, ease.outCubic(Math.min(1, p / 0.6)), 0, 0, ZOOM_FROM + (1 - ZOOM_FROM) * e);
         }
         if (p < 1) requestAnimationFrame(step);
         else {
@@ -1151,15 +1155,23 @@
     }
     session.set("kb-booted", "1");
 
+    // Hand-off: the logo fades to black, then the screen fades up from black
+    // while the HOME window pixel-fades in (both over the same time).
+    const D = reduceMotion ? 220 : SETTINGS.homeEnterMs;
     if (bios) {
-      bios.classList.add("is-done");
-      setTimeout(() => bios.remove(), 320);
-      await wait(140);
+      bios.classList.add("is-leaving");
+      await wait(reduceMotion ? 0 : 180);
     }
+    if (bgCanvas) bgCanvas.style.transition = "none";   // on at once, hidden under the black screen
     html.classList.add("is-booted");
-    await wait(reduceMotion ? 0 : 160);
+    if (bios) {
+      bios.style.setProperty("--reveal", D + "ms");
+      void bios.offsetWidth;
+      bios.classList.add("is-done");
+      setTimeout(() => bios.remove(), D + 120);
+    }
     try {
-      await enterHome(home);
+      await enterHome(home, D);
     } catch (err) {
       console.error(err);
       home.ghost(false);

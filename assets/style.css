@@ -74,6 +74,9 @@ body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;   /* no double-tap zoom on taps; pinch zoom still works */
 }
+/* With JavaScript the animated canvas is the background; black underneath
+   means nothing bright can flash before it appears. */
+html.js body { background: #000; }
 img { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; }
 
@@ -585,7 +588,8 @@ body.standalone .sub-window {
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
-  transition: opacity .25s cubic-bezier(.4, 0, 1, 1);
+  /* leaving: a smooth fade from black, timed by site.js to the HOME entrance */
+  transition: opacity var(--reveal, .5s) cubic-bezier(.37, 0, .63, 1);
   animation: failsafe-hide 0s linear 20s forwards;
 }
 #bios::after {                  /* faint CRT scanlines */
@@ -627,7 +631,9 @@ html:not(.js) #bios { display: none; }
   display: block;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
+  transition: opacity .18s cubic-bezier(.4, 0, 1, 1);
 }
+#bios.is-leaving .splash-logo { opacity: 0; }   /* the logo fades to black first */
 .splash-logo.is-smooth { image-rendering: auto; }
 
 /* ==========================================================
