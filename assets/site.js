@@ -940,15 +940,73 @@
     fillWindow(page);
   }
 
+  /* ---------- photos: each screen gets a copy that's just big enough ----------
+     tools/optimize-images.py writes NAME.jpg plus smaller NAME.480w.jpg, NAME.960w.jpg…
+     and lists them in assets/img/sizes.json. Photos found there are held back until
+     their window is laid out, then given the smallest copy that's still sharp for
+     their box on this screen (so phones never download the full-size file). */
+  const IMG_DIR = "/assets/img/";
+  let photoSizes = {};
+
+  function loadPhotoSizes() {
+    return fetch(IMG_DIR + "sizes.json", { credentials: "same-origin" })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => { if (j && typeof j === "object") photoSizes = j; })
+      .catch(() => {});
+  }
+
+  function photoKey(src) {       // "/assets/img/beach.jpg" -> "beach.jpg"
+    try {
+      const u = new URL(src, location.href);
+      return u.origin === location.origin && u.pathname.startsWith(IMG_DIR) ? decodeURIComponent(u.pathname.slice(IMG_DIR.length)) : null;
+    } catch (e) { return null; }
+  }
+
+  // Before content enters the page: stop the browser starting the full-size download
+  function holdPhotos(root) {
+    for (const img of root.querySelectorAll("img[src]")) {
+      const key = photoKey(img.getAttribute("src"));
+      if (key && photoSizes[key]) {
+        img.setAttribute("data-full", img.getAttribute("src"));
+        img.removeAttribute("src");
+      }
+    }
+  }
+
+  // After layout: pick the smallest copy that's still sharp (only ever upgrades)
+  function pickPhotos(root) {
+    const dpr = clamp(window.devicePixelRatio || 1, 1, 3);
+    for (const img of root.querySelectorAll("img[data-full]")) {
+      const full = img.getAttribute("data-full"), info = photoSizes[photoKey(full)];
+      let src = full, w = info ? info.w : Infinity;
+      const box = img.offsetWidth || img.offsetHeight ? img : img.parentElement;
+      const bw = box ? box.offsetWidth : 0, bh = box ? box.offsetHeight : 0;
+      if (info && (bw || bh)) {
+        // object-fit: cover can crop, so the photo may need to be wider than its box
+        const need = Math.max(bw, bh * (info.w / info.h)) * dpr;
+        for (const s of (info.sizes || []).slice().sort((a, b) => a - b)) {
+          if (s >= need) { w = s; src = full.replace(/\.[a-z0-9]+$/i, `.${s}w.jpg`); break; }
+        }
+      }
+      if (!img.getAttribute("src") || w > (+img.dataset.w || 0)) {
+        img.decoding = "async";
+        img.src = src;
+        img.dataset.w = w === Infinity ? 1e9 : w;
+      }
+    }
+  }
+
   function fillWindow(page) {
     const body = page.body;
     if (!page.request) {
       body.innerHTML = '<div class="win-status"><p>Loading…</p></div>';
     }
     fetchPage(page).then(content => {
+      holdPhotos(content);
       body.replaceChildren(document.importNode(content, true));
-      initContent(body);
       updateBodySize(page);
+      pickPhotos(body);
+      initContent(body);
     }, () => {
       body.innerHTML = '<div class="win-status"><div><p>Couldn’t load this page. Check your connection and try again.</p><button class="btn" type="button">Retry</button></div></div>';
       $("button", body).addEventListener("click", () => fillWindow(page));
@@ -995,6 +1053,7 @@
     current = id;
     document.title = `${page.title} – kev_bot`;
     updateBodySize(page);
+    pickPhotos(page.body);
     requestAnimationFrame(() => { if (current === id) page.body.focus({ preventScroll: true }); });
   }
 
@@ -1069,7 +1128,7 @@
   addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (current) updateBodySize(PAGES[current]);
+      if (current) { updateBodySize(PAGES[current]); pickPhotos(PAGES[current].body); }
       if (home.ghosted && !entering) home.snapshot();
     }, 120);
   });
@@ -1103,7 +1162,7 @@
     const fonts = document.fonts && document.fonts.load
       ? [document.fonts.load('700 32px "Pixelify Sans"'), document.fonts.load('400 32px "Pixelify Sans"')]
       : [];
-    const loading = startLoading([...fonts, ...Object.values(PAGES).map(fetchPage), prepareImages(homeWin)], 7000);
+    const loading = startLoading([...fonts, loadPhotoSizes(), ...Object.values(PAGES).map(fetchPage), prepareImages(homeWin)], 7000);
 
     const logoEl = bios && $(".splash-logo", bios);
     const logoReady = loadImage(logoEl && logoEl.dataset.src);

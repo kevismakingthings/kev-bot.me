@@ -92,24 +92,56 @@ Every gray striped box is a placeholder, like this:
 <div class="ph tall" role="img" aria-label="Placeholder for family2-1.jpg"><span>family2-1.jpg</span></div>
 ```
 
-1. Put the photo in `assets/img/`. Use JPEG or WebP, about 1600px on the long side, ideally under 400 KB.
-2. Swap the box's inside for an `<img>`. Keep the box's classes, drop `role` and `aria-label`:
-   ```html
-   <div class="ph tall"><img src="/assets/img/family2-1.jpg" alt="Describe the photo" loading="lazy"></div>
-   ```
-   The box keeps its size and shape, and the photo fills it, cropped to fit.
+**Step 1: make web copies of your photos.** Keep your full-resolution originals in a folder outside the
+site, for example `~/Pictures/kev-bot-originals/`. Don't put camera files straight into the repo; they're
+huge and would make the site slow. Then, from the site folder, run:
 
-Where they are:
+```bash
+python3 tools/optimize-images.py ~/Pictures/kev-bot-originals
+```
+
+For each photo, this writes into `assets/img/` a main copy (`NAME.jpg`, longest side 1800px) and
+smaller copies (`NAME.480w.jpg`, `NAME.960w.jpg`, `NAME.1440w.jpg`). It lists them in
+`assets/img/sizes.json`; don't edit that file by hand. The copies:
+
+- are turned the right way up and converted to standard web colors
+- have hidden metadata removed: camera info, dates and **GPS location**
+- are usually 50–300 KB instead of several MB
+
+File names are simplified: `IMG 2041 (1).JPG` becomes `img-2041-1.jpg`. Run it again any time you add
+photos; it skips ones that haven't changed. Your originals are never modified.
+
+- **A photo shown large** (like the about cover): give it a bigger main copy with
+  `python3 tools/optimize-images.py --long 2400 ~/Pictures/kev-bot-originals/cover.jpg`.
+  It remembers that size on later runs.
+- **Needs:** Pillow. On Ubuntu: `sudo apt install python3-pil`. iPhone `.heic` photos also need
+  `python3 -m pip install --user pillow-heif`. Camera RAW files: export them as JPEG first.
+
+**Step 2: put the photo in the page.** Swap the box's inside for an `<img>`. Keep the box's classes and
+drop `role` and `aria-label`:
+
+```html
+<div class="ph tall"><img src="/assets/img/family2-1.jpg" alt="Describe the photo"></div>
+```
+
+The box keeps its size and shape, and the photo fills it, cropped to fit. **Phones get a smaller copy
+automatically:** when a window opens, the site measures each photo's box and loads the smallest copy
+that's still sharp on that screen. A phone never downloads the full-size file for a small tile.
+
+Where the placeholders are:
 
 | Page | Placeholder |
 | --- | --- |
-| `about/index.html` | The cover photo behind "GOING WITHOUT KNOWING" |
+| `about/index.html` | The cover photo behind "GOING WITHOUT KNOWING" (use `--long 2400` for this one) |
 | `gallery/index.html` | 12 photos in the scrolling reel: `tall` is portrait (3:4), `wide` is landscape (3:2). Add each photo once; the loop copies them itself |
 | `gallery/index.html` | Your photo next to the intro (`intro-photo`) |
 | `tinker/index.html` | `lightsbrain.jpg` |
 
 **Intro text (photos page):** replace the bracketed text inside `<div class="intro-box">`, then remove the
 `intro-box` class to drop the dashed outline.
+
+**Client deliveries:** full-resolution files for clients belong in a gallery service (Pixieset, SmugMug,
+a shared Drive folder), not on the website.
 
 ## 6. Animation timings
 

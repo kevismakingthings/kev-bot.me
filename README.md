@@ -47,8 +47,13 @@ time and shown scaled up with crisp edges. Timings are `SPLASH_MS` and
 
 ## Images
 
-Swap each placeholder `<div class="ph" …><span>name.jpg</span></div>` for
+Keep full-resolution originals outside the repo and run
+`python3 tools/optimize-images.py ~/Pictures/kev-bot-originals`. It writes
+web-sized, metadata-free copies to `assets/img/` (plus smaller copies that
+phones load automatically). Then swap each placeholder
+`<div class="ph" …><span>name.jpg</span></div>` for
 `<div class="ph"><img src="/assets/img/name.jpg" alt="Describe the photo"></div>`.
+Details in CUSTOMIZING.md, section 5.
 
 ## Run it locally
 
