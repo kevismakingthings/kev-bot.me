@@ -115,10 +115,9 @@ Where they are:
 
 | What | Where | Now |
 | --- | --- | --- |
-| Subpage window: grows out of its link | `--win-pop` in `assets/style.css` (`:root`) | `.4s` |
-| Subpage window: floats up into place | `--win-float` | `.78s` |
-| Subpage window: closing | `--win-close` | `.3s` |
-| HOME window + background sinking, shadow + grain rising, side motion blur | follow the three above automatically | — |
+| Subpage window: opening (scales up from 0% at the center) | `--win-open` in `assets/style.css` (`:root`) | `.32s` |
+| Subpage window: closing (scales back down to 0%) | `--win-close` | `.22s` |
+| The dimmed, pixelated scene behind the window + its shadow and grain | follow the two above automatically | — |
 | BIOS screen | `SETTINGS.biosMs` in `assets/site.js` | `730` ms |
 | Splash logo (drawing + hold) | `SETTINGS.splashMs` / `splashHoldMs` | `2900` / `300` ms |
 | Later visits in the same session | `SETTINGS.repeatVisitSpeed` (fraction of the time) | `0.3` |

@@ -11,7 +11,7 @@
   /* ==========================================================
      SETTINGS — the easy-to-change bits (see CUSTOMIZING.md).
      Subpage window timings live in assets/style.css instead:
-     --win-pop, --win-float and --win-close.
+     --win-open and --win-close.
      ========================================================== */
   const SETTINGS = {
     // ---- Boot: BIOS screen (~20% of the time), then the splash logo (~80%) ----
@@ -114,23 +114,18 @@
     const WOBBLE = 12, WOBBLE_PERIOD = 53;  // the two hues also lean apart / together a little
     const dim = tween(0);     // 0 = normal, 1 = pixelated + blurred (subpage open)
     let px = 0, cw = 0, ch = 0, image, pixels, dist, thresh, tmp;
-    let lastDraw = -1e9, dirty = true, lastDim = 0, t0 = null, over = 0, drift = null;
+    let lastDraw = -1e9, dirty = true, lastDim = 0, t0 = null;
 
     const basePx = () => (innerWidth < 700 ? 3 : 4);
-    // Extra canvas above the screen, so the whole background can slide down
-    // with the HOME window without uncovering a gap at the top.
-    const overscan = () => (innerWidth < 640 ? 60 : 220);
 
     function setup(p) {
       px = p;
-      over = overscan();
       cw = Math.max(1, Math.ceil(innerWidth / p));
-      ch = Math.max(1, Math.ceil((innerHeight + over) / p));
+      ch = Math.max(1, Math.ceil(innerHeight / p));
       canvas.width = cw;
       canvas.height = ch;
       canvas.style.width = cw * p + "px";
       canvas.style.height = ch * p + "px";
-      canvas.style.top = -over + "px";
       image = ctx.createImageData(cw, ch);
       pixels = new Uint32Array(image.data.buffer);
       tmp = new Uint8ClampedArray(image.data.length);
@@ -145,7 +140,7 @@
     // Distance from the gradient's center (the middle of the visible screen)
     function computeDist() {
       const half = innerHeight / 2 / px;
-      const cx = cw / 2, cy = over / px + half, max = Math.hypot(cx, half) || 1;
+      const cx = cw / 2, cy = half, max = Math.hypot(cx, half) || 1;
       for (let y = 0, i = 0; y < ch; y++) {
         for (let x = 0; x < cw; x++, i++) dist[i] = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / max;
       }
@@ -234,17 +229,9 @@
       }
     }
 
-    // Slide the whole background down (px) as one piece, together with HOME
-    function slide(y) {
-      const v = Math.round(y * 10) / 10;
-      if (v === drift) return;
-      drift = v;
-      canvas.style.transform = v ? `translate3d(0, ${v}px, 0)` : "";
-    }
-
     setup(basePx());
     addEventListener("resize", () => setup(Math.round(basePx() * (1 + dim.at(performance.now()) * 1.5))));
-    return { frame, dim, slide };
+    return { frame, dim };
   }
 
   /* ========================================================
@@ -543,12 +530,10 @@
         overlay.style.top = win.offsetTop - PAD + "px";
         lastBlock = -1;
       },
-      render(block, blur, opacity, drift = 0, depth = 0, zoom = 1) {
+      render(block, blur, opacity, zoom = 1) {
         if (!mosaic) return;
-        // drift (px) floats the HOME stand-in down; depth (0..1) shrinks it back a little;
-        // zoom scales it from its center (used by the entrance)
-        const sc = zoom * (1 - depth * 0.04);
-        const tr = !reduceMotion && (drift > 0.1 || Math.abs(sc - 1) > 0.0005) ? `translateY(${drift.toFixed(1)}px) scale(${sc.toFixed(4)})` : "";
+        // zoom scales the HOME stand-in from its center (used by the entrance)
+        const tr = !reduceMotion && Math.abs(zoom - 1) > 0.0005 ? `scale(${zoom.toFixed(4)})` : "";
         if (tr !== lastShift) { overlay.style.transform = tr; lastShift = tr; }
         const b = Math.max(1, Math.round(block));
         if (b !== lastBlock) { mosaic(b); lastBlock = b; }
@@ -570,7 +555,7 @@
       const STEPS = [28, 20, 14, 10, 7, 5, 3, 2, 1];
       const ZOOM_FROM = 0.9;   // starts at 90% size and scales up from its center
       home.snapshot();
-      home.render(STEPS[0], 5, 0, 0, 0, reduceMotion ? 1 : ZOOM_FROM);
+      home.render(STEPS[0], 5, 0, reduceMotion ? 1 : ZOOM_FROM);
       home.ghost(true);
       home.win.classList.add("is-shown");
       const t0 = performance.now();
@@ -582,7 +567,7 @@
           // eased throughout: the pixel steps linger a moment at both ends, the blur clears,
           // the window fades up and scales in from its center
           const block = STEPS[Math.min(STEPS.length - 1, Math.floor(ease.inOutCubic(p) * STEPS.length))];
-          home.render(block, Math.pow(1 - e, 2) * 5, ease.outCubic(Math.min(1, p / 0.6)), 0, 0, ZOOM_FROM + (1 - ZOOM_FROM) * e);
+          home.render(block, Math.pow(1 - e, 2) * 5, ease.outCubic(Math.min(1, p / 0.6)), ZOOM_FROM + (1 - ZOOM_FROM) * e);
         }
         if (p < 1) requestAnimationFrame(step);
         else {
@@ -912,7 +897,7 @@
     html.style.setProperty("--grain", `url(${g.toDataURL("image/png")})`);
   } catch (err) { /* no grain, no problem */ }
   const PAGES = {};
-  let ready = false, entering = true, current = null, backPending = false, pendingFocus = null, homeDrift = 60;
+  let ready = false, entering = true, current = null, backPending = false, pendingFocus = null;
 
   for (const a of $$("[data-page]", homeWin)) {
     PAGES[a.dataset.page] = { id: a.dataset.page, href: a.getAttribute("href"), title: a.textContent.trim(), link: a, win: null, body: null, request: null };
@@ -989,47 +974,24 @@
     if (page.body) page.win.style.setProperty("--body-h", page.body.clientHeight + "px");
   }
 
-  // Where the window shrinks to / grows from: the link in the HOME list
-  function setOrigin(page) {
-    const win = page.win;
-    const lr = page.link.getBoundingClientRect();
-    const ww = win.offsetWidth, wh = win.offsetHeight;
-    if (!ww || !wh) return;
-    const cx = win.offsetLeft + ww / 2, cy = win.offsetTop + wh / 2;
-    const s = clamp(lr.width / ww, 0.04, 0.3);
-    win.style.setProperty("--from", `translate(${(lr.left + lr.width / 2 - cx).toFixed(1)}px, ${(lr.top + lr.height / 2 - cy).toFixed(1)}px) scale(${s.toFixed(3)})`);
-  }
-
   function openPage(id) {
     const page = PAGES[id];
     if (!page || current === id) return;
     if (current) closeWindow();
     if (!page.win) buildWindow(page);
     const win = page.win;
-
-    // Fully closed? Jump to the link's position without animating, then pop.
-    if (getComputedStyle(win).visibility === "hidden") {
-      win.style.transition = "none";
-      setOrigin(page);
-      void win.offsetWidth;
-      win.style.transition = "";
-    }
     if (!home.ghosted) {
       home.snapshot();
       home.render(1, 0, null);
       home.ghost(true);
     }
-    // HOME sinks while the subpage floats up — far enough on big screens
-    // that its bottom edge peeks out below the subpage window.
-    const homeRect = homeWin.getBoundingClientRect();
-    homeDrift = innerWidth < 640 ? 40 : clamp(win.offsetTop + win.offsetHeight - homeRect.bottom + 34, 60, 190);
     typing.pause();
     drops.close();
     pendingFocus = null;
-    win.classList.add("is-open", "was-open");
+    win.classList.add("is-open");
     backdrop.classList.add("is-on");
     desktop.inert = true;
-    bg && bg.dim.to(1, cssMs("--win-float", 780) * 0.9, ease.outCubic);
+    bg && bg.dim.to(1, cssMs("--win-open", 320), ease.outCubic);
     current = id;
     document.title = `${page.title} – kev_bot`;
     updateBodySize(page);
@@ -1039,16 +1001,15 @@
   function closeWindow() {
     const page = PAGES[current];
     if (!page) return;
-    setOrigin(page);
     page.win.classList.remove("is-open");
     backdrop.classList.remove("is-on");
-    bg && bg.dim.to(0, cssMs("--win-close", 300) * 1.2, ease.inOutCubic);
+    bg && bg.dim.to(0, cssMs("--win-close", 220) * 1.2, ease.outCubic);
     current = null;
     pendingFocus = page.link;
     document.title = DEFAULT_TITLE;
   }
 
-  // Read a CSS time variable (e.g. --win-float: .78s) in milliseconds
+  // Read a CSS time variable (e.g. --win-open: .32s) in milliseconds
   function cssMs(name, fallback) {
     const v = getComputedStyle(html).getPropertyValue(name).trim();
     const n = parseFloat(v);
@@ -1119,9 +1080,8 @@
     if (bg) bg.frame(now);
     if (entering || !bg) return;
     const dv = bg.dim.at(now);
-    bg.slide(reduceMotion ? 0 : dv * homeDrift);   // background + HOME sink together
     if (bg.dim.target > 0 || dv > 0.002) {
-      if (home.ghosted) home.render(1 + dv * 4, dv * 1.8, null, dv * homeDrift, dv);
+      if (home.ghosted) home.render(1 + dv * 4, dv * 1.8, null);
     } else if (home.ghosted) {
       home.render(1, 0, null);
       home.ghost(false);
