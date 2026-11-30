@@ -1,2 +1,4 @@
-Drop kev_font.woff2 here (from your WordPress uploads: /wp-content/uploads/fonts/kev_font.woff2).
-Until it exists, the site falls back to "Sora" from Google Fonts.
+Fonts used by the site (both SIL Open Font License, see the OFL-*.txt files):
+- Pixelify Sans: headings and the "hi, i'm kev_bot" title
+- VT323: the BIOS boot screen
+Body text uses system fonts in the Windows XP style (Tahoma / Verdana / Trebuchet MS).

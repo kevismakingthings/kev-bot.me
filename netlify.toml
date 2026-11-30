@@ -2,7 +2,9 @@
 [build]
   publish = "."
 
+# Fonts never change, so cache them for a year. Everything else uses
+# Netlify's default (re-checked on each visit), so edits show up right away.
 [[headers]]
-  for = "/assets/*"
+  for = "/assets/fonts/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800"
+    Cache-Control = "public, max-age=31536000, immutable"

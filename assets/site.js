@@ -1,36 +1,957 @@
-// Typing effect on the home page: cycles the punctuation after "Hi, I'm Kev_Bot"
+/* ==========================================================
+   kev_bot.me — desktop edition
+   - BIOS boot screen that waits for fonts + page content
+   - dithered, pulsing background (canvas)
+   - HOME window that "pixel-blurs" in
+   - subpage windows that pop out of the HOME list
+   ========================================================== */
 (() => {
-  const el = document.querySelector("[data-typing]");
-  if (!el) return;
-  const words = JSON.parse(el.dataset.typing);
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) { el.textContent = words[0]; return; }
+  "use strict";
 
-  const TYPE = 180, ERASE = 110, HOLD = 1300, GAP = 350;
-  let w = 0, i = 0, erasing = false;
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const html = document.documentElement;
 
-  function tick() {
-    const word = words[w];
-    if (!erasing) {
-      el.textContent = word.slice(0, ++i);
-      if (i === word.length) { erasing = true; return setTimeout(tick, HOLD); }
-      return setTimeout(tick, TYPE);
-    }
-    el.textContent = word.slice(0, --i);
-    if (i === 0) { erasing = false; w = (w + 1) % words.length; return setTimeout(tick, GAP); }
-    setTimeout(tick, ERASE);
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduceMotion = motion.matches;
+  const onMotion = e => { reduceMotion = e.matches; };
+  if (motion.addEventListener) motion.addEventListener("change", onMotion);
+  else if (motion.addListener) motion.addListener(onMotion);
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = {
+    outCubic: t => 1 - Math.pow(1 - t, 3),
+    inOutCubic: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    inCubic: t => t * t * t,
+  };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const nextFrame = () => new Promise(r => requestAnimationFrame(r));
+  const dpr = () => clamp(window.devicePixelRatio || 1, 1, 3);
+  const session = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+  };
+
+  /* A value that eases toward a target and can be retargeted mid-flight. */
+  function tween(value) {
+    let from = value, to = value, t0 = 0, dur = 0, fn = ease.outCubic;
+    return {
+      get target() { return to; },
+      at(now) {
+        if (dur <= 0) return to;
+        return lerp(from, to, fn(clamp((now - t0) / dur, 0, 1)));
+      },
+      to(target, ms, easing = ease.outCubic) {
+        const now = performance.now();
+        from = this.at(now);
+        to = target;
+        t0 = now;
+        dur = ms;
+        fn = easing;
+      },
+    };
   }
-  tick();
-})();
 
-// Photo reel: duplicate each row's photos so the CSS scroll loops seamlessly
-(() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  document.querySelectorAll(".reel-track").forEach(track => {
-    [...track.children].forEach(el => {
-      const copy = el.cloneNode(true);
-      copy.setAttribute("aria-hidden", "true");
-      track.append(copy);
+  /* ========================================================
+     BACKGROUND — ordered-dither radial gradient with rings
+     pulsing outward, drifting between 3 random hues.
+     ======================================================== */
+  function createBackground(canvas) {
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const LIGHTNESS = [8, 16, 26, 38, 52, 67];
+    const RINGS = 2.4;        // rings visible from center to corner
+    const SPEED = 0.3;        // ring cycles per second
+    const HOLD = 2.5, FADE = 5; // seconds on each hue / seconds blending to the next
+    const hues = (() => {
+      const a = Math.random() * 360;
+      const b = a + 90 + Math.random() * 40;
+      const c = b + 90 + Math.random() * 40;
+      return [a, b % 360, c % 360];
+    })();
+    const dim = tween(0);     // 0 = normal, 1 = pixelated + blurred (subpage open)
+    let px = 0, cw = 0, ch = 0, image, pixels, dist, thresh, tmp;
+    let lastDraw = -1e9, dirty = true, lastDim = 0;
+
+    const basePx = () => (innerWidth < 700 ? 3 : 4);
+
+    function setup(p) {
+      px = p;
+      cw = Math.max(1, Math.ceil(innerWidth / p));
+      ch = Math.max(1, Math.ceil(innerHeight / p));
+      canvas.width = cw;
+      canvas.height = ch;
+      canvas.style.width = cw * p + "px";
+      canvas.style.height = ch * p + "px";
+      image = ctx.createImageData(cw, ch);
+      pixels = new Uint32Array(image.data.buffer);
+      tmp = new Uint8ClampedArray(image.data.length);
+      dist = new Float32Array(cw * ch);
+      thresh = new Float32Array(cw * ch);
+      const cx = cw / 2, cy = ch / 2, max = Math.hypot(cx, cy) || 1;
+      for (let y = 0, i = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++, i++) {
+          dist[i] = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / max;
+          thresh[i] = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        }
+      }
+      dirty = true;
+    }
+
+    function hueAt(t) {
+      const seg = HOLD + FADE;
+      const k = Math.floor(t / seg);
+      const local = t - k * seg;
+      const a = hues[k % 3], b = hues[(k + 1) % 3];
+      if (local < HOLD) return a;
+      const d = ((b - a + 540) % 360) - 180;   // shortest way around the wheel
+      return (a + d * ease.inOutCubic((local - HOLD) / FADE) + 360) % 360;
+    }
+
+    // HSL -> packed little-endian RGBA for Uint32Array writes
+    function hsl(h, s, l) {
+      s /= 100; l /= 100;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => {
+        const k = (n + h / 30) % 12;
+        return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255);
+      };
+      return ((255 << 24) | (f(4) << 16) | (f(8) << 8) | f(0)) >>> 0;
+    }
+
+    // Soft 3x3 box blur mixed in by `amount` — done at the canvas's low
+    // resolution, so it's far cheaper than a CSS blur on a full-screen layer.
+    function blur(amount) {
+      const src = image.data, row = cw * 4;
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          const i = y * row + x * 4;
+          const l = x > 0 ? i - 4 : i, r = x < cw - 1 ? i + 4 : i;
+          tmp[i] = (src[l] + src[i] + src[r]) / 3;
+          tmp[i + 1] = (src[l + 1] + src[i + 1] + src[r + 1]) / 3;
+          tmp[i + 2] = (src[l + 2] + src[i + 2] + src[r + 2]) / 3;
+        }
+      }
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          const i = y * row + x * 4;
+          const u = y > 0 ? i - row : i, d = y < ch - 1 ? i + row : i;
+          for (let c = 0; c < 3; c++) {
+            const v = (tmp[u + c] + tmp[i + c] + tmp[d + c]) / 3;
+            src[i + c] = src[i + c] + (v - src[i + c]) * amount;
+          }
+        }
+      }
+    }
+
+    function draw(t, blurAmount) {
+      const h = hueAt(t);
+      const pal = LIGHTNESS.map((l, k) => hsl((h + k * 7) % 360, 74 - k * 4, l));
+      const top = pal.length - 1;
+      const phase = t * SPEED;
+      const amp = 0.3 + 0.05 * Math.sin(t * 1.4);   // the ripple itself "breathes"
+      for (let i = 0, n = dist.length; i < n; i++) {
+        const d = dist[i];
+        const ring = 0.5 + 0.5 * Math.sin(TAU * (d * RINGS - phase));
+        const v = (1 - d) * 0.8 + ring * amp - 0.12;
+        const idx = Math.floor(v * top + thresh[i]);
+        pixels[i] = pal[idx < 0 ? 0 : idx > top ? top : idx];
+      }
+      if (blurAmount > 0.01) blur(blurAmount);
+      ctx.putImageData(image, 0, 0);
+    }
+
+    function frame(now) {
+      const dv = dim.at(now);
+      const want = Math.round(basePx() * (1 + dv * 1.5));
+      if (want !== px) setup(want);
+      if (dv !== lastDim) { dirty = true; lastDim = dv; }
+      if (dirty || (!reduceMotion && now - lastDraw >= 33)) {
+        draw(reduceMotion ? 0 : now / 1000, dv * 0.85);
+        lastDraw = now;
+        dirty = false;
+      }
+    }
+
+    setup(basePx());
+    addEventListener("resize", () => setup(Math.round(basePx() * (1 + dim.at(performance.now()) * 1.5))));
+    return { frame, dim };
+  }
+
+  /* ========================================================
+     RASTERIZER — paints a (simple) DOM subtree onto a canvas
+     so the HOME window can be genuinely pixelated. Supports
+     what the HOME window uses: backgrounds, vertical linear
+     gradients, borders, radii, box/text shadows, text,
+     underlines and inline SVG icons.
+     ======================================================== */
+  const svgImages = new WeakMap();
+
+  function prepareSvgs(root) {
+    return Promise.all($$("svg", root).map(svg => {
+      if (svgImages.has(svg)) return svgImages.get(svg).ready;
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("width", "96");
+      clone.setAttribute("height", "96");
+      clone.style.color = getComputedStyle(svg).color;
+      const img = new Image();
+      const ready = new Promise(res => {
+        img.onload = () => res(img);
+        img.onerror = () => res(null);
+      });
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+      svgImages.set(svg, { img, ready });
+      return ready;
+    }));
+  }
+
+  function splitTop(str) {
+    const out = [];
+    let depth = 0, cur = "";
+    for (const ch of str) {
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      if (ch === "," && depth === 0) { out.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  const COLOR_RE = /rgba?\([^)]*\)/;
+
+  function parseShadows(str) {
+    if (!str || str === "none") return [];
+    return splitTop(str).map(s => {
+      const color = (s.match(COLOR_RE) || ["rgba(0, 0, 0, 0.5)"])[0];
+      const nums = (s.replace(color, "").match(/-?[\d.]+px/g) || []).map(parseFloat);
+      return { color, x: nums[0] || 0, y: nums[1] || 0, blur: nums[2] || 0, inset: /\binset\b/.test(s) };
     });
+  }
+
+  function parseGradient(ctx, str, top, height) {
+    const m = /^linear-gradient\((.*)\)$/.exec((str || "").trim());
+    if (!m) return null;
+    let parts = splitTop(m[1]);
+    if (!COLOR_RE.test(parts[0])) {
+      if (!/^(to bottom|180deg)$/.test(parts[0])) return null;   // vertical only
+      parts = parts.slice(1);
+    }
+    const stops = parts.map(p => {
+      const c = (p.match(COLOR_RE) || [])[0];
+      const pos = c ? p.replace(c, "").match(/-?[\d.]+%/) : null;
+      return { c, pos: pos ? parseFloat(pos[0]) / 100 : null };
+    }).filter(s => s.c);
+    if (stops.length < 2) return null;
+    if (stops[0].pos == null) stops[0].pos = 0;
+    if (stops[stops.length - 1].pos == null) stops[stops.length - 1].pos = 1;
+    for (let i = 1; i < stops.length; i++) {
+      if (stops[i].pos == null) {
+        let j = i;
+        while (stops[j].pos == null) j++;
+        const a = stops[i - 1].pos, b = stops[j].pos;
+        for (let k = i; k < j; k++) stops[k].pos = a + (b - a) * (k - i + 1) / (j - i + 1);
+      }
+      stops[i].pos = Math.max(stops[i].pos, stops[i - 1].pos);
+    }
+    const g = ctx.createLinearGradient(0, top, 0, top + height);
+    stops.forEach(s => g.addColorStop(clamp(s.pos, 0, 1), s.c));
+    return g;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const m = Math.min(w, h) / 2;
+    const [tl, tr, br, bl] = r.map(v => clamp(v, 0, m));
+    ctx.beginPath();
+    ctx.moveTo(x + tl, y);
+    ctx.lineTo(x + w - tr, y);
+    ctx.arcTo(x + w, y, x + w, y + tr, tr);
+    ctx.lineTo(x + w, y + h - br);
+    ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+    ctx.lineTo(x + bl, y + h);
+    ctx.arcTo(x, y + h, x, y + h - bl, bl);
+    ctx.lineTo(x, y + tl);
+    ctx.arcTo(x, y, x + tl, y, tl);
+    ctx.closePath();
+  }
+
+  const alphaOf = c => {
+    const m = /rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/.exec(c);
+    return m ? parseFloat(m[1]) : c === "transparent" ? 0 : 1;
+  };
+
+  function paintBox(ctx, cs, r, scale) {
+    if (r.width === 0 || r.height === 0) return;
+    const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(v => parseFloat(v) || 0);
+    const bg = cs.backgroundColor;
+    const hasBg = alphaOf(bg) > 0;
+    const grad = parseGradient(ctx, cs.backgroundImage, r.top, r.height);
+
+    if (hasBg || grad) {
+      for (const s of parseShadows(cs.boxShadow).filter(s => !s.inset).reverse()) {
+        ctx.save();
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = s.blur * scale;        // shadow params ignore the transform
+        ctx.shadowOffsetX = s.x * scale;
+        ctx.shadowOffsetY = s.y * scale;
+        ctx.fillStyle = hasBg ? bg : "#000";
+        roundRect(ctx, r.left, r.top, r.width, r.height, radii);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    if (hasBg) { ctx.fillStyle = bg; roundRect(ctx, r.left, r.top, r.width, r.height, radii); ctx.fill(); }
+    if (grad) { ctx.fillStyle = grad; roundRect(ctx, r.left, r.top, r.width, r.height, radii); ctx.fill(); }
+
+    const sides = ["Top", "Right", "Bottom", "Left"].map(s => ({
+      w: parseFloat(cs[`border${s}Width`]) || 0,
+      c: cs[`border${s}Color`],
+      on: !/none|hidden/.test(cs[`border${s}Style`]),
+    }));
+    const live = sides.filter(s => s.on && s.w > 0 && alphaOf(s.c) > 0);
+    if (!live.length) return;
+    if (live.length === 4 && sides.every(s => s.w === sides[0].w && s.c === sides[0].c)) {
+      const w = sides[0].w;
+      ctx.strokeStyle = sides[0].c;
+      ctx.lineWidth = w;
+      roundRect(ctx, r.left + w / 2, r.top + w / 2, r.width - w, r.height - w, radii.map(v => Math.max(0, v - w / 2)));
+      ctx.stroke();
+      return;
+    }
+    const [t, rt, b, l] = sides;
+    const fill = (s, x, y, w, h) => { if (s.on && s.w > 0) { ctx.fillStyle = s.c; ctx.fillRect(x, y, w, h); } };
+    fill(t, r.left, r.top, r.width, t.w);
+    fill(b, r.left, r.bottom - b.w, r.width, b.w);
+    fill(l, r.left, r.top, l.w, r.height);
+    fill(rt, r.right - rt.w, r.top, rt.w, r.height);
+  }
+
+  function paintText(ctx, node, cs, underline, scale) {
+    const text = node.data;
+    if (!text.trim()) return;
+    ctx.save();
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    ctx.fillStyle = cs.color;
+    ctx.textBaseline = "alphabetic";
+    const shadow = parseShadows(cs.textShadow)[0];
+    if (shadow) {
+      ctx.shadowColor = shadow.color;
+      ctx.shadowBlur = shadow.blur * scale;
+      ctx.shadowOffsetX = shadow.x * scale;
+      ctx.shadowOffsetY = shadow.y * scale;
+    }
+    const m = ctx.measureText("Hg");
+    const size = parseFloat(cs.fontSize);
+    const ascent = m.fontBoundingBoxAscent != null ? m.fontBoundingBoxAscent : size * 0.8;
+    const range = document.createRange();
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      const j = code >= 0xd800 && code <= 0xdbff ? i + 2 : i + 1;
+      const ch = text.slice(i, j);
+      if (!/\s/.test(ch)) {
+        range.setStart(node, i);
+        range.setEnd(node, Math.min(j, text.length));
+        const rc = range.getClientRects()[0];
+        if (rc) ctx.fillText(ch, rc.left, rc.top + ascent);
+      }
+      i = j - 1;
+    }
+    if (underline) {
+      ctx.shadowColor = "transparent";
+      const offset = parseFloat(cs.textUnderlineOffset) || 1;
+      range.selectNodeContents(node);
+      for (const rc of range.getClientRects()) ctx.fillRect(rc.left, rc.top + ascent + offset, rc.width, 1);
+    }
+    ctx.restore();
+  }
+
+  function paintNode(ctx, el, isRoot, scale, underline) {
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden") return;
+    const op = isRoot ? 1 : parseFloat(cs.opacity);
+    if (op <= 0) return;
+    ctx.save();
+    if (op < 1) ctx.globalAlpha *= op;
+    const r = el.getBoundingClientRect();
+    if (el instanceof SVGSVGElement) {
+      const entry = svgImages.get(el);
+      if (entry && entry.img.complete && entry.img.naturalWidth) ctx.drawImage(entry.img, r.left, r.top, r.width, r.height);
+      ctx.restore();
+      return;
+    }
+    paintBox(ctx, cs, r, scale);
+    if (el instanceof HTMLImageElement && el.complete && el.naturalWidth) ctx.drawImage(el, r.left, r.top, r.width, r.height);
+    const under = underline || /underline/.test(cs.textDecorationLine || cs.textDecoration || "");
+    for (const n of el.childNodes) {
+      if (n.nodeType === 1) paintNode(ctx, n, false, scale, under);
+      else if (n.nodeType === 3) paintText(ctx, n, cs, under, scale);
+    }
+    ctx.restore();
+  }
+
+  function rasterize(el, pad) {
+    const rect = el.getBoundingClientRect();
+    const scale = dpr();
+    const w = Math.ceil(rect.width + pad * 2), h = Math.ceil(rect.height + pad * 2);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.translate(pad - rect.left, pad - rect.top);
+    paintNode(ctx, el, true, scale, false);
+    return { canvas, w, h, scale };
+  }
+
+  /* Draws a snapshot onto `out` as a mosaic of `block`-px cells. */
+  function createMosaic(snap, out) {
+    const mips = [snap.canvas];
+    for (let c = snap.canvas; c.width > 8 && c.height > 8;) {
+      const n = document.createElement("canvas");
+      n.width = Math.max(1, c.width >> 1);
+      n.height = Math.max(1, c.height >> 1);
+      const x = n.getContext("2d");
+      x.imageSmoothingEnabled = true;
+      x.drawImage(c, 0, 0, n.width, n.height);
+      mips.push(n);
+      c = n;
+    }
+    out.width = snap.canvas.width;
+    out.height = snap.canvas.height;
+    out.style.width = snap.w + "px";
+    out.style.height = snap.h + "px";
+    const octx = out.getContext("2d");
+    const small = document.createElement("canvas");
+    const sctx = small.getContext("2d");
+
+    return block => {
+      octx.clearRect(0, 0, out.width, out.height);
+      if (block <= 1) {
+        octx.imageSmoothingEnabled = true;
+        octx.drawImage(snap.canvas, 0, 0);
+        return;
+      }
+      const tw = Math.ceil(snap.w / block), th = Math.ceil(snap.h / block);
+      let src = mips[0];
+      for (const m of mips) { if (m.width >= tw) src = m; else break; }
+      small.width = tw;
+      small.height = th;
+      sctx.imageSmoothingEnabled = true;
+      sctx.drawImage(src, 0, 0, src.width, src.height, 0, 0, snap.w / block, snap.h / block);
+      octx.imageSmoothingEnabled = false;
+      octx.drawImage(small, 0, 0, tw, th, 0, 0, tw * block * snap.scale, th * block * snap.scale);
+    };
+  }
+
+  /* ========================================================
+     HOME — the snapshot overlay that stands in for the real
+     HOME window while it's pixelated.
+     ======================================================== */
+  function createHome(win) {
+    const PAD = 56;   // room for the drop shadow
+    const overlay = document.createElement("canvas");
+    overlay.className = "home-snap";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.hidden = true;
+    win.parentElement.append(overlay);
+    let mosaic = null, lastBlock = -1, ghosted = false, lastFilter = null, lastOpacity = null;
+
+    return {
+      win,
+      get ghosted() { return ghosted; },
+      snapshot() {
+        mosaic = createMosaic(rasterize(win, PAD), overlay);
+        overlay.style.left = win.offsetLeft - PAD + "px";
+        overlay.style.top = win.offsetTop - PAD + "px";
+        lastBlock = -1;
+      },
+      render(block, blur, opacity) {
+        if (!mosaic) return;
+        const b = Math.max(1, Math.round(block));
+        if (b !== lastBlock) { mosaic(b); lastBlock = b; }
+        const f = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
+        if (f !== lastFilter) { overlay.style.filter = f; lastFilter = f; }
+        const o = opacity == null ? "" : String(opacity);
+        if (o !== lastOpacity) { overlay.style.opacity = o; lastOpacity = o; }
+      },
+      ghost(on) {
+        ghosted = on;
+        win.classList.toggle("is-ghost", on);
+        overlay.hidden = !on;
+      },
+    };
+  }
+
+  function enterHome(home) {
+    return new Promise(resolve => {
+      home.snapshot();
+      home.render(28, 5, 0);
+      home.ghost(true);
+      home.win.classList.add("is-shown");
+      const STEPS = [28, 20, 14, 10, 7, 5, 3, 2, 1];
+      const D = reduceMotion ? 220 : 720;
+      const t0 = performance.now();
+      const step = now => {
+        const p = clamp((now - t0) / D, 0, 1);
+        if (reduceMotion) home.render(1, 0, p);
+        else {
+          const e = ease.outCubic(p);
+          // chunky pixels step down evenly while a soft blur clears quickly
+          home.render(STEPS[Math.min(STEPS.length - 1, Math.floor(p * STEPS.length))], Math.pow(1 - e, 2) * 5, Math.min(1, p / 0.3));
+        }
+        if (p < 1) requestAnimationFrame(step);
+        else {
+          home.render(1, 0, null);
+          home.ghost(false);
+          resolve();
+        }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ========================================================
+     TYPING — cycles the punctuation after "hi, i'm kev_bot"
+     ======================================================== */
+  function createTyping(el) {
+    if (!el) return { start() {}, pause() {} };
+    const words = JSON.parse(el.dataset.typing);
+    const TYPE = 170, ERASE = 100, HOLD = 1300, GAP = 320;
+    let w = 0, i = words[0].length, erasing = true, timer = null, paused = true;
+    el.textContent = words[0];
+    const schedule = ms => { timer = setTimeout(tick, ms); };
+    function tick() {
+      timer = null;
+      if (paused) return;
+      const word = words[w];
+      if (!erasing) {
+        el.textContent = word.slice(0, ++i);
+        if (i >= word.length) { erasing = true; return schedule(HOLD); }
+        return schedule(TYPE);
+      }
+      el.textContent = word.slice(0, --i);
+      if (i <= 0) { erasing = false; w = (w + 1) % words.length; return schedule(GAP); }
+      schedule(ERASE);
+    }
+    return {
+      start() {
+        if (reduceMotion || !paused) return;
+        paused = false;
+        if (!timer) schedule(HOLD);
+      },
+      pause() {
+        paused = true;
+        clearTimeout(timer);
+        timer = null;
+      },
+    };
+  }
+
+  /* ========================================================
+     SUBPAGES — fetched from their own folders (about/, …) so
+     each page's content lives in one file.
+     ======================================================== */
+  const ICONS = {
+    about: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z" fill="#fff" stroke="#4a5f86"/><path d="M10 1.5v3h3" fill="#dfe6f2" stroke="#4a5f86"/><path d="M5 7.5h6M5 9.5h6M5 11.5h4" stroke="#3a6fd8"/></svg>',
+    music: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 12.2V3.6L13 2v8.4" fill="none" stroke="#14306f" stroke-width="1.6"/><ellipse cx="3.9" cy="12.3" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/><ellipse cx="11.3" cy="10.6" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/></svg>',
+    photos: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>',
+    skate: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd23f" stroke="#6b4e00"/><circle cx="8" cy="8" r="2.5" fill="#fff" stroke="#6b4e00"/><circle cx="8" cy="8" r=".9" fill="#6b4e00"/></svg>',
+    tinker: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.5.4.8 1 .8 1.6v.7h3.6v-.7c0-.6.3-1.2.8-1.6A4.5 4.5 0 0 0 8 1.5z" fill="#fff36b" stroke="#6b5800"/><path d="M6.2 13.4h3.6M6.7 14.9h2.6" stroke="#4d5873" stroke-width="1.2"/></svg>',
+  };
+  const CLOSE_X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
+
+  function fetchPage(page) {
+    if (!page.request) {
+      page.request = fetch(page.href, { credentials: "same-origin" })
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.text();
+        })
+        .then(text => {
+          const doc = new DOMParser().parseFromString(text, "text/html");
+          const content = doc.querySelector("[data-page-content]");
+          if (!content) throw new Error("No [data-page-content] in " + page.href);
+          return content;
+        })
+        .catch(err => {
+          page.request = null;   // allow a retry
+          throw err;
+        });
+    }
+    return page.request;
+  }
+
+  /* ========================================================
+     BIOS BOOT SCREEN
+     ======================================================== */
+  function startLoading(tasks, timeout) {
+    let done = 0, forced = false;
+    const total = tasks.length || 1;
+    const all = Promise.all(tasks.map(t => Promise.resolve(t).then(() => { done++; }, () => { done++; })));
+    const finished = Promise.race([all, wait(timeout).then(() => { forced = true; })]);
+    return { progress: () => (forced ? 1 : done / total), finished };
+  }
+
+  async function runBios(bios, loading) {
+    const out = $(".bios-out", bios);
+    const fast = session.get("kb-booted") === "1";
+    const speed = fast ? 0.3 : 1;
+    let skip = reduceMotion, setupTried = false;
+    const pause = ms => (skip ? Promise.resolve() : wait(ms * speed));
+    const line = (text = "", cls) => {
+      const s = document.createElement("span");
+      if (cls) s.className = cls;
+      s.textContent = text;
+      out.append(s, "\n");
+      return s;
+    };
+    const tag = (text, cls) => {
+      const s = document.createElement("span");
+      s.className = cls;
+      s.textContent = text;
+      return s;
+    };
+    const onKey = e => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { skip = true; e.preventDefault(); }
+      else if ((e.key === "Delete" || e.key === "Del") && !setupTried) {
+        setupTried = true;
+        line("SETUP is locked by Kev_Bot. Nice try :)", "b-y");
+      }
+    };
+    const onPointer = () => { skip = true; };
+    addEventListener("keydown", onKey);
+    bios.addEventListener("pointerdown", onPointer);
+
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.race([document.fonts.load('21px "VT323"').catch(() => {}), wait(700)]);
+      }
+      const now = new Date();
+      const stamp = [now.getMonth() + 1, now.getDate(), now.getFullYear()].map(n => String(n).padStart(2, "0")).join("/");
+      $(".bios-id", bios).textContent = `${stamp}-KB-XP-6A69KB0T-00`;
+      bios.classList.add("is-on");
+
+      line("KevBIOS v6.09XP, An Energy Saving Ally", "b-w");
+      line(`Copyright (C) 2001-${now.getFullYear()}, Kev_Bot Megatrends, Inc.`);
+      line();
+      await pause(220);
+      line("KEV_BOT.ME HOMEPAGE BIOS REV 1.0", "b-y");
+      line();
+      await pause(160);
+      line("Main Processor : Kev_Bot Brain(tm) 2600MHz");
+      const mem = line("Memory Testing :      0K");
+      const TOTAL = 524288, t0 = performance.now(), dur = 560 * speed;
+      while (!skip) {
+        const p = clamp((performance.now() - t0) / dur, 0, 1);
+        mem.textContent = `Memory Testing : ${String(Math.round((TOTAL * ease.outCubic(p)) / 1024) * 1024).padStart(6)}K`;
+        if (p >= 1) break;
+        await nextFrame();
+      }
+      mem.textContent = `Memory Testing : ${TOTAL}K `;
+      mem.append(tag("OK", "b-w"));
+      line();
+      await pause(140);
+      for (const [label, device, ms] of [
+        ["Detecting IDE Primary Master  ...", "KB-HDD 40GB", 200],
+        ["Detecting IDE Primary Slave   ...", "Camera", 150],
+        ["Detecting IDE Secondary Master ..", "Guitar", 150],
+        ["Detecting IDE Secondary Slave ...", "Skateboard", 150],
+      ]) {
+        const s = line(label + " ");
+        await pause(ms);
+        s.append(tag(device, "b-c"));
+      }
+      line();
+      await pause(120);
+
+      // Progress bar tracks the real loading (fonts, pages, icons)
+      const bar = line("");
+      let shown = 0, last = performance.now();
+      for (;;) {
+        const tNow = performance.now();
+        const target = loading.progress();
+        shown = skip ? target : Math.min(target, shown + (tNow - last) / (520 * speed));
+        last = tNow;
+        const n = Math.round(shown * 20);
+        bar.textContent = `Loading HOME [${"#".repeat(n)}${".".repeat(20 - n)}] ${String(Math.round(shown * 100)).padStart(3)}%`;
+        if (shown >= 1) break;
+        await nextFrame();
+      }
+      await pause(120);
+      const boot = line("Booting kev_bot.me ");
+      boot.append(tag("", "b-caret"));
+      await pause(260);
+    } finally {
+      removeEventListener("keydown", onKey);
+      bios.removeEventListener("pointerdown", onPointer);
+    }
+  }
+
+  /* ========================================================
+     404 / other pages: just the background
+     ======================================================== */
+  const bgCanvas = $("#bg");
+  const bg = bgCanvas && bgCanvas.getContext ? createBackground(bgCanvas) : null;
+  const homeWin = $("#home");
+
+  if (!homeWin) {
+    html.classList.add("is-booted");
+    if (bg) {
+      const loop = now => { requestAnimationFrame(loop); bg.frame(now); };
+      requestAnimationFrame(loop);
+    }
+    return;
+  }
+
+  /* ========================================================
+     DESKTOP
+     ======================================================== */
+  const desktop = $("#desktop");
+  const backdrop = $("#backdrop");
+  const windowsRoot = $("#windows");
+  const bios = $("#bios");
+  const home = createHome(homeWin);
+  const typing = createTyping($("[data-typing]"));
+  const DEFAULT_TITLE = document.title;
+  const PAGES = {};
+  let ready = false, entering = true, current = null, backPending = false, pendingFocus = null;
+
+  for (const a of $$("[data-page]", homeWin)) {
+    PAGES[a.dataset.page] = { id: a.dataset.page, href: a.getAttribute("href"), title: a.textContent.trim(), link: a, win: null, body: null, request: null };
+  }
+  desktop.inert = true;
+
+  /* ---------- windows ---------- */
+  function buildWindow(page) {
+    const win = document.createElement("section");
+    win.className = "window sub-window";
+    win.setAttribute("role", "dialog");
+    win.setAttribute("aria-modal", "true");
+    win.setAttribute("aria-labelledby", `win-${page.id}-title`);
+    win.dataset.window = page.id;
+    win.innerHTML =
+      `<div class="titlebar">${ICONS[page.id] || ""}<span class="title" id="win-${page.id}-title"></span>` +
+      `<button class="close" type="button">${CLOSE_X}</button></div>` +
+      `<div class="win-body" tabindex="-1"></div>`;
+    $(".title", win).textContent = page.title;
+    const close = $(".close", win);
+    close.setAttribute("aria-label", `Close ${page.title}`);
+    close.addEventListener("click", requestClose);
+    windowsRoot.append(win);
+    page.win = win;
+    page.body = $(".win-body", win);
+    fillWindow(page);
+  }
+
+  function fillWindow(page) {
+    const body = page.body;
+    if (!page.request) {
+      body.innerHTML = '<div class="win-status"><p>Loading…</p></div>';
+    }
+    fetchPage(page).then(content => {
+      body.replaceChildren(document.importNode(content, true));
+      initContent(body);
+      updateBodySize(page);
+    }, () => {
+      body.innerHTML = '<div class="win-status"><div><p>Couldn’t load this page. Check your connection and try again.</p><button class="btn" type="button">Retry</button></div></div>';
+      $("button", body).addEventListener("click", () => fillWindow(page));
+    });
+  }
+
+  function initContent(body) {
+    // Photo reel: duplicate each row once so the CSS loop is seamless
+    if (!reduceMotion) {
+      for (const track of $$(".reel-track", body)) {
+        if (track.dataset.looped) continue;
+        track.dataset.looped = "1";
+        for (const el of [...track.children]) {
+          const copy = el.cloneNode(true);
+          copy.setAttribute("aria-hidden", "true");
+          track.append(copy);
+        }
+      }
+    }
+  }
+
+  function updateBodySize(page) {
+    if (page.body) page.win.style.setProperty("--body-h", page.body.clientHeight + "px");
+  }
+
+  // Where the window shrinks to / grows from: the link in the HOME list
+  function setOrigin(page) {
+    const win = page.win;
+    const lr = page.link.getBoundingClientRect();
+    const ww = win.offsetWidth, wh = win.offsetHeight;
+    if (!ww || !wh) return;
+    const cx = win.offsetLeft + ww / 2, cy = win.offsetTop + wh / 2;
+    const s = clamp(lr.width / ww, 0.04, 0.3);
+    win.style.setProperty("--from", `translate(${(lr.left + lr.width / 2 - cx).toFixed(1)}px, ${(lr.top + lr.height / 2 - cy).toFixed(1)}px) scale(${s.toFixed(3)})`);
+  }
+
+  function openPage(id) {
+    const page = PAGES[id];
+    if (!page || current === id) return;
+    if (current) closeWindow();
+    if (!page.win) buildWindow(page);
+    const win = page.win;
+
+    // Fully closed? Jump to the link's position without animating, then pop.
+    if (getComputedStyle(win).visibility === "hidden") {
+      win.style.transition = "none";
+      setOrigin(page);
+      void win.offsetWidth;
+      win.style.transition = "";
+    }
+    if (!home.ghosted) {
+      home.snapshot();
+      home.render(1, 0, null);
+      home.ghost(true);
+    }
+    typing.pause();
+    pendingFocus = null;
+    win.classList.add("is-open");
+    backdrop.classList.add("is-on");
+    desktop.inert = true;
+    bg && bg.dim.to(1, 300, ease.outCubic);
+    current = id;
+    document.title = `${page.title} – kev_bot`;
+    updateBodySize(page);
+    requestAnimationFrame(() => { if (current === id) page.body.focus({ preventScroll: true }); });
+  }
+
+  function closeWindow() {
+    const page = PAGES[current];
+    if (!page) return;
+    setOrigin(page);
+    page.win.classList.remove("is-open");
+    backdrop.classList.remove("is-on");
+    bg && bg.dim.to(0, 240, ease.inOutCubic);
+    current = null;
+    pendingFocus = page.link;
+    document.title = DEFAULT_TITLE;
+  }
+
+  /* ---------- history: #about etc. Back button closes the window ---------- */
+  const cleanUrl = () => location.pathname + location.search;
+
+  function requestClose() {
+    if (!current || backPending) return;
+    if (history.state && history.state.page === current) {
+      backPending = true;
+      history.back();
+      setTimeout(() => {           // safety net if popstate never arrives
+        if (backPending) { backPending = false; history.replaceState(null, "", cleanUrl()); closeWindow(); }
+      }, 700);
+    } else {
+      history.replaceState(null, "", cleanUrl());
+      closeWindow();
+    }
+  }
+
+  function syncFromUrl() {
+    backPending = false;
+    if (!ready) return;
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (PAGES[id]) openPage(id);
+    else if (current) closeWindow();
+  }
+  addEventListener("popstate", syncFromUrl);
+  addEventListener("hashchange", syncFromUrl);
+
+  for (const page of Object.values(PAGES)) {
+    page.link.addEventListener("click", e => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;  // new tab etc.
+      e.preventDefault();
+      if (!ready || current) return;
+      history.pushState({ page: page.id }, "", "#" + page.id);
+      openPage(page.id);
+    });
+  }
+  backdrop.addEventListener("click", requestClose);
+  addEventListener("keydown", e => {
+    if (e.key === "Escape" && current) {
+      e.preventDefault();
+      requestClose();
+    }
   });
+
+  let resizeTimer = 0;
+  addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (current) updateBodySize(PAGES[current]);
+      if (home.ghosted && !entering) home.snapshot();
+    }, 120);
+  });
+
+  /* ---------- main loop: background + pixelated HOME behind windows ---------- */
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (bg) bg.frame(now);
+    if (entering || !bg) return;
+    const dv = bg.dim.at(now);
+    if (bg.dim.target > 0 || dv > 0.002) {
+      if (home.ghosted) home.render(1 + dv * 4, dv * 1.8, null);
+    } else if (home.ghosted) {
+      home.render(1, 0, null);
+      home.ghost(false);
+      desktop.inert = false;
+      typing.start();
+      if (pendingFocus) { pendingFocus.focus({ preventScroll: true }); pendingFocus = null; }
+    }
+  }
+  requestAnimationFrame(loop);
+
+  // Without a canvas there is no dim tween; keep windows usable anyway
+  if (!bg) {
+    const unghost = () => { if (!current) { home.ghost(false); desktop.inert = false; } };
+    backdrop.addEventListener("transitionend", unghost);
+  }
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    const fonts = document.fonts && document.fonts.load
+      ? [document.fonts.load('700 32px "Pixelify Sans"'), document.fonts.load('400 32px "Pixelify Sans"')]
+      : [];
+    const loading = startLoading([...fonts, ...Object.values(PAGES).map(fetchPage), prepareSvgs(homeWin)], 7000);
+
+    try {
+      if (bios) await runBios(bios, loading);
+      else await loading.finished;
+    } catch (err) {
+      console.error(err);
+    }
+    session.set("kb-booted", "1");
+
+    if (bios) {
+      bios.classList.add("is-done");
+      setTimeout(() => bios.remove(), 320);
+      await wait(140);
+    }
+    html.classList.add("is-booted");
+    await wait(reduceMotion ? 0 : 160);
+    try {
+      await enterHome(home);
+    } catch (err) {
+      console.error(err);
+      home.ghost(false);
+      homeWin.classList.add("is-shown");
+    }
+    entering = false;
+    ready = true;
+    desktop.inert = false;
+    typing.start();
+
+    // Deep link (e.g. /#about or a redirect from /about/)
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (PAGES[id]) {
+      history.replaceState(null, "", cleanUrl());
+      history.pushState({ page: id }, "", "#" + id);
+      openPage(id);
+    } else if (location.hash) {
+      history.replaceState(null, "", cleanUrl());
+    }
+  }
+  boot();
 })();
