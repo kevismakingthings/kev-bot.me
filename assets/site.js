@@ -56,24 +56,22 @@
 
   /* ========================================================
      BACKGROUND — ordered-dither radial gradient with rings
-     pulsing outward, drifting between 3 random hues.
+     pulsing outward. Starts pastel orange (center) to mint
+     green (edges); both hues then turn very slowly.
      ======================================================== */
   function createBackground(canvas) {
     const ctx = canvas.getContext("2d", { alpha: false });
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    const LIGHTNESS = [8, 16, 26, 38, 52, 67];
+    const LEVELS = 5;         // color steps the dither blends between
     const RINGS = 2.4;        // rings visible from center to corner
     const SPEED = 0.3;        // ring cycles per second
-    const HOLD = 2.5, FADE = 5; // seconds on each hue / seconds blending to the next
-    const hues = (() => {
-      const a = Math.random() * 360;
-      const b = a + 90 + Math.random() * 40;
-      const c = b + 90 + Math.random() * 40;
-      return [a, b % 360, c % 360];
-    })();
+    const CENTER_HUE = 24;    // pastel orange
+    const EDGE_HUE = 150;     // mint green
+    const SPIN = 0.6;         // degrees per second both hues turn (a full lap ≈ 10 min)
+    const WOBBLE = 12, WOBBLE_PERIOD = 53;  // the two hues also lean apart / together a little
     const dim = tween(0);     // 0 = normal, 1 = pixelated + blurred (subpage open)
     let px = 0, cw = 0, ch = 0, image, pixels, dist, thresh, tmp;
-    let lastDraw = -1e9, dirty = true, lastDim = 0, shift = 0;
+    let lastDraw = -1e9, dirty = true, lastDim = 0, shift = 0, t0 = null;
 
     const basePx = () => (innerWidth < 700 ? 3 : 4);
 
@@ -107,14 +105,21 @@
       dirty = true;
     }
 
-    function hueAt(t) {
-      const seg = HOLD + FADE;
-      const k = Math.floor(t / seg);
-      const local = t - k * seg;
-      const a = hues[k % 3], b = hues[(k + 1) % 3];
-      if (local < HOLD) return a;
-      const d = ((b - a + 540) % 360) - 180;   // shortest way around the wheel
-      return (a + d * ease.inOutCubic((local - HOLD) / FADE) + 360) % 360;
+    // Pastel palette from the edge color (index 0) to the center color (last)
+    function palette(t) {
+      const spin = t * SPIN;
+      const lean = WOBBLE * Math.sin((t * TAU) / WOBBLE_PERIOD);
+      const center = CENTER_HUE + spin + lean;
+      const edge = EDGE_HUE + spin - lean;
+      const d = ((center - edge) % 360 + 540) % 360 - 180;   // shortest way around the wheel
+      const out = [];
+      for (let k = 0; k < LEVELS; k++) {
+        const f = k / (LEVELS - 1);
+        const fh = f * f * (3 - 2 * f);   // keep the in-between shades close to orange / mint
+        const h = (((edge + d * fh) % 360) + 360) % 360;
+        out.push(hsl(h, 62 + 32 * f, 76 + 3 * f));
+      }
+      return out;
     }
 
     // HSL -> packed little-endian RGBA for Uint32Array writes
@@ -154,15 +159,14 @@
     }
 
     function draw(t, blurAmount) {
-      const h = hueAt(t);
-      const pal = LIGHTNESS.map((l, k) => hsl((h + k * 7) % 360, 74 - k * 4, l));
+      const pal = palette(t);
       const top = pal.length - 1;
       const phase = t * SPEED;
       const amp = 0.3 + 0.05 * Math.sin(t * 1.4);   // the ripple itself "breathes"
       for (let i = 0, n = dist.length; i < n; i++) {
         const d = dist[i];
         const ring = 0.5 + 0.5 * Math.sin(TAU * (d * RINGS - phase));
-        const v = (1 - d) * 0.8 + ring * amp - 0.12;
+        const v = (1 - d) * 0.98 + ring * amp - 0.04;
         const idx = Math.floor(v * top + thresh[i]);
         pixels[i] = pal[idx < 0 ? 0 : idx > top ? top : idx];
       }
@@ -178,7 +182,8 @@
       if (s !== shift) { shift = s; computeDist(); }
       if (dv !== lastDim) { dirty = true; lastDim = dv; }
       if (dirty || (!reduceMotion && now - lastDraw >= 33)) {
-        draw(reduceMotion ? 0 : now / 1000, dv * 0.85);
+        if (t0 == null) t0 = now;
+        draw(reduceMotion ? 0 : (now - t0) / 1000, dv * 0.85);
         lastDraw = now;
         dirty = false;
       }

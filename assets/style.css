@@ -64,7 +64,7 @@ body {
   font-family: var(--font-ui);
   color: var(--ink);
   /* Shown before (or without) the animated canvas */
-  background: radial-gradient(circle at 50% 50%, #3d6fd6 0%, #1a2f78 55%, #0a1236 100%);
+  background: radial-gradient(circle at 50% 50%, #fdc69c 0%, #d3f1a8 50%, #a6ebc8 100%);
   -webkit-tap-highlight-color: transparent;
 }
 img { display: block; max-width: 100%; }
