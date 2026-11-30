@@ -8,6 +8,49 @@
 (() => {
   "use strict";
 
+  /* ==========================================================
+     SETTINGS — the easy-to-change bits (see CUSTOMIZING.md).
+     Subpage window timings live in assets/style.css instead:
+     --win-pop, --win-float and --win-close.
+     ========================================================== */
+  const SETTINGS = {
+    // ---- Boot: BIOS screen (~20% of the time), then the splash logo (~80%) ----
+    biosMs: 730,             // BIOS text, first visit
+    splashMs: 2900,          // splash logo drawing + hold, first visit (waits longer if loading is slow)
+    splashHoldMs: 300,       // the finished logo stays up this long (part of splashMs)
+    repeatVisitSpeed: 0.3,   // later visits in the same browser session take this fraction of the time
+    biosText: {
+      title: "KevBIOS v6.09XP, An Energy Saving Ally",
+      copyright: "Copyright (C) 2001-{year}, Kev_Bot Megatrends, Inc.",   // {year} = this year
+      board: "KEV_BOT.ME HOMEPAGE BIOS REV 1.0",
+      cpu: "Main Processor : Kev_Bot Brain(tm) 2600MHz",
+      memoryLabel: "Memory Testing :",
+      memoryKB: 524288,
+      drives: [              // [label, what it "finds"] — add or remove lines freely
+        ["Detecting IDE Primary Master  ...", "KB-HDD 40GB"],
+        ["Detecting IDE Primary Slave   ...", "Camera"],
+        ["Detecting IDE Secondary Master ..", "Guitar"],
+        ["Detecting IDE Secondary Slave ...", "Skateboard"],
+      ],
+      starting: "Starting kev_bot.me",
+      setupLocked: "SETUP is locked by Kev_Bot. Nice try :)",   // shown if someone presses DEL
+      biosId: "{date}-KB-XP-6A69KB0T-00",                        // bottom line; {date} = today
+    },
+
+    // ---- HOME window ----
+    homeEnterMs: 720,        // the pixel-blur fade-in after the boot screen
+    typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
+
+    // ---- Background ----
+    background: {
+      centerHue: 24,         // pastel orange (0-360 around the color wheel)
+      edgeHue: 150,          // mint green
+      spin: 0.6,             // degrees per second both colors drift around the wheel
+      ringSpeed: 0.3,        // ring pulses per second
+      rings: 2.4,            // rings from the center to the corners
+    },
+  };
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const html = document.documentElement;
@@ -63,11 +106,11 @@
     const ctx = canvas.getContext("2d", { alpha: false });
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     const LEVELS = 5;         // color steps the dither blends between
-    const RINGS = 2.4;        // rings visible from center to corner
-    const SPEED = 0.3;        // ring cycles per second
-    const CENTER_HUE = 24;    // pastel orange
-    const EDGE_HUE = 150;     // mint green
-    const SPIN = 0.6;         // degrees per second both hues turn (a full lap ≈ 10 min)
+    const RINGS = SETTINGS.background.rings;
+    const SPEED = SETTINGS.background.ringSpeed;
+    const CENTER_HUE = SETTINGS.background.centerHue;
+    const EDGE_HUE = SETTINGS.background.edgeHue;
+    const SPIN = SETTINGS.background.spin;
     const WOBBLE = 12, WOBBLE_PERIOD = 53;  // the two hues also lean apart / together a little
     const dim = tween(0);     // 0 = normal, 1 = pixelated + blurred (subpage open)
     let px = 0, cw = 0, ch = 0, image, pixels, dist, thresh, tmp;
@@ -212,6 +255,15 @@
      underlines and inline SVG icons.
      ======================================================== */
   const svgImages = new WeakMap();
+
+  // Wait for <img>s and pre-render inline SVGs so the HOME pixel copy includes them
+  function prepareImages(root) {
+    const imgs = $$("img", root).map(img => img.complete ? null : new Promise(res => {
+      img.addEventListener("load", res, { once: true });
+      img.addEventListener("error", res, { once: true });
+    }));
+    return Promise.all([prepareSvgs(root), ...imgs]);
+  }
 
   function prepareSvgs(root) {
     return Promise.all($$("svg", root).map(svg => {
@@ -518,7 +570,7 @@
       home.ghost(true);
       home.win.classList.add("is-shown");
       const STEPS = [28, 20, 14, 10, 7, 5, 3, 2, 1];
-      const D = reduceMotion ? 220 : 720;
+      const D = reduceMotion ? 220 : SETTINGS.homeEnterMs;
       const t0 = performance.now();
       const step = now => {
         const p = clamp((now - t0) / D, 0, 1);
@@ -545,7 +597,7 @@
   function createTyping(el) {
     if (!el) return { start() {}, pause() {} };
     const words = JSON.parse(el.dataset.typing);
-    const TYPE = 170, ERASE = 100, HOLD = 1300, GAP = 320;
+    const { typeMs: TYPE, eraseMs: ERASE, holdMs: HOLD, gapMs: GAP } = SETTINGS.typing;
     let w = 0, i = words[0].length, erasing = true, timer = null, paused = true;
     el.textContent = words[0];
     const schedule = ms => { timer = setTimeout(tick, ms); };
@@ -669,10 +721,7 @@
             part 2: splash logo, drawn row by row of pixels as
                     things load (~80% of the time)
      ======================================================== */
-  // The BIOS part takes ~0.73s (its pauses add up to that); the splash ~2.9s.
-  // Repeat visits in the same browser session run ~3x faster.
-  const SPLASH_MS = 2900;    // includes SPLASH_HOLD
-  const SPLASH_HOLD = 300;   // the finished logo stays up this long
+  // Durations come from SETTINGS (biosMs, splashMs, splashHoldMs, repeatVisitSpeed).
 
   function loadImage(src) {
     return new Promise(res => {
@@ -718,9 +767,12 @@
   async function runBoot(bios, loading, logoReady) {
     const out = $(".bios-out", bios);
     const fast = session.get("kb-booted") === "1";
-    const speed = fast ? 0.3 : 1;
+    const speed = fast ? SETTINGS.repeatVisitSpeed : 1;
+    const T = SETTINGS.biosText;
+    // the BIOS pauses below are relative; scale them so they add up to SETTINGS.biosMs
+    const biosScale = SETTINGS.biosMs / (90 + 60 + 200 + 40 + 40 + 80 + 55 * T.drives.length);
     let skip = reduceMotion, inBios = true, setupTried = false;
-    const pause = ms => (skip ? Promise.resolve() : wait(ms * speed));
+    const pause = ms => (skip ? Promise.resolve() : wait(ms * speed * (inBios ? biosScale : 1)));
     const line = (text = "", cls) => {
       const s = document.createElement("span");
       if (cls) s.className = cls;
@@ -738,7 +790,7 @@
       if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { skip = true; e.preventDefault(); }
       else if ((e.key === "Delete" || e.key === "Del") && inBios && !setupTried) {
         setupTried = true;
-        line("SETUP is locked by Kev_Bot. Nice try :)", "b-y");
+        line(T.setupLocked, "b-y");
       }
     };
     const onPointer = () => { skip = true; };
@@ -752,42 +804,37 @@
       }
       const now = new Date();
       const stamp = [now.getMonth() + 1, now.getDate(), now.getFullYear()].map(n => String(n).padStart(2, "0")).join("/");
-      $(".bios-id", bios).textContent = `${stamp}-KB-XP-6A69KB0T-00`;
+      $(".bios-id", bios).textContent = T.biosId.replace("{date}", stamp);
       bios.classList.add("is-on");
 
-      line("KevBIOS v6.09XP, An Energy Saving Ally", "b-w");
-      line(`Copyright (C) 2001-${now.getFullYear()}, Kev_Bot Megatrends, Inc.`);
+      line(T.title, "b-w");
+      line(T.copyright.replace("{year}", now.getFullYear()));
       line();
       await pause(90);
-      line("KEV_BOT.ME HOMEPAGE BIOS REV 1.0", "b-y");
+      line(T.board, "b-y");
       line();
       await pause(60);
-      line("Main Processor : Kev_Bot Brain(tm) 2600MHz");
-      const mem = line("Memory Testing :      0K");
-      const TOTAL = 524288, t0 = performance.now(), dur = 200 * speed;
+      line(T.cpu);
+      const mem = line(`${T.memoryLabel}      0K`);
+      const TOTAL = T.memoryKB, t0 = performance.now(), dur = 200 * speed * biosScale;
       while (!skip) {
         const p = clamp((performance.now() - t0) / dur, 0, 1);
-        mem.textContent = `Memory Testing : ${String(Math.round((TOTAL * ease.outCubic(p)) / 1024) * 1024).padStart(6)}K`;
+        mem.textContent = `${T.memoryLabel} ${String(Math.round((TOTAL * ease.outCubic(p)) / 1024) * 1024).padStart(6)}K`;
         if (p >= 1) break;
         await nextFrame();
       }
-      mem.textContent = `Memory Testing : ${TOTAL}K `;
+      mem.textContent = `${T.memoryLabel} ${TOTAL}K `;
       mem.append(tag("OK", "b-w"));
       line();
       await pause(40);
-      for (const [label, device] of [
-        ["Detecting IDE Primary Master  ...", "KB-HDD 40GB"],
-        ["Detecting IDE Primary Slave   ...", "Camera"],
-        ["Detecting IDE Secondary Master ..", "Guitar"],
-        ["Detecting IDE Secondary Slave ...", "Skateboard"],
-      ]) {
+      for (const [label, device] of T.drives) {
         const s = line(label + " ");
         await pause(55);
         s.append(tag(device, "b-c"));
       }
       line();
       await pause(40);
-      const boot = line("Starting kev_bot.me ");
+      const boot = line(T.starting + " ");
       boot.append(tag("", "b-caret"));
       await pause(80);
 
@@ -796,7 +843,7 @@
       const draw = createSplash($(".splash-logo", bios), await logoReady);
       draw(0);
       bios.classList.add("is-splash");
-      const reveal = (SPLASH_MS - SPLASH_HOLD) * speed;
+      const reveal = Math.max(1, SETTINGS.splashMs - SETTINGS.splashHoldMs) * speed;
       const QUICK = 260;   // skipping fast-forwards the drawing instead of cutting it
       let shown = 0, last = performance.now();
       for (;;) {
@@ -811,7 +858,7 @@
         await nextFrame();
       }
       // let the finished logo be seen for a moment
-      await wait(reduceMotion ? 450 : skip ? 140 : SPLASH_HOLD * speed);
+      await wait(reduceMotion ? 450 : skip ? 140 : SETTINGS.splashHoldMs * speed);
     } finally {
       removeEventListener("keydown", onKey);
       bios.removeEventListener("pointerdown", onPointer);
@@ -978,7 +1025,7 @@
     win.classList.add("is-open", "was-open");
     backdrop.classList.add("is-on");
     desktop.inert = true;
-    bg && bg.dim.to(1, 620, ease.outCubic);
+    bg && bg.dim.to(1, cssMs("--win-float", 780) * 0.9, ease.outCubic);
     current = id;
     document.title = `${page.title} – kev_bot`;
     updateBodySize(page);
@@ -991,10 +1038,17 @@
     setOrigin(page);
     page.win.classList.remove("is-open");
     backdrop.classList.remove("is-on");
-    bg && bg.dim.to(0, 320, ease.inOutCubic);
+    bg && bg.dim.to(0, cssMs("--win-close", 300) * 1.2, ease.inOutCubic);
     current = null;
     pendingFocus = page.link;
     document.title = DEFAULT_TITLE;
+  }
+
+  // Read a CSS time variable (e.g. --win-float: .78s) in milliseconds
+  function cssMs(name, fallback) {
+    const v = getComputedStyle(html).getPropertyValue(name).trim();
+    const n = parseFloat(v);
+    return isFinite(n) ? (/ms$/.test(v) ? n : n * 1000) : fallback;
   }
 
   /* ---------- history: #about etc. Back button closes the window ---------- */
@@ -1085,7 +1139,7 @@
     const fonts = document.fonts && document.fonts.load
       ? [document.fonts.load('700 32px "Pixelify Sans"'), document.fonts.load('400 32px "Pixelify Sans"')]
       : [];
-    const loading = startLoading([...fonts, ...Object.values(PAGES).map(fetchPage), prepareSvgs(homeWin)], 7000);
+    const loading = startLoading([...fonts, ...Object.values(PAGES).map(fetchPage), prepareImages(homeWin)], 7000);
 
     const logoEl = bios && $(".splash-logo", bios);
     const logoReady = loadImage(logoEl && logoEl.dataset.src);

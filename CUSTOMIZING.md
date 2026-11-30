@@ -1,0 +1,145 @@
+# Customizing kev-bot.me
+
+Where everything lives, and what to change. Three files do most of the work:
+
+- `index.html`: the boot screen and the HOME window
+- `assets/style.css`: looks, colors and window animation timings
+- `assets/site.js`: the **SETTINGS** block at the very top (BIOS text, boot and typing timings, background colors)
+
+**Seeing your changes:** run `python3 -m http.server 8000` in the site folder and open http://localhost:8000.
+Repeat visits in the same tab boot about 3x faster. To watch the full first-visit boot again, open a new private window.
+
+---
+
+## 1. Splash screen logo
+
+- **File:** `assets/img/splash-logo.png`. Replace it with your logo and keep the same file name.
+  To use a different file name, change `data-src` on `<canvas class="splash-logo">` near the bottom of
+  `index.html`, and the matching `<link rel="preload" … as="image">` line in its `<head>`.
+- **Shape:** square works best. Transparent areas show the black screen behind it.
+- **Size:** small pixel art (about 48–128 px wide) gives the pixel-by-pixel drawing effect, because each
+  pixel is drawn one at a time and then scaled up with crisp edges. A large, detailed image also works.
+  It's scaled down smoothly, and the drawing looks more like a top-to-bottom wipe.
+- **How big it shows on screen:** 62% of the smaller screen side, at most 400px (`createSplash` in `assets/site.js`).
+
+## 2. BIOS screen text
+
+In `assets/site.js`, at the top: `SETTINGS.biosText`.
+
+| Setting | What it is |
+| --- | --- |
+| `title` | First line (white) |
+| `copyright` | Second line; `{year}` becomes the current year |
+| `board` | Yellow line |
+| `cpu` | "Main Processor" line |
+| `memoryLabel`, `memoryKB` | The memory count-up line and the number it counts to |
+| `drives` | The "Detecting…" lines: `["label", "what it finds"]`. Add or remove as many as you like |
+| `starting` | Last line before the splash |
+| `setupLocked` | Shown if someone presses DEL |
+| `biosId` | Bottom line; `{date}` becomes today's date |
+
+In `index.html`, inside `<div id="bios">`:
+- **"Press DEL to run SETUP, ESC to skip"** is the `<p>` in `.bios-foot`.
+- **The ASCII logo** (top right on desktop) is the `<pre class="bios-logo">` block. Keep it plain text;
+  wrap words in `<b>` to make them yellow.
+
+Keep lines under about 45 characters so they don't wrap on phones.
+
+## 3. HOME window title and contents
+
+All in `index.html`, inside `<main id="home">`:
+
+- **Title bar:** `<span class="title">HOME</span>`
+- **Big heading:** "hi, i’m kev_bot" appears **twice**: in the `sr-only` span (what screen readers read)
+  and in the visible span. Change both.
+- **The typed ending** (`.` `?` `...` `!`): `data-typing='[".", "?", "...", "!"]'`. Use any list of short
+  strings, with double quotes inside. Typing speed: `SETTINGS.typing` in `assets/site.js`.
+- **Page list:** one `<li>` per page:
+  ```html
+  <li><span class="bullet" aria-hidden="true"></span><a href="/about/" data-page="about">about</a></li>
+  ```
+  The link text is both the label and the window's title. `href` is the page's folder. `data-page` is the
+  window's id, which shows in the address bar as `/#about`.
+  - **To add a page:** copy a page folder (for example `music/`), change its `<title>`, its title bar text and the
+    `location.replace("/#music")` line to the new id, then add a matching `<li>`. It can have a title-bar
+    icon too (see section 4).
+- **Instagram menu:** `<ul class="tray-menu" id="ig-menu">`. Each `<li>` holds the account link and the name
+  shown (music / photo / skate) after its little icon.
+- **Email:** in the email `.tray-item`, the address appears four times: the icon's `href` and `aria-label`,
+  plus the drop-down label's `href` and text. The photos page also has email buttons
+  (`mailto:` links in `gallery/index.html`).
+- **Browser tab title:** `<title>` in the `<head>`.
+- **HOME window width:** `.home-window` in `assets/style.css`.
+
+## 4. HOME title-bar icon
+
+- It's the small `<svg class="title-icon">` just before `HOME` in `index.html`.
+  To use an image instead, replace that whole `<svg>…</svg>` with:
+  ```html
+  <img class="title-icon" src="/assets/img/home-icon.png" alt="">
+  ```
+  Use a square PNG, 16–32px, shown at 19px. The site waits for it to load, so the HOME window's pixel
+  effects include it.
+- **Subpage window icons:** `ICONS` in `assets/site.js`, one per page id. Each can be an image too:
+  `about: '<img class="title-icon" src="/assets/img/about-icon.png" alt="">',`
+- **Browser tab icon:** `assets/favicon.svg`
+
+## 5. Replacing the placeholder images
+
+Every gray striped box is a placeholder, like this:
+
+```html
+<div class="ph tall" role="img" aria-label="Placeholder for family2-1.jpg"><span>family2-1.jpg</span></div>
+```
+
+1. Put the photo in `assets/img/`. Use JPEG or WebP, about 1600px on the long side, ideally under 400 KB.
+2. Swap the box's inside for an `<img>`. Keep the box's classes, drop `role` and `aria-label`:
+   ```html
+   <div class="ph tall"><img src="/assets/img/family2-1.jpg" alt="Describe the photo" loading="lazy"></div>
+   ```
+   The box keeps its size and shape, and the photo fills it, cropped to fit.
+
+Where they are:
+
+| Page | Placeholder |
+| --- | --- |
+| `about/index.html` | The cover photo behind "GOING WITHOUT KNOWING" |
+| `gallery/index.html` | 12 photos in the scrolling reel: `tall` is portrait (3:4), `wide` is landscape (3:2). Add each photo once; the loop copies them itself |
+| `gallery/index.html` | Your photo next to the intro (`intro-photo`) |
+| `tinker/index.html` | `lightsbrain.jpg` |
+
+**Intro text (photos page):** replace the bracketed text inside `<div class="intro-box">`, then remove the
+`intro-box` class to drop the dashed outline.
+
+## 6. Animation timings
+
+| What | Where | Now |
+| --- | --- | --- |
+| Subpage window: grows out of its link | `--win-pop` in `assets/style.css` (`:root`) | `.4s` |
+| Subpage window: floats up into place | `--win-float` | `.78s` |
+| Subpage window: closing | `--win-close` | `.3s` |
+| HOME window + background sinking, shadow + grain rising, side motion blur | follow the three above automatically | — |
+| BIOS screen | `SETTINGS.biosMs` in `assets/site.js` | `730` ms |
+| Splash logo (drawing + hold) | `SETTINGS.splashMs` / `splashHoldMs` | `2900` / `300` ms |
+| Later visits in the same session | `SETTINGS.repeatVisitSpeed` (fraction of the time) | `0.3` |
+| HOME pixel-blur fade-in | `SETTINGS.homeEnterMs` | `720` ms |
+| Typing in the HOME heading | `SETTINGS.typing` | type 170, erase 100, hold 1300 ms |
+| Background ring pulse / color drift | `SETTINGS.background.ringSpeed` / `spin` | `0.3`/s / `0.6`°/s |
+| Grain flicker | `.backdrop-grain` animation in `assets/style.css` | `.64s` per cycle |
+| Instagram / email drop-downs | `.tray-menu` transitions in `assets/style.css` | `.28s` open, `.16s` close |
+| Desktop fade-in after the boot | `#bg` transition in `assets/style.css` | `.5s` |
+
+Times in CSS are in seconds (`.4s`); in `SETTINGS` they're in milliseconds (`400`).
+Visitors whose device asks for reduced motion automatically get simpler, calmer versions.
+
+## 7. Bonus: colors and fonts
+
+- **Window theme (olive):** the variables at the top of `assets/style.css`: `--frame`, `--frame-edge`,
+  `--titlebar`, `--select`, and so on.
+- **Background colors:** `SETTINGS.background.centerHue` and `edgeHue`, positions on the color wheel
+  from 0 to 360. Roughly: 0 red, 30 orange, 60 yellow, 120 green, 150 mint, 200 sky blue, 240 blue,
+  280 purple, 330 pink.
+- **Shadow behind open windows:** `.backdrop-fade::before`, and `--fade` on `#backdrop`, in `assets/style.css`.
+  `--fade` controls where the shadow and grain start and how they build up toward the bottom.
+- **Fonts:** `--font-ui`, `--font-title`, `--font-pixel` and `--font-bios` in `assets/style.css`.
+  The font files are in `assets/fonts/`.
