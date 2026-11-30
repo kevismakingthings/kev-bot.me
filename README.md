@@ -34,6 +34,17 @@ They're at the bottom of the HOME window in `index.html` (look for
 link or the name (music / photo / skate) there. The email address appears twice
 in the email block (the icon link and its drop-down label).
 
+## Boot screen + splash logo
+
+Loading shows a quick BIOS screen (about 20% of the time), then the splash
+logo, drawn pixel by pixel (row by row, left to right) as the site loads.
+The logo is `assets/img/splash-logo.png`, currently an 80x80 placeholder that
+says "logo coming soon :)". To use a real logo, replace that file with a
+square PNG (or change `data-src` on `.splash-logo` in `index.html`). Small
+pixel-art sizes (around 48-128px) look best: each pixel is drawn one at a
+time and shown scaled up with crisp edges. Timings are `SPLASH_MS` and
+`SPLASH_HOLD` in `assets/site.js`.
+
 ## Images
 
 Swap each placeholder `<div class="ph" …><span>name.jpg</span></div>` for

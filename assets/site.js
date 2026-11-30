@@ -664,11 +664,62 @@
     return { progress: () => (forced ? 1 : done / total), finished };
   }
 
-  async function runBios(bios, loading) {
+  /* ========================================================
+     BOOT — part 1: BIOS text (~20% of the time)
+            part 2: splash logo, drawn row by row of pixels as
+                    things load (~80% of the time)
+     ======================================================== */
+  // The BIOS part takes ~0.73s (its pauses add up to that); the splash ~2.9s.
+  // Repeat visits in the same browser session run ~3x faster.
+  const SPLASH_MS = 2900;    // includes SPLASH_HOLD
+  const SPLASH_HOLD = 300;   // the finished logo stays up this long
+
+  function loadImage(src) {
+    return new Promise(res => {
+      if (!src) return res(null);
+      const img = new Image();
+      img.onload = () => res(img.naturalWidth ? img : null);
+      img.onerror = () => res(null);
+      img.src = src;
+    });
+  }
+
+  // Returns draw(progress 0..1): reveals the logo pixel by pixel, top to bottom,
+  // left to right, with a bright "beam" pixel where it's currently drawing.
+  function createSplash(canvas, img) {
+    if (!img) { canvas.hidden = true; return () => {}; }
+    const ctx = canvas.getContext("2d");
+    const w = img.naturalWidth, h = img.naturalHeight, total = w * h;
+    canvas.width = w;
+    canvas.height = h;
+    const fit = Math.min(Math.min(innerWidth, innerHeight) * 0.62, 400);
+    const big = Math.max(w, h);
+    // whole-number scale for small pixel-art logos so every pixel is the same size
+    const scale = big <= fit ? Math.max(1, Math.floor(fit / big)) : fit / big;
+    canvas.style.width = w * scale + "px";
+    canvas.style.height = h * scale + "px";
+    canvas.classList.toggle("is-smooth", scale < 1);
+    let last = -1;
+    return progress => {
+      const n = Math.floor(clamp(progress, 0, 1) * total);
+      if (n === last) return;
+      last = n;
+      const rows = Math.floor(n / w), rest = n % w;
+      ctx.clearRect(0, 0, w, h);
+      if (rows) ctx.drawImage(img, 0, 0, w, rows, 0, 0, w, rows);
+      if (rest) ctx.drawImage(img, 0, rows, rest, 1, 0, rows, rest, 1);
+      if (n < total) {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(rest, rows, 1, 1);
+      }
+    };
+  }
+
+  async function runBoot(bios, loading, logoReady) {
     const out = $(".bios-out", bios);
     const fast = session.get("kb-booted") === "1";
     const speed = fast ? 0.3 : 1;
-    let skip = reduceMotion, setupTried = false;
+    let skip = reduceMotion, inBios = true, setupTried = false;
     const pause = ms => (skip ? Promise.resolve() : wait(ms * speed));
     const line = (text = "", cls) => {
       const s = document.createElement("span");
@@ -685,7 +736,7 @@
     };
     const onKey = e => {
       if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { skip = true; e.preventDefault(); }
-      else if ((e.key === "Delete" || e.key === "Del") && !setupTried) {
+      else if ((e.key === "Delete" || e.key === "Del") && inBios && !setupTried) {
         setupTried = true;
         line("SETUP is locked by Kev_Bot. Nice try :)", "b-y");
       }
@@ -695,6 +746,7 @@
     bios.addEventListener("pointerdown", onPointer);
 
     try {
+      /* ---- part 1: BIOS (~20%) ---- */
       if (document.fonts && document.fonts.load) {
         await Promise.race([document.fonts.load('21px "VT323"').catch(() => {}), wait(700)]);
       }
@@ -706,13 +758,13 @@
       line("KevBIOS v6.09XP, An Energy Saving Ally", "b-w");
       line(`Copyright (C) 2001-${now.getFullYear()}, Kev_Bot Megatrends, Inc.`);
       line();
-      await pause(220);
+      await pause(90);
       line("KEV_BOT.ME HOMEPAGE BIOS REV 1.0", "b-y");
       line();
-      await pause(160);
+      await pause(60);
       line("Main Processor : Kev_Bot Brain(tm) 2600MHz");
       const mem = line("Memory Testing :      0K");
-      const TOTAL = 524288, t0 = performance.now(), dur = 560 * speed;
+      const TOTAL = 524288, t0 = performance.now(), dur = 200 * speed;
       while (!skip) {
         const p = clamp((performance.now() - t0) / dur, 0, 1);
         mem.textContent = `Memory Testing : ${String(Math.round((TOTAL * ease.outCubic(p)) / 1024) * 1024).padStart(6)}K`;
@@ -722,37 +774,44 @@
       mem.textContent = `Memory Testing : ${TOTAL}K `;
       mem.append(tag("OK", "b-w"));
       line();
-      await pause(140);
-      for (const [label, device, ms] of [
-        ["Detecting IDE Primary Master  ...", "KB-HDD 40GB", 200],
-        ["Detecting IDE Primary Slave   ...", "Camera", 150],
-        ["Detecting IDE Secondary Master ..", "Guitar", 150],
-        ["Detecting IDE Secondary Slave ...", "Skateboard", 150],
+      await pause(40);
+      for (const [label, device] of [
+        ["Detecting IDE Primary Master  ...", "KB-HDD 40GB"],
+        ["Detecting IDE Primary Slave   ...", "Camera"],
+        ["Detecting IDE Secondary Master ..", "Guitar"],
+        ["Detecting IDE Secondary Slave ...", "Skateboard"],
       ]) {
         const s = line(label + " ");
-        await pause(ms);
+        await pause(55);
         s.append(tag(device, "b-c"));
       }
       line();
-      await pause(120);
+      await pause(40);
+      const boot = line("Starting kev_bot.me ");
+      boot.append(tag("", "b-caret"));
+      await pause(80);
 
-      // Progress bar tracks the real loading (fonts, pages, icons)
-      const bar = line("");
+      /* ---- part 2: splash logo (~80%), drawn as loading progresses ---- */
+      inBios = false;
+      const draw = createSplash($(".splash-logo", bios), await logoReady);
+      draw(0);
+      bios.classList.add("is-splash");
+      const reveal = (SPLASH_MS - SPLASH_HOLD) * speed;
+      const QUICK = 260;   // skipping fast-forwards the drawing instead of cutting it
       let shown = 0, last = performance.now();
       for (;;) {
         const tNow = performance.now();
         const target = loading.progress();
-        shown = skip ? target : Math.min(target, shown + (tNow - last) / (520 * speed));
+        // never ahead of the real loading, and never faster than the splash timing
+        if (reduceMotion) shown = target;
+        else shown = Math.min(target, shown + (tNow - last) / (skip ? QUICK : reveal));
         last = tNow;
-        const n = Math.round(shown * 20);
-        bar.textContent = `Loading HOME [${"#".repeat(n)}${".".repeat(20 - n)}] ${String(Math.round(shown * 100)).padStart(3)}%`;
+        draw(shown);
         if (shown >= 1) break;
         await nextFrame();
       }
-      await pause(120);
-      const boot = line("Booting kev_bot.me ");
-      boot.append(tag("", "b-caret"));
-      await pause(260);
+      // let the finished logo be seen for a moment
+      await wait(reduceMotion ? 450 : skip ? 140 : SPLASH_HOLD * speed);
     } finally {
       removeEventListener("keydown", onKey);
       bios.removeEventListener("pointerdown", onPointer);
@@ -1028,8 +1087,10 @@
       : [];
     const loading = startLoading([...fonts, ...Object.values(PAGES).map(fetchPage), prepareSvgs(homeWin)], 7000);
 
+    const logoEl = bios && $(".splash-logo", bios);
+    const logoReady = loadImage(logoEl && logoEl.dataset.src);
     try {
-      if (bios) await runBios(bios, loading);
+      if (bios) await runBoot(bios, loading, logoReady);
       else await loading.finished;
     } catch (err) {
       console.error(err);

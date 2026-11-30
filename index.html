@@ -9,6 +9,7 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/pixelify-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/img/splash-logo.png" as="image">
   <link rel="stylesheet" href="/assets/style.css">
   <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -80,6 +81,10 @@
         <p>Press <span class="b-w">DEL</span> to run SETUP, <span class="b-w">ESC</span> to skip</p>
         <p class="bios-id"></p>
       </div>
+    </div>
+    <!-- Splash logo: swap the image file to change it (a small square pixel-art PNG looks best) -->
+    <div class="splash" aria-hidden="true">
+      <canvas class="splash-logo" data-src="/assets/img/splash-logo.png" width="80" height="80"></canvas>
     </div>
   </div>
 

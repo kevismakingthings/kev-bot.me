@@ -596,6 +596,24 @@ body.standalone .sub-window {
 .b-caret { display: inline-block; width: .55em; height: .14em; background: #aaa; vertical-align: -.05em; animation: blink .5s steps(1) infinite; }
 html:not(.js) #bios { display: none; }
 
+/* Part 2 of the boot: the splash logo, drawn pixel row by pixel row */
+.splash {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+  visibility: hidden;
+}
+#bios.is-splash .splash { visibility: visible; }
+#bios.is-splash .bios-screen { visibility: hidden; }
+.splash-logo {
+  display: block;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+.splash-logo.is-smooth { image-rendering: auto; }
+
 /* ==========================================================
    PAGE CONTENT (inside subpage windows)
    ========================================================== */
