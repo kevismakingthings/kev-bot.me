@@ -50,8 +50,8 @@
 
   /* Subpage window timing. site.js reads these too, so the dimmed, pixelated
      scene behind the window (and its shadow + grain) change in step with it. */
-  --win-open: .32s;    /* opening: scales up from 0% at the center */
-  --win-close: .22s;   /* closing: scales back down to 0% */
+  --win-open: .64s;    /* opening: scales up from 0% at the center */
+  --win-close: .44s;   /* closing: scales back down to 0% */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -500,7 +500,7 @@ ul.tray-menu a:focus-visible { background: var(--select); color: #fff; outline: 
   /* opening: snappy ease-out scale up from 0% at the center */
   transition:
     transform var(--win-open) cubic-bezier(.16, 1, .3, 1),
-    opacity .12s cubic-bezier(.33, 1, .68, 1),
+    opacity .24s cubic-bezier(.33, 1, .68, 1),
     visibility 0s;
 }
 .win-status {

@@ -991,7 +991,7 @@
     win.classList.add("is-open");
     backdrop.classList.add("is-on");
     desktop.inert = true;
-    bg && bg.dim.to(1, cssMs("--win-open", 320), ease.outCubic);
+    bg && bg.dim.to(1, cssMs("--win-open", 640), ease.outCubic);
     current = id;
     document.title = `${page.title} – kev_bot`;
     updateBodySize(page);
@@ -1003,7 +1003,7 @@
     if (!page) return;
     page.win.classList.remove("is-open");
     backdrop.classList.remove("is-on");
-    bg && bg.dim.to(0, cssMs("--win-close", 220) * 1.2, ease.outCubic);
+    bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);
     current = null;
     pendingFocus = page.link;
     document.title = DEFAULT_TITLE;
@@ -1125,6 +1125,10 @@
     if (bgCanvas) bgCanvas.style.transition = "none";   // on at once, hidden under the black screen
     html.classList.add("is-booted");
     if (bios) {
+      // Drop the 20s "failsafe" animation first: it also animates opacity, and
+      // Firefox lets it override this fade, snapping the black screen back on
+      // for a moment after the fade ends (a black flash).
+      bios.style.animation = "none";
       bios.style.setProperty("--reveal", D + "ms");
       void bios.offsetWidth;
       bios.classList.add("is-done");
