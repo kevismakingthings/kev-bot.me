@@ -23,37 +23,14 @@
   tick();
 })();
 
-// Photo carousel: dot navigation synced to scroll position
+// Photo reel: duplicate each row's photos so the CSS scroll loops seamlessly
 (() => {
-  const track = document.querySelector(".carousel");
-  const dots = document.querySelector(".dots");
-  if (!track || !dots) return;
-  const slides = [...track.children];
-
-  const buttons = slides.map((s, n) => {
-    const li = document.createElement("li");
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("aria-label", `Go to photo ${n + 1}`);
-    b.addEventListener("click", () =>
-      s.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }));
-    li.append(b);
-    dots.append(li);
-    return b;
-  });
-
-  // Highlight the slide closest to the center of the track
-  const update = () => {
-    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
-    let best = 0, dist = Infinity;
-    slides.forEach((s, k) => {
-      const r = s.getBoundingClientRect();
-      const d = Math.abs(r.left + r.width / 2 - mid);
-      if (d < dist) { dist = d; best = k; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".reel-track").forEach(track => {
+    [...track.children].forEach(el => {
+      const copy = el.cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");
+      track.append(copy);
     });
-    buttons.forEach((b, k) => b.setAttribute("aria-current", k === best ? "true" : "false"));
-  };
-  track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
-  addEventListener("resize", update);
-  update();
+  });
 })();

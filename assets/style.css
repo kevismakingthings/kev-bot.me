@@ -231,50 +231,144 @@ img { max-width: 100%; display: block; }
 .essay .site-footer { align-items: flex-start; padding-left: 0; }
 
 /* ==========================================================
-   PHOTOS — horizontal carousel
+   PHOTOS — kev_bot's shots landing page
    ========================================================== */
-.gallery { padding: 2.5rem 0 0; }
-.carousel {
+.shots h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  line-height: 1.1;
+  margin: 0 0 1.5rem;
+}
+.btn {
+  display: inline-block;
+  padding: .8rem 1.6rem;
+  border: 2px solid var(--fg);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: .02em;
+  transition: background .2s, color .2s;
+}
+.btn:hover, .btn:focus-visible { background: var(--fg); color: var(--bg); text-decoration: none; }
+
+.shots-hero {
+  text-align: center;
+  padding: clamp(3rem, 8vw, 6rem) var(--gutter) clamp(2rem, 5vw, 3.5rem);
+}
+.shots-hero h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 9vw, 6rem);
+  line-height: 1;
+  margin: 0 0 1rem;
+}
+.shots-tagline {
+  font-family: var(--font-slab);
+  font-size: clamp(1.1rem, 2.6vw, 1.6rem);
+  color: var(--muted);
+  margin: 0 0 2rem;
+}
+
+/* --- Animated gallery: two rows drifting in opposite directions --- */
+.reel {
+  display: grid;
+  gap: 1rem;
+  overflow: hidden;
+  padding: .5rem 0;
+}
+.reel-row { overflow: hidden; }
+.reel-track {
   display: flex;
   gap: 1rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding: 0 calc(50% - 163px);
-  scrollbar-width: none;
+  width: max-content;
+  animation: reel 60s linear infinite;
 }
-.carousel::-webkit-scrollbar { display: none; }
-.slide {
-  flex: 0 0 326px;
-  scroll-snap-align: center;
-  position: relative;
-  display: block;
-  color: #fafafa;
+.reel-row.reverse .reel-track { animation-direction: reverse; animation-duration: 70s; }
+.reel:hover .reel-track { animation-play-state: paused; }
+.reel-track .ph {
+  flex: none;
+  height: clamp(200px, 30vw, 320px);
+  transition: transform .3s;
 }
-.slide .ph { aspect-ratio: 3 / 4; width: 100%; }
-.slide .caption {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 2.5rem 1rem 1rem;
-  background: linear-gradient(transparent, rgba(0,0,0,.75));
-  font-size: 1.15rem;
-  font-weight: 400;
-  line-height: 1.25;
-  opacity: 0;
-  transition: opacity .25s;
-}
-.slide:hover, .slide:focus-visible { text-decoration: none; }
-.slide:hover .caption, .slide:focus-visible .caption { opacity: 1; }
-@media (hover: none) { .slide .caption { opacity: 1; } }
+.reel-track .ph.tall { aspect-ratio: 3 / 4; }
+.reel-track .ph.wide { aspect-ratio: 3 / 2; }
+.reel-track .ph:hover { transform: scale(1.03); }
+/* site.js duplicates each track's photos once, so -50% lands on a seamless loop */
+@keyframes reel { to { transform: translateX(-50%); } }
 
-.dots {
-  display: flex; justify-content: center; gap: .5rem;
-  margin: 1.25rem 0 0; padding: 0; list-style: none;
+/* --- Intro --- */
+.shots-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 8vw, 6rem) var(--gutter);
 }
-.dots button {
-  width: 7px; height: 7px; border-radius: 50%;
-  border: 0; padding: 0; cursor: pointer;
-  background: #cfcfcf;
+.intro-photo { aspect-ratio: 4 / 5; }
+.intro-box {
+  border: 2px dashed #bdbdbd;
+  padding: 1.5rem;
+  min-height: 12rem;
+  font-size: clamp(1rem, 1.9vw, 1.2rem);
+  font-weight: 400;
 }
-.dots button[aria-current="true"] { background: var(--fg); }
+.intro-box p { margin: 0 0 1em; }
+.intro-box p:last-child { margin-bottom: 0; }
+
+/* --- Services --- */
+.services {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter) clamp(3rem, 8vw, 6rem);
+}
+.service-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+.service-list li {
+  border: 2px solid var(--fg);
+  padding: 1.25rem;
+  min-height: 7.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+  transition: background .2s, color .2s;
+}
+.service-list li:hover { background: var(--fg); color: var(--bg); }
+.service-list .num {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: .75rem;
+  letter-spacing: .15em;
+  opacity: .6;
+}
+.service-list li.ask { padding: 0; border-style: dashed; }
+.service-list li.ask a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.25rem;
+}
+.service-list li.ask a:hover { text-decoration: none; }
+
+/* --- Closing CTA --- */
+.shots-cta {
+  text-align: center;
+  padding: clamp(3rem, 7vw, 5rem) var(--gutter);
+  background: var(--fg);
+  color: var(--bg);
+}
+.shots-cta .btn { border-color: var(--bg); }
+.shots-cta .btn:hover, .shots-cta .btn:focus-visible { background: var(--bg); color: var(--fg); }
 
 /* ==========================================================
    TINKER — article
@@ -323,13 +417,16 @@ img { max-width: 100%; display: block; }
   .about-cover { position: relative; height: 70vh; }
   .split { grid-template-columns: 1fr; }
   .split .ph { max-width: 22rem; }
-}
-@media (max-width: 400px) {
-  .slide { flex-basis: 78vw; }
-  .carousel { padding: 0 11vw; }
+  .shots-intro { grid-template-columns: 1fr; }
+  .intro-photo { max-width: 20rem; }
+  .service-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .service-list li { min-height: 6rem; padding: 1rem; font-size: 1.05rem; }
+  .service-list li.ask { grid-column: 1 / -1; }
+  .service-list li.ask a { padding: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .typing .cursor { animation: none; }
-  .carousel { scroll-behavior: auto; }
+  .reel-track { animation: none; }
+  .reel-row { overflow-x: auto; }
 }
