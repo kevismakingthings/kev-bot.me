@@ -66,6 +66,7 @@ body {
   /* Shown before (or without) the animated canvas */
   background: radial-gradient(circle at 50% 50%, #fdc69c 0%, #d3f1a8 50%, #a6ebc8 100%);
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;   /* no double-tap zoom on taps; pinch zoom still works */
 }
 img { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; }
@@ -180,7 +181,7 @@ html:not(.js) #bg { display: none; }
   transition: filter .12s ease-out;
 }
 .close svg { width: 13px; height: 13px; display: block; }
-.close:hover { filter: brightness(1.15); }
+@media (hover: hover) { .close:hover { filter: brightness(1.15); } }
 .close:active { filter: brightness(.85); }
 .close:focus-visible { outline: 1px dotted #fff; outline-offset: 2px; }
 
@@ -261,12 +262,16 @@ html.js #home:not(.is-shown) { opacity: 0; animation: failsafe-show 0s linear 20
   text-underline-offset: 3px;
   border-radius: 1px;
 }
-.page-list a:hover,
 .page-list a:focus-visible {
   background: var(--select);
   color: #fff;
   text-decoration: none;
   outline: none;
+}
+/* Hover effects only where a real pointer can hover — touch screens keep
+   :hover "stuck" on whatever was tapped last. */
+@media (hover: hover) {
+  .page-list a:hover { background: var(--select); color: #fff; text-decoration: none; }
 }
 
 /* Icon tray: Instagram menu + email label */
@@ -389,8 +394,8 @@ ul.tray-menu a {
   text-decoration: none;
   white-space: nowrap;
 }
-ul.tray-menu a:hover,
 ul.tray-menu a:focus-visible { background: var(--select); color: #fff; outline: none; }
+@media (hover: hover) { ul.tray-menu a:hover { background: var(--select); color: #fff; } }
 .menu-icon { flex: none; width: 16px; height: 16px; }
 
 /* XP-style tooltip for the email address */
@@ -402,7 +407,7 @@ ul.tray-menu a:focus-visible { background: var(--select); color: #fff; outline: 
   white-space: nowrap;
 }
 .tray-label a { color: #111; font: 12.5px/1.3 var(--font-ui); text-decoration: none; }
-.tray-label a:hover { text-decoration: underline; }
+@media (hover: hover) { .tray-label a:hover { text-decoration: underline; } }
 
 /* ==========================================================
    SUBPAGE WINDOWS
@@ -596,7 +601,7 @@ html:not(.js) #bios { display: none; }
   text-decoration: none;
   cursor: pointer;
 }
-.btn:hover { box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a; }
+@media (hover: hover) { .btn:hover { box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a; } }
 .btn:active { background: linear-gradient(180deg, #cdcac3 0%, #e3e3db 8%, #e5e5de 94%, #f2f2f1 100%); box-shadow: none; }
 .btn:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 
@@ -649,11 +654,11 @@ html:not(.js) #bios { display: none; }
   animation: reel 60s linear infinite;
 }
 .reel-row.reverse .reel-track { animation-direction: reverse; animation-duration: 70s; }
-.reel:hover .reel-track { animation-play-state: paused; }
+@media (hover: hover) { .reel:hover .reel-track { animation-play-state: paused; } }
 .reel-track .ph { flex: none; height: clamp(150px, 24vw, 280px); transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
 .reel-track .ph.tall { aspect-ratio: 3 / 4; }
 .reel-track .ph.wide { aspect-ratio: 3 / 2; }
-.reel-track .ph:hover { transform: scale(1.03); }
+@media (hover: hover) { .reel-track .ph:hover { transform: scale(1.03); } }
 @keyframes reel { to { transform: translateX(-50%); } }
 
 .shots-intro {
@@ -698,7 +703,7 @@ html:not(.js) #bios { display: none; }
   color: #0a2a7c;
   transition: background .15s ease-out, border-color .15s ease-out;
 }
-.service-list li:hover { border-color: var(--select); background: #e9effb; }
+@media (hover: hover) { .service-list li:hover { border-color: var(--select); background: #eef3e1; } }
 .service-list .num { font: 400 11px var(--font-ui); letter-spacing: .14em; color: #85847a; }
 .service-list li.ask { padding: 0; border-style: dashed; }
 .service-list li.ask a {
@@ -795,6 +800,36 @@ html:not(.js) #bios { display: none; }
   .close { width: 33px; height: 31px; }
   .close svg { width: 14px; height: 14px; }
   .page-list a { padding: 7px 10px; }
+}
+
+/* Phones held sideways: compact HOME (two-column list) so it fits without scrolling */
+@media (max-height: 500px) and (orientation: landscape) {
+  .home-wrap { padding: 12px; }
+  .home-window { width: min(540px, calc(100vw - 40px)); }
+  .home-body { padding: 12px 22px 10px; }
+  .hello { margin: 2px 0 8px; font-size: 24px; }
+  .page-list { columns: 2; column-gap: 28px; }
+  .page-list li { break-inside: avoid; }
+  .page-list a { padding-top: 4px; padding-bottom: 4px; }
+  .tray { margin-top: 8px; padding-top: 8px; }
+  .tray-btn { gap: 3px; }
+  .tray-btn svg { width: 30px; height: 30px; }
+}
+
+/* Big monitors: let HOME grow toward ~30% of the screen, with larger type */
+@media (min-width: 1800px) and (min-height: 900px) {
+  .home-window { width: clamp(500px, 30vw, 680px); }
+  .home-body { padding: 36px 40px 26px; }
+  .hello { font-size: 44px; margin-bottom: 30px; }
+  .page-list { font-size: 21px; }
+  .page-list li { gap: 10px; }
+  .bullet { width: 8px; height: 8px; }
+  .tray { margin-top: 28px; padding-top: 20px; }
+  .tray-btn { font-size: 13.5px; min-width: 84px; }
+  .tray-btn svg { width: 44px; height: 44px; }
+  ul.tray-menu { min-width: 150px; }
+  ul.tray-menu a { font-size: 15.5px; }
+  .tray-label a { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

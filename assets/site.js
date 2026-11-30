@@ -614,22 +614,28 @@
     skate: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd23f" stroke="#6b4e00"/><circle cx="8" cy="8" r="2.5" fill="#fff" stroke="#6b4e00"/><circle cx="8" cy="8" r=".9" fill="#6b4e00"/></svg>',
     tinker: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.5.4.8 1 .8 1.6v.7h3.6v-.7c0-.6.3-1.2.8-1.6A4.5 4.5 0 0 0 8 1.5z" fill="#fff36b" stroke="#6b5800"/><path d="M6.2 13.4h3.6M6.7 14.9h2.6" stroke="#4d5873" stroke-width="1.2"/></svg>',
   };
+  const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
   const CLOSE_X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
 
   function fetchPage(page) {
     if (!page.request) {
-      page.request = fetch(page.href, { credentials: "same-origin" })
+      // Give up after 12s so a stalled connection shows "Retry" instead of loading forever
+      const ctrl = window.AbortController ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : 0;
+      page.request = fetch(page.href, { credentials: "same-origin", signal: ctrl ? ctrl.signal : undefined })
         .then(res => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.text();
         })
         .then(text => {
+          clearTimeout(timer);
           const doc = new DOMParser().parseFromString(text, "text/html");
           const content = doc.querySelector("[data-page-content]");
           if (!content) throw new Error("No [data-page-content] in " + page.href);
           return content;
         })
         .catch(err => {
+          clearTimeout(timer);
           page.request = null;   // allow a retry
           throw err;
         });
@@ -797,6 +803,20 @@
     windowsRoot.append(win);
     page.win = win;
     page.body = $(".win-body", win);
+    // Keep Tab cycling inside the window (close button <-> links in the page)
+    win.addEventListener("keydown", e => {
+      if (e.key !== "Tab") return;
+      const items = $$(FOCUSABLE, win).filter(el => el.getClientRects().length);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1], active = document.activeElement;
+      if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || (active === page.body && !items.some(el => page.body.contains(el))))) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
     fillWindow(page);
   }
 
