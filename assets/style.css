@@ -768,6 +768,9 @@ html:not(.js) #bios { display: none; }
 .shots-hero { text-align: center; padding: clamp(1.25rem, min(6vw, 5vh), 4.5rem) 20px clamp(1rem, min(4vw, 3.5vh), 2.75rem); }
 .shots-hero h1 { margin: 0 0 .6rem; font-size: clamp(36px, min(7vw, 8vh), 76px); }
 .shots-tagline { margin: 0 0 clamp(.9rem, 2.5vh, 1.75rem); font: italic 17px/1.4 var(--font-title); color: #555; }
+/* the logo used as the photos page heading (kbsp_logo.png), centered */
+.shots-hero .shots-logo { margin: 0; line-height: 0; }
+.shots-logo img { display: inline-block; width: auto; height: clamp(70px, min(30vw, 15vh), 150px); }
 
 .reel { display: grid; gap: 12px; overflow: hidden; padding: 4px 0; }
 .reel-row { overflow: hidden; }
@@ -940,6 +943,7 @@ html:not(.js) #bios { display: none; }
   /* photos page: compact heading so the reel fits below it */
   .shots-hero { padding: 10px 16px 8px; }
   .shots-hero h1 { font-size: 28px; margin-bottom: 2px; }
+  .shots-logo img { height: 48px; }
   .shots-tagline { font-size: 14px; margin-bottom: 8px; }
   .shots .shots-hero .btn { padding: 5px 18px; font-size: 13px; }
   .page-list li { break-inside: avoid; }

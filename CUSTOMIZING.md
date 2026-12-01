@@ -138,6 +138,13 @@ Where the placeholders are:
 | `kbsp/index.html` | Your photo next to the intro (`intro-photo`) |
 | `tinker/index.html` | `lightsbrain.jpg` |
 
+**Photos page logo:** the heading at the top of the photos page is the image `assets/img/kbsp_logo.png`
+(the `<h1 class="shots-logo">` line in `kbsp/index.html`; its `alt` text is what screen readers say). To
+change it, replace that file. If the new logo has different proportions, set the `width` and `height` on
+that `<img>` to its pixel size, which keeps the layout steady while it loads. Crop away any empty
+transparent margin first, so the logo doesn't push the reel down. Its on-screen size is `.shots-logo img`
+in `assets/style.css`.
+
 **Photo viewer:** clicking (or tapping) a reel photo opens it on its own in a viewer window on top of the
 photos page. The window takes the photo's exact shape, so the photo fills it with no bars around it, as big
 as fits on the screen. It shows the full-size copy (`NAME.jpg`) and uses the photo's `alt` text as its title.
