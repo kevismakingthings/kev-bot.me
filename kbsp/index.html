@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>photos – kev_bot</title>
   <!-- This page opens as a window on the homepage. Without JavaScript it shows on its own. -->
-  <script>location.replace("/#photos");</script>
+  <script>location.replace("/#kbsp");</script>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
@@ -22,29 +22,27 @@
           <a class="btn" href="mailto:kevismakingthings@gmail.com?subject=Booking%20a%20shoot">book a shoot</a>
         </section>
 
-        <!-- ===== Animated gallery =====
-             Each .ph is a photo slot. To add a real photo, put an <img> inside it:
-             <div class="ph"><img src="/assets/img/your-photo.jpg" alt="Describe the photo"></div>
-             The rows scroll on their own; site.js duplicates them so the loop is seamless. -->
+        <!-- ===== Photo reel =====
+             One row of photos that scrolls on its own; click (or tap) a photo to see it full size.
+             Each .ph is a photo slot: "tall" = portrait (3:4), "wide" = landscape (3:2).
+             To add a real photo, put an <img> inside it (see CUSTOMIZING.md, section 5):
+             <div class="ph tall"><img src="/assets/img/your-photo.jpg" alt="Describe the photo"></div>
+             site.js duplicates the row so the loop is seamless; add each photo once. -->
         <section class="reel" aria-label="Sample shots">
           <div class="reel-row">
             <div class="reel-track">
-              <div class="ph tall" role="img" aria-label="Placeholder for family2-1.jpg"><span>family2-1.jpg</span></div>
-              <div class="ph wide" role="img" aria-label="Placeholder for chrisbea_0018.jpg"><span>chrisbea_0018.jpg</span></div>
-              <div class="ph tall" role="img" aria-label="Placeholder for babyshower_0039.jpg"><span>babyshower_0039.jpg</span></div>
-              <div class="ph wide" role="img" aria-label="Placeholder for austin2.jpg"><span>austin2.jpg</span></div>
-              <div class="ph tall" role="img" aria-label="Placeholder for portrait-01.jpg"><span>portrait-01.jpg</span></div>
-              <div class="ph wide" role="img" aria-label="Placeholder for wedding-01.jpg"><span>wedding-01.jpg</span></div>
-            </div>
-          </div>
-          <div class="reel-row reverse">
-            <div class="reel-track">
-              <div class="ph wide" role="img" aria-label="Placeholder for bebcago_edit_3-3.jpg"><span>bebcago_edit_3-3.jpg</span></div>
-              <div class="ph tall" role="img" aria-label="Placeholder for konkawalktall.jpg"><span>konkawalktall.jpg</span></div>
-              <div class="ph wide" role="img" aria-label="Placeholder for pet-01.jpg"><span>pet-01.jpg</span></div>
-              <div class="ph tall" role="img" aria-label="Placeholder for maternity-01.jpg"><span>maternity-01.jpg</span></div>
-              <div class="ph wide" role="img" aria-label="Placeholder for engagement-01.jpg"><span>engagement-01.jpg</span></div>
-              <div class="ph tall" role="img" aria-label="Placeholder for family-01.jpg"><span>family-01.jpg</span></div>
+            <div class="ph tall" role="img" aria-label="Placeholder for family2-1.jpg"><span>family2-1.jpg</span></div>
+            <div class="ph wide" role="img" aria-label="Placeholder for chrisbea_0018.jpg"><span>chrisbea_0018.jpg</span></div>
+            <div class="ph tall" role="img" aria-label="Placeholder for babyshower_0039.jpg"><span>babyshower_0039.jpg</span></div>
+            <div class="ph wide" role="img" aria-label="Placeholder for austin2.jpg"><span>austin2.jpg</span></div>
+            <div class="ph tall" role="img" aria-label="Placeholder for portrait-01.jpg"><span>portrait-01.jpg</span></div>
+            <div class="ph wide" role="img" aria-label="Placeholder for wedding-01.jpg"><span>wedding-01.jpg</span></div>
+            <div class="ph tall" role="img" aria-label="Placeholder for konkawalktall.jpg"><span>konkawalktall.jpg</span></div>
+            <div class="ph wide" role="img" aria-label="Placeholder for bebcago_edit_3-3.jpg"><span>bebcago_edit_3-3.jpg</span></div>
+            <div class="ph tall" role="img" aria-label="Placeholder for maternity-01.jpg"><span>maternity-01.jpg</span></div>
+            <div class="ph wide" role="img" aria-label="Placeholder for pet-01.jpg"><span>pet-01.jpg</span></div>
+            <div class="ph tall" role="img" aria-label="Placeholder for family-01.jpg"><span>family-01.jpg</span></div>
+            <div class="ph wide" role="img" aria-label="Placeholder for engagement-01.jpg"><span>engagement-01.jpg</span></div>
             </div>
           </div>
         </section>

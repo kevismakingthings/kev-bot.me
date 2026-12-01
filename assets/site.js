@@ -662,7 +662,7 @@
   const ICONS = {
     about: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z" fill="#fff" stroke="#4a5f86"/><path d="M10 1.5v3h3" fill="#dfe6f2" stroke="#4a5f86"/><path d="M5 7.5h6M5 9.5h6M5 11.5h4" stroke="#3a6fd8"/></svg>',
     music: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 12.2V3.6L13 2v8.4" fill="none" stroke="#14306f" stroke-width="1.6"/><ellipse cx="3.9" cy="12.3" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/><ellipse cx="11.3" cy="10.6" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/></svg>',
-    photos: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>',
+    kbsp: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>',
     skate: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd23f" stroke="#6b4e00"/><circle cx="8" cy="8" r="2.5" fill="#fff" stroke="#6b4e00"/><circle cx="8" cy="8" r=".9" fill="#6b4e00"/></svg>',
     tinker: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.5.4.8 1 .8 1.6v.7h3.6v-.7c0-.6.3-1.2.8-1.6A4.5 4.5 0 0 0 8 1.5z" fill="#fff36b" stroke="#6b5800"/><path d="M6.2 13.4h3.6M6.7 14.9h2.6" stroke="#4d5873" stroke-width="1.2"/></svg>',
   };
@@ -926,7 +926,12 @@
     windowsRoot.append(win);
     page.win = win;
     page.body = $(".win-body", win);
-    // Keep Tab cycling inside the window (close button <-> links in the page)
+    trapTab(win, page.body);
+    fillWindow(page);
+  }
+
+  // Keep Tab cycling inside a window (close button <-> links in the page)
+  function trapTab(win, body) {
     win.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
       const items = $$(FOCUSABLE, win).filter(el => el.getClientRects().length);
@@ -935,12 +940,11 @@
       if (e.shiftKey && active === first) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && (active === last || (active === page.body && !items.some(el => page.body.contains(el))))) {
+      } else if (!e.shiftKey && (active === last || (active === body && !items.some(el => body.contains(el))))) {
         e.preventDefault();
         first.focus();
       }
     });
-    fillWindow(page);
   }
 
   /* ---------- photos: each screen gets a copy that's just big enough ----------
@@ -1017,7 +1021,33 @@
   }
 
   function initContent(body) {
-    // Photo reel: duplicate each row once so the CSS loop is seamless
+    // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
+    const tracks = $$(".reel-track", body);
+    for (const track of tracks) {
+      for (const tile of [...track.children].filter(t => !t.hasAttribute("aria-hidden"))) {
+        const img = $("img", tile), label = img && img.alt ? img.alt : photoName(tile);
+        tile.setAttribute("role", "button");
+        tile.setAttribute("tabindex", "0");
+        tile.setAttribute("aria-label", `View photo: ${label}`);
+      }
+    }
+    if (tracks.length && !body.dataset.viewerBound) {
+      body.dataset.viewerBound = "1";
+      const openFrom = tile => {
+        const originals = [...tile.parentElement.children].filter(t => !t.hasAttribute("aria-hidden"));
+        const i = [...tile.parentElement.children].indexOf(tile) % originals.length;   // clones map back to their original
+        viewer.open(i, true);
+      };
+      body.addEventListener("click", e => {
+        const tile = e.target.closest(".reel-track > .ph");
+        if (tile && !viewer.isOpen) openFrom(tile);
+      });
+      body.addEventListener("keydown", e => {
+        const tile = e.target.closest(".reel-track > .ph");
+        if (tile && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFrom(tile); }
+      });
+    }
+    // ...and duplicate the row once so the CSS loop is seamless
     if (!reduceMotion) {
       for (const track of $$(".reel-track", body)) {
         if (track.dataset.looped) continue;
@@ -1025,9 +1055,163 @@
         for (const el of [...track.children]) {
           const copy = el.cloneNode(true);
           copy.setAttribute("aria-hidden", "true");
+          copy.removeAttribute("role");
+          copy.removeAttribute("aria-label");
+          copy.setAttribute("tabindex", "-1");
           track.append(copy);
         }
       }
+    }
+  }
+
+  function photoName(tile) {
+    const img = $("img", tile);
+    const src = img ? img.dataset.full || img.getAttribute("src") || "" : "";
+    if (src) return decodeURIComponent(src.split("/").pop());
+    const span = $("span", tile);
+    return span ? span.textContent.trim() : "photo";
+  }
+
+  /* ---------- photo viewer: a window on top of the photos page ---------- */
+  const viewer = (() => {
+    const ARROW_L = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8.5 1.5 3 6l5.5 4.5z" fill="currentColor"/></svg>';
+    const ARROW_R = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 1.5 9 6l-5.5 4.5z" fill="currentColor"/></svg>';
+    let win = null, shade = null, stage = null, title = null, count = null, navs = [];
+    let items = [], index = 0, open = false, owner = null, returnFocus = null, token = 0;
+
+    function build() {
+      shade = document.createElement("div");
+      shade.className = "viewer-shade";
+      document.body.append(shade);
+      shade.addEventListener("click", requestCloseViewer);
+      win = document.createElement("section");
+      win.className = "window viewer-window";
+      win.setAttribute("role", "dialog");
+      win.setAttribute("aria-modal", "true");
+      win.setAttribute("aria-labelledby", "viewer-title");
+      win.innerHTML =
+        `<div class="titlebar">${ICONS.kbsp || ""}<span class="title" id="viewer-title"></span>` +
+        `<button class="close" type="button" aria-label="Close photo">${CLOSE_X}</button></div>` +
+        `<div class="win-body viewer-body" tabindex="-1"><div class="viewer-stage"></div>` +
+        `<div class="viewer-bar"><button class="btn viewer-nav" type="button" data-step="-1" aria-label="Previous photo">${ARROW_L}</button>` +
+        `<span class="viewer-count" aria-live="polite"></span>` +
+        `<button class="btn viewer-nav" type="button" data-step="1" aria-label="Next photo">${ARROW_R}</button></div></div>`;
+      windowsRoot.append(win);
+      stage = $(".viewer-stage", win);
+      title = $(".title", win);
+      count = $(".viewer-count", win);
+      navs = $$(".viewer-nav", win);
+      $(".close", win).addEventListener("click", requestCloseViewer);
+      for (const b of navs) b.addEventListener("click", () => step(+b.dataset.step));
+      trapTab(win, $(".viewer-body", win));
+      // swipe left/right on phones
+      let sx = null, sy = 0;
+      stage.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+      stage.addEventListener("pointerup", e => {
+        if (sx == null) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        sx = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+      });
+    }
+
+    function collect() {
+      const page = PAGES.kbsp;
+      const track = page && page.body && $(".reel-track", page.body);
+      if (!track) return [];
+      return [...track.children].filter(t => !t.hasAttribute("aria-hidden")).map(tile => {
+        const img = $("img", tile);
+        return {
+          src: img ? img.dataset.full || img.getAttribute("src") : null,   // the full-size copy
+          alt: img ? img.alt : "",
+          name: photoName(tile),
+          shape: tile.classList.contains("wide") ? "wide" : "tall",
+          tile,
+        };
+      });
+    }
+
+    function show(i) {
+      index = (i + items.length) % items.length;
+      const it = items[index], my = ++token;
+      title.textContent = `${it.alt || it.name} – Photo Viewer`;
+      count.textContent = `${index + 1} / ${items.length}`;
+      for (const b of navs) b.disabled = items.length < 2;
+      stage.classList.remove("is-loading");
+      if (it.src) {
+        const img = new Image();
+        img.className = "viewer-img";
+        img.alt = it.alt || it.name;
+        img.decoding = "async";
+        stage.classList.add("is-loading");
+        img.onload = () => { if (my === token) { stage.classList.remove("is-loading"); img.classList.add("is-loaded"); } };
+        img.onerror = () => { if (my === token) { stage.classList.remove("is-loading"); stage.textContent = "Couldn’t load this photo."; } };
+        img.src = it.src;
+        stage.replaceChildren(img);
+      } else {
+        const ph = document.createElement("div");
+        ph.className = `ph viewer-ph ${it.shape}`;
+        ph.setAttribute("role", "img");
+        ph.setAttribute("aria-label", `Placeholder for ${it.name}`);
+        const span = document.createElement("span");
+        span.textContent = it.name;
+        ph.append(span);
+        stage.replaceChildren(ph);
+      }
+      if (open && history.state && history.state.viewer != null) {
+        history.replaceState({ ...history.state, viewer: index }, "", location.href);
+      }
+    }
+
+    function step(d) { if (open && items.length > 1) show(index + d); }
+
+    function openViewer(i, push) {
+      if (open || current !== "kbsp") return;
+      if (!win) build();
+      items = collect();
+      if (!items.length) return;
+      owner = PAGES.kbsp.win;
+      returnFocus = document.activeElement;
+      show(i);
+      owner.inert = true;
+      owner.classList.add("is-viewing");
+      win.classList.add("is-open");
+      shade.classList.add("is-on");
+      open = true;
+      if (push) history.pushState({ page: current, viewer: index }, "", location.href);
+      requestAnimationFrame(() => { if (open) $(".viewer-body", win).focus({ preventScroll: true }); });
+    }
+
+    function closeViewer() {
+      if (!open) return;
+      open = false;
+      win.classList.remove("is-open");
+      shade.classList.remove("is-on");
+      if (owner) { owner.inert = false; owner.classList.remove("is-viewing"); }
+      const back = items[index] && items[index].tile;
+      const target = back && back.isConnected ? back : returnFocus;
+      if (target && target.focus) target.focus({ preventScroll: true });
+    }
+
+    addEventListener("keydown", e => {
+      if (!open) return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    });
+
+    return { open: openViewer, close: closeViewer, get isOpen() { return open; } };
+  })();
+
+  function requestCloseViewer() {
+    if (!viewer.isOpen || backPending) return;
+    if (history.state && history.state.viewer != null) {
+      backPending = true;
+      history.back();
+      setTimeout(() => {           // safety net if popstate never arrives
+        if (backPending) { backPending = false; viewer.close(); }
+      }, 700);
+    } else {
+      viewer.close();
     }
   }
 
@@ -1063,6 +1247,7 @@
   function closeWindow() {
     const page = PAGES[current];
     if (!page) return;
+    if (viewer.isOpen) viewer.close();
     page.win.classList.remove("is-open");
     backdrop.classList.remove("is-on");
     bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);
@@ -1095,12 +1280,22 @@
     }
   }
 
+  // Old links still work: /#photos and /#gallery open the photos page (now #kbsp)
+  const ALIASES = { photos: "kbsp", gallery: "kbsp" };
+  const pageFromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); return ALIASES[id] || id; };
+
   function syncFromUrl() {
     backPending = false;
     if (!ready) return;
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (PAGES[id]) openPage(id);
-    else if (current) closeWindow();
+    const st = history.state;
+    const wantsViewer = st && st.viewer != null;
+    if (viewer.isOpen && !wantsViewer) viewer.close();
+    const id = pageFromHash();
+    if (PAGES[id]) {
+      if (location.hash !== "#" + id) history.replaceState(st, "", "#" + id);   // old #photos -> #kbsp
+      openPage(id);
+      if (wantsViewer && !viewer.isOpen) viewer.open(st.viewer, false);
+    } else if (current) closeWindow();
   }
   addEventListener("popstate", syncFromUrl);
   addEventListener("hashchange", syncFromUrl);
@@ -1117,7 +1312,10 @@
   backdrop.addEventListener("click", requestClose);
   addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    if (current) {
+    if (viewer.isOpen) {
+      e.preventDefault();
+      requestCloseViewer();
+    } else if (current) {
       e.preventDefault();
       requestClose();
     } else if (drops.open()) {
@@ -1209,7 +1407,7 @@
     typing.start();
 
     // Deep link (e.g. /#about or a redirect from /about/)
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = pageFromHash();
     if (PAGES[id]) {
       history.replaceState(null, "", cleanUrl());
       history.pushState({ page: id }, "", "#" + id);

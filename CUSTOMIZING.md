@@ -67,7 +67,7 @@ All in `index.html`, inside `<main id="home">`:
   shown (music / photo / skate) after its little icon.
 - **Email:** in the email `.tray-item`, the address appears four times: the icon's `href` and `aria-label`,
   plus the drop-down label's `href` and text. The photos page also has email buttons
-  (`mailto:` links in `gallery/index.html`).
+  (`mailto:` links in `kbsp/index.html`).
 - **Browser tab title:** `<title>` in the `<head>`.
 - **HOME window width:** `.home-window` in `assets/style.css`.
 
@@ -133,9 +133,15 @@ Where the placeholders are:
 | Page | Placeholder |
 | --- | --- |
 | `about/index.html` | The cover photo behind "GOING WITHOUT KNOWING" (use `--long 2400` for this one) |
-| `gallery/index.html` | 12 photos in the scrolling reel: `tall` is portrait (3:4), `wide` is landscape (3:2). Add each photo once; the loop copies them itself |
-| `gallery/index.html` | Your photo next to the intro (`intro-photo`) |
+| `kbsp/index.html` | 12 photos in the scrolling reel (one row): `tall` is portrait (3:4), `wide` is landscape (3:2). Add each photo once; the loop copies them itself. Add or remove slots freely |
+| `kbsp/index.html` | Your photo next to the intro (`intro-photo`) |
 | `tinker/index.html` | `lightsbrain.jpg` |
+
+**Photo viewer:** clicking (or tapping) a reel photo opens it in a viewer window on top of the photos
+page. The viewer shows the full-size copy (`NAME.jpg`), uses the photo's `alt` text as its title, and steps
+through the reel with ◀ ▶ (also arrow keys or swiping). There's nothing to set up: every photo in the reel
+works automatically. The photos page lives in the `kbsp/` folder and opens at `/#kbsp`. Old `/gallery/`,
+`/photos` and `/#photos` links still lead there.
 
 **Intro text (photos page):** replace the bracketed text inside `<div class="intro-box">`, then remove the
 `intro-box` class to drop the dashed outline.
@@ -157,6 +163,8 @@ a shared Drive folder), not on the website.
 | Typing in the HOME heading | `SETTINGS.typing` | type 170, erase 100, hold 1300 ms |
 | Background ring pulse / color drift | `SETTINGS.background.ringSpeed` / `spin` | `0.3`/s / `0.6`°/s |
 | Grain flicker | `.backdrop-grain` animation in `assets/style.css` | `.64s` per cycle |
+| Photo viewer opening / closing | follows `--win-open` / `--win-close` | — |
+| Photo reel speed | `.reel-track` animation in `assets/style.css` (bigger = slower) | `240s` per loop |
 | Instagram / email drop-downs | `.tray-menu` transitions in `assets/style.css` | `.28s` open, `.16s` close |
 
 Times in CSS are in seconds (`.4s`); in `SETTINGS` they're in milliseconds (`400`).

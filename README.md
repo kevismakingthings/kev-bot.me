@@ -8,7 +8,7 @@ step, so publish this folder as-is (Netlify or Cloudflare Pages).
 | File | What it is |
 | --- | --- |
 | `index.html` | The desktop: BIOS boot screen, background, and the HOME window |
-| `about/`, `music/`, `gallery/` (photos), `skate/`, `tinker/` | Each page's content. The homepage loads these into pop-out windows. |
+| `about/`, `music/`, `kbsp/` (photos), `skate/`, `tinker/` | Each page's content. The homepage loads these into pop-out windows. |
 | `404.html` | "Page not found" error dialog |
 | `assets/style.css` | All styles: window chrome, BIOS screen, page content |
 | `assets/site.js` | Boot screen, animated background, pixel effects, windows |

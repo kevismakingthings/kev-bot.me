@@ -1,3 +1,5 @@
-# Old WordPress paths -> new static pages (Cloudflare Pages + Netlify)
-/photos        /gallery/   301
-/photos/       /gallery/   301
+# Old paths -> the photos page, which now lives at /kbsp/ (Cloudflare Pages + Netlify)
+/photos        /kbsp/   301
+/photos/       /kbsp/   301
+/gallery       /kbsp/   301
+/gallery/      /kbsp/   301
