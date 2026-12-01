@@ -1114,6 +1114,8 @@
       // swipe left/right on phones
       let sx = null, sy = 0;
       stage.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+      stage.addEventListener("pointercancel", () => { sx = null; });
+      stage.addEventListener("dragstart", e => e.preventDefault());
       stage.addEventListener("pointerup", e => {
         if (sx == null) return;
         const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -1148,6 +1150,7 @@
       if (it.src) {
         const img = new Image();
         img.className = "viewer-img";
+        img.draggable = false;          // a swipe shouldn't turn into "drag this picture"
         img.alt = it.alt || it.name;
         img.decoding = "async";
         stage.classList.add("is-loading");

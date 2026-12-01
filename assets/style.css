@@ -577,6 +577,7 @@ ul.tray-menu a:focus-visible { background: var(--select); color: #fff; outline: 
   transition: opacity .3s cubic-bezier(.33, 1, .68, 1);
 }
 .viewer-img.is-loaded { opacity: 1; }
+.viewer-img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 .viewer-ph.tall { width: min(100cqw, 100cqh * .75); aspect-ratio: 3 / 4; }
 .viewer-ph.wide { width: min(100cqw, 100cqh * 1.5); aspect-ratio: 3 / 2; }
 .viewer-ph { font-size: 13px; }
