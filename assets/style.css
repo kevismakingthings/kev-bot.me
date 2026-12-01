@@ -778,7 +778,7 @@ html:not(.js) #bios { display: none; }
   display: flex;
   gap: 12px;
   width: max-content;
-  animation: reel 240s linear infinite;   /* same gliding speed as before: one long row of 12 big photos */
+  animation: reel var(--reel-time, 240s) linear infinite;   /* --reel-time: set from site.toml (reel_speed x photos) */
 }
 @media (hover: hover) { .reel:hover .reel-track { animation-play-state: paused; } }
 .reel:focus-within .reel-track,

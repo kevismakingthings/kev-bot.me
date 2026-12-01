@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 92c7a0a9e41e] -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -8,26 +9,18 @@
   <script>location.replace("/#kbsp");</script>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css">
+  <style id="kb-theme">:root { --frame: #8a9e5b; --frame-edge: #44541c; --frame-inner: #56692a; --titlebar: linear-gradient(180deg, #dbe5b8 0%, #a7bc77 7%, #90a85e 38%, #809951 86%, #809951 91%, #6f8844 94%, #536a28 96%, #536a28 100%); --title-shadow: #2f3d0e; --select: #5e7a2c; --face: #ece9d8; --ink: #161616; --link: #0b3ea8; --font-ui: Tahoma, Verdana, "Segoe UI", "DejaVu Sans", Geneva, sans-serif; --font-title: "Trebuchet MS", Tahoma, "Segoe UI", "DejaVu Sans", sans-serif; --font-pixel: "Pixelify Sans", "Courier New", monospace; --font-bios: "VT323", "Courier New", monospace; --win-open: 640ms; --win-close: 440ms; }</style>
 </head>
 <body class="standalone">
   <div class="window sub-window">
     <div class="titlebar"><span class="title">kev_bot's shots!</span><a class="close" href="/" aria-label="Back home"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg></a></div>
     <div class="win-body">
-      <!-- Everything inside data-page-content is what shows in the window. -->
       <div class="page shots" data-page-content>
-        <!-- ===== Hero ===== -->
         <section class="shots-hero">
           <h1 class="shots-logo"><img src="/assets/img/kbsp_logo.png" alt="kev_bot’s shots!" width="634" height="350"></h1>
         </section>
 
-        <!-- ===== Photo reel =====
-             One row of photos that scrolls on its own; click (or tap) a photo to see it full size.
-             Each .ph is a photo slot: "tall" = portrait (3:4), "wide" = landscape (3:2).
-             To add a real photo, put an <img> inside it (see CUSTOMIZING.md, section 5):
-             <div class="ph tall"><img src="/assets/img/your-photo.jpg" alt="Describe the photo"></div>
-             The alt text is also the photo's title in the viewer.
-             site.js duplicates the row so the loop is seamless; add each photo once. -->
-        <section class="reel" aria-label="Sample shots">
+        <section class="reel" aria-label="Sample shots" style="--reel-time: 238s">
           <div class="reel-row">
             <div class="reel-track">
               <div class="ph tall"><img src="/assets/img/babyshower2.jpg" alt="Baby shower 2" loading="lazy"></div>
@@ -48,18 +41,16 @@
           </div>
         </section>
 
-        <!-- ===== Intro ===== -->
         <section class="shots-intro" aria-labelledby="intro-heading">
           <div class="ph intro-photo"><img src="/assets/img/kev.jpg" alt="kev" loading="lazy"></div>
           <div>
             <h2 id="intro-heading">hey, I’m kev</h2>
             <div class="intro-box">
-              <p>I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!. </p>
+              <p>I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.</p>
             </div>
           </div>
         </section>
 
-        <!-- ===== Services ===== -->
         <section class="services" aria-labelledby="services-heading">
           <h2 id="services-heading">what I shoot</h2>
           <ul class="service-list">
@@ -73,12 +64,10 @@
           </ul>
         </section>
 
-        <!-- ===== Contact ===== -->
         <section class="shots-cta">
           <h2>interested? reach me here!</h2>
           <a class="btn" href="mailto:kevismakingthings@gmail.com?subject=Booking%20a%20shoot">get in touch</a>
         </section>
-
       </div>
     </div>
   </div>

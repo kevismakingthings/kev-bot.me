@@ -2,6 +2,9 @@
 """
 Make web-ready copies of your photos for kev-bot.me.
 
+You usually don't need to run this yourself: tools/build.py runs it for every
+photo you use in site.toml. Run it directly to make copies of a whole folder:
+
     python3 tools/optimize-images.py ~/Pictures/kev-bot-originals
 
 For every photo in that folder it writes, into assets/img/:
@@ -163,9 +166,9 @@ def main():
     for name, why in failed:
         print(f"  Skipped {name}: {why}")
     if done:
-        print("\nUse them in a page like this (phones automatically get a smaller copy):")
+        print("\nUse them in site.toml by name, then run  python3 tools/build.py, for example:")
         for name in done[:5]:
-            print(f'  <div class="ph"><img src="/assets/img/{name}" alt="Describe the photo"></div>')
+            print(f'  {{ photo = "{name}", alt = "Describe the photo" }},')
         if len(done) > 5:
             print("  ...")
 

@@ -1,2 +1,4 @@
 .DS_Store
 .claude/
+# full-size photos: never uploaded (tools/build.py makes the web copies)
+originals/

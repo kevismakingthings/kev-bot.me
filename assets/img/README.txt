@@ -1,13 +1,12 @@
-Photos for the site go here, but don't copy camera files in directly.
-Run the optimizer on a folder of originals (kept OUTSIDE this repo):
+The site's images. Photos here are web copies made by tools/build.py; don't copy
+camera files in directly.
 
-  python3 tools/optimize-images.py ~/Pictures/kev-bot-originals
+To add photos: put the full-size files in the originals/ folder (next to
+site.toml), use them in site.toml by file name, then run
 
-It writes web-sized, metadata-free copies here (NAME.jpg plus smaller
-NAME.480w.jpg / .960w.jpg / .1440w.jpg copies) and lists them in sizes.json.
-Phones automatically get a smaller copy. Don't edit sizes.json by hand.
+  python3 tools/build.py
 
-Then use a photo by swapping a placeholder box for:
-  <div class="ph"><img src="/assets/img/NAME.jpg" alt="Describe the photo"></div>
+It writes NAME.jpg plus smaller NAME.480w/.960w/.1440w.jpg copies here (phones
+load the smaller ones) and lists them in sizes.json. Don't edit sizes.json by hand.
 
-splash-logo.png is the boot screen logo (see CUSTOMIZING.md).
+Logos (kbsp_logo.png, splash-logo.png) are used as they are. See CUSTOMIZING.md.

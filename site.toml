@@ -1,0 +1,295 @@
+# =============================================================================
+#  kev-bot.me: ALL of the site's text, photos and settings, in this one file.
+#
+#  1. Change anything below and save.
+#  2. Apply it, from the site folder:
+#         python3 tools/build.py
+#     Or preview while you edit (re-applies every time you save; refresh the browser):
+#         python3 tools/build.py --preview
+#  3. Commit and push as usual. Netlify publishes it.
+#
+#  HOW TO WRITE THINGS
+#    - Text goes in "quotes".
+#    - Long text goes between """ and """. A blank line starts a new paragraph.
+#      Inside text: **bold**, *italic*, and links like [my music](https://...).
+#    - Lists go in [ ], with a comma after each item.
+#    - Lines that start with # are notes for you. The site ignores them.
+#    - Numbers ending in _ms are milliseconds (1000 = 1 second).
+#
+#  PHOTOS
+#    Put your full-size photos in the  originals/  folder next to this file
+#    (it never gets uploaded), then use them below by file name, like
+#         photo = "IMG_2041.JPG"
+#    The build makes small, fast web copies for the site: rotated upright,
+#    location and camera data removed, smaller copies for phones.
+#    A photo that isn't there yet shows as a gray placeholder box with its name.
+#
+#  Logos and icons (logo, icon, favicon) also go in originals/ and are used as-is.
+# =============================================================================
+
+site_name = "kev_bot"                     # the end of browser-tab titles: "about – kev_bot"
+email = "kevismakingthings@gmail.com"     # the email icon on HOME and the photos page buttons
+originals = "originals"                   # folder with your full-size photos (another path works too,
+                                          # like "~/Pictures/kev-bot-originals")
+
+
+# -----------------------------------------------------------------------------
+#  HOME window
+# -----------------------------------------------------------------------------
+[home]
+tab_title = "hi, i’m kev_bot"
+description = "Kev_Bot — music, photos, skate and tinkering."   # what search engines show
+window_title = "HOME"
+icon = "computer"                         # title-bar icon (see ICONS at the bottom)
+favicon = ""                              # browser-tab icon; "" = assets/favicon.svg
+heading = "hi, i’m kev_bot"
+typed_endings = [".", "?", "...", "!"]    # typed after the heading, one after another
+
+# The Instagram drop-down menu, top to bottom. Delete all lines to hide the icon.
+instagram = [
+  { label = "music", url = "https://www.instagram.com/kev_bot.prod/", icon = "music" },
+  { label = "photo", url = "https://www.instagram.com/kev_bots.shots/", icon = "camera" },
+  { label = "skate", url = "https://www.instagram.com/duck.truck.blading/", icon = "wheel" },
+]
+
+
+# -----------------------------------------------------------------------------
+#  PAGES: each [[pages]] block is one window, listed on HOME in this order.
+#
+#    id         its address (kev-bot.me/#about) and folder name. lowercase, no spaces
+#    label      its name in the HOME list
+#    title      its window's title bar
+#    tab_title  the browser tab while it's open
+#    icon       title-bar icon (see ICONS at the bottom)
+#    old_names  old addresses that should still lead here (optional)
+#    type       the layout:
+#                 "essay"    a big cover photo with a heading over it, then text
+#                 "article"  sections, each with a heading, text and an optional photo
+#                 "photos"   logo, scrolling photo reel, intro, services, contact
+#                 "message"  one short message (like "Under Construction")
+#
+#  To add a page: copy a whole block, change its id, label and the rest.
+#  To remove one: delete its block. The build removes its old folder.
+# -----------------------------------------------------------------------------
+
+[[pages]]
+id = "about"
+label = "about"
+title = "about"
+tab_title = "about – kev_bot"
+icon = "document"
+type = "essay"
+cover = "img_20260403_145349_117-1.jpg"   # the photo behind the heading (gets a bigger web copy)
+cover_alt = ""                            # describe the photo for screen readers ("" = decoration)
+heading = """
+GOING
+WITHOUT
+KNOWING"""
+text = """
+My whole life, I’ve felt like my brain has never learned to pull the brakes. It’s always looking for something, anything to fill the void that is my insatiable desire to grow, to evolve and adapt to this world that seemed frightening and unforgiving. Growing up, I felt like others took this hunger and used it for their own selfish reasons, to try and yank and contort my own being to fit their mold. And I was okay with that, because frankly I didn’t know what other existence there was other than to occupy my brain with facts I didn’t care about, problems that never needed solving, and words that only exist to bring me down.
+
+Really, it was only to finally see the look of approval on their faces, for them to finally accept me as worthy and capable in their eyes.
+
+But what happens when I start to see through the bullshit? What happens when I finally realize that nothing I ever do for them will really make them happy (since they haven’t found true happiness themselves), and that I don’t have to fucking live for them anymore?
+
+Well, I wish I could say that life suddenly became all sunshine and rainbows, because instead what I got was a thought that struck fear in me all the same:
+
+“What do I, myself, want to do with this life then?”
+
+Even still, I really don’t know the answer to this. It’s a scary question, but also an incredibly liberating one. After being in the dark to my own wants and needs for so long, I can’t help but flinch at the blinding light of my true desires and dreams within. I squint and cover my eyes to try and see what lies beyond the light, but it’s no use. All I can feel is the warmth that radiates through my skin and cells within. All I hear is a peaceful, patient silence.
+
+I take a deep breath, close my eyes, and walk the first step.
+"""
+
+[[pages]]
+id = "music"
+label = "music"
+title = "music"
+tab_title = "music – kev_bot"
+icon = "music"
+type = "message"
+message = "Under Construction… 🙂"
+
+[[pages]]
+id = "kbsp"
+label = "photos"
+title = "kev_bot's shots!"
+tab_title = "kev_bot's shots! photography"
+icon = "camera"
+old_names = ["photos", "gallery"]
+type = "photos"
+
+# Top of the page: your logo, centered. Its empty see-through border is cut off
+# automatically. Without a logo (logo = ""), logo_alt shows as a text heading.
+logo = "kbsp_logo.png"
+logo_alt = "kev_bot’s shots!"             # what screen readers say for the logo
+
+# The scrolling reel. Click a photo to see it full size.
+#   photo  file name in originals/ (or a web copy already in assets/img)
+#   alt    what's in the photo; also the photo viewer's title
+#   shape  "tall" (3:4), "wide" (3:2), or leave it out to follow the photo
+reel = [
+  { photo = "babyshower2.jpg", alt = "Baby shower 2", shape = "tall" },
+  { photo = "bebfam1.jpg", alt = "family 1", shape = "wide" },
+  { photo = "austin1.jpg", alt = "austin1", shape = "tall" },
+  { photo = "babyshower1.jpg", alt = "babyshower1", shape = "tall" },
+  { photo = "konka2.jpg", alt = "konka2", shape = "tall" },
+  { photo = "austin2.jpg", shape = "wide" },
+  { photo = "portrait-01.jpg", shape = "tall" },
+  { photo = "wedding-01.jpg", shape = "wide" },
+  { photo = "konka.jpg", alt = "family 1", shape = "wide" },
+  { photo = "konkawalktall.jpg", shape = "tall" },
+  { photo = "pet-01.jpg", shape = "wide" },
+  { photo = "maternity-01.jpg", shape = "tall" },
+  { photo = "engagement-01.jpg", shape = "wide" },
+  { photo = "family-01.jpg", shape = "tall" },
+]
+reel_speed = 17                           # seconds per photo to glide by (bigger = slower)
+
+intro_photo = "kev.jpg"
+intro_photo_alt = "kev"
+intro_heading = "hey, I’m kev"
+intro_text = """
+I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.
+"""
+intro_outline = true                      # dashed outline around the intro text (true / false)
+
+services_heading = "what I shoot"
+services = ["engagements", "family events", "portraits", "weddings", "pet shoots", "maternity shoots"]
+ask = "not here? Just ask!"               # the last box: emails you. "" hides it
+ask_subject = "Photo shoot question"      # that email's subject line
+
+cta_heading = "interested? reach me here!"
+cta_button = "get in touch"
+cta_subject = "Booking a shoot"
+
+[[pages]]
+id = "skate"
+label = "skate"
+title = "skate"
+tab_title = "skate – kev_bot"
+icon = "wheel"
+type = "message"
+message = "Under Construction… 🙂"
+
+[[pages]]
+id = "tinker"
+label = "tinker"
+title = "tinker"
+tab_title = "tinker – kev_bot"
+icon = "bulb"
+type = "article"
+
+  [[pages.sections]]
+  heading = "The Conception"
+  text = """
+This was a project that I started in 2024. After moving out of my parents’ place into my own apartment, I was furnishing my new bedroom-turned-studio with some Amazon lights, but I didn’t feel satisfied with it. Something felt off, a little limiting with what it offered. You see, I had a vision of swirling, dancing lights that envelop the space, almost sentient in movement. A mind of its own that lives within the confines of wires and capacitors, yet yearns to be seen all the same. That’s pretty much the origin of Kev_Bot, and I knew that I had to make it myself to see it through. After weeks of researching, learning, building, soldering, programming, etc., Kev_Bot was finally born.
+"""
+
+  [[pages.sections]]
+  heading = "The Details"
+  photo = "lightsbrain.jpg"               # optional: shown next to the text
+  photo_alt = ""
+  text = """
+When I started this endeavor, I had little to no experience with electrical engineering, apart from some tinkering with mechanical keyboards. But not having experience in a skill or topic has rarely stopped me when I have decided to commit. Luckily, I found a starting point while researching custom lights, an open source library called WLED. From there, I was able to figure out what exactly was needed to complete this project, and I got to work. The internals of Kev_Bot are comprised of an ESP32 ethernet controller that is wired to over 570+ addressable RGB LEDs placed around my room. The light fixtures I assembled myself in order to get the exact lengths and LED types needed to fit my specs. Since the lights are connected to my home network via Ethernet, I am able to control them extensively via my phone or computer. WLED has many preset effects and colors built in to choose from, which I enjoyed up until I realized that I can’t really fine-tune these effects, or sequence them in any easy way. I knew then that I had to dive even further. I feel like it’s always been that way; you approach the finish line and get excited, only to have your hopes dashed as the line gets arbitrarily pulled back another 10 miles or so.
+"""
+
+
+# -----------------------------------------------------------------------------
+#  Boot screen: BIOS text, then the splash logo
+# -----------------------------------------------------------------------------
+[splash]
+logo = "splash-logo.png"   # square works best; small pixel art (48-128px) draws pixel by pixel
+
+[bios]
+title = "KevBIOS v6.09XP, An Energy Saving Ally"
+copyright = "Copyright (C) 2001-{year}, Kev_Bot Megatrends, Inc."   # {year} = this year
+board = "KEV_BOT.ME HOMEPAGE BIOS REV 1.0"
+cpu = "Main Processor : Kev_Bot Brain(tm) 2600MHz"
+memory_label = "Memory Testing :"
+memory_kb = 524288                        # the number the memory test counts up to
+drives = [                                # [label, what it "finds"]: add or remove lines freely
+  ["Detecting IDE Primary Master  ...", "KB-HDD 40GB"],
+  ["Detecting IDE Primary Slave   ...", "Camera"],
+  ["Detecting IDE Secondary Master ..", "Guitar"],
+  ["Detecting IDE Secondary Slave ...", "Skateboard"],
+]
+starting = "Starting kev_bot.me"
+setup_locked = "SETUP is locked by Kev_Bot. Nice try :)"   # shown if someone presses DEL
+bios_id = "{date}-KB-XP-6A69KB0T-00"      # bottom line; {date} = today
+footer = "Press <b>DEL</b> to run SETUP, <b>ESC</b> to skip"   # <b> = white
+# Top right on big screens. Keep it plain text; <b>...</b> makes it yellow.
+logo = '''
+ _            _         _
+| |_______ __| |__  ___| |_
+| / / -_) V /| '_ \/ _ \  _|
+|_\_\___|\_/_|_.__/\___/\__|
+          |___|  <b>.me</b>
+'''
+# Keep BIOS lines under about 45 characters so they don't wrap on phones.
+
+
+# -----------------------------------------------------------------------------
+#  Timing (milliseconds: 1000 = 1 second)
+# -----------------------------------------------------------------------------
+[timing]
+bios_ms = 1800              # BIOS text, first visit
+splash_ms = 1800            # splash logo: drawing + hold + fade to black (same as bios_ms = a 50/50 split)
+splash_hold_ms = 300        # the finished logo stays up this long (part of splash_ms)
+repeat_visit_speed = 0.3    # later visits in the same browser session take this fraction of the time
+home_enter_ms = 500         # after the splash: HOME pixel-fades, fades and scales in
+window_open_ms = 640        # a page window scaling up (the dimmed background follows it)
+window_close_ms = 440       # a page window scaling back down
+typing_type_ms = 170        # the typed ending after the HOME heading: per letter typed
+typing_erase_ms = 100       #   per letter erased
+typing_hold_ms = 1300       #   how long a finished ending stays
+typing_gap_ms = 320         #   pause before the next one
+
+
+# -----------------------------------------------------------------------------
+#  Animated background
+# -----------------------------------------------------------------------------
+[background]
+center_hue = 24             # 0-360 around the color wheel. Roughly: 0 red, 30 orange, 60 yellow,
+edge_hue = 150              #   120 green, 150 mint, 200 sky blue, 240 blue, 280 purple, 330 pink
+spin = 0.6                  # degrees per second both colors slowly drift around the wheel
+ring_speed = 0.3            # ring pulses per second
+rings = 2.4                 # rings from the center to the corners
+
+
+# -----------------------------------------------------------------------------
+#  Window colors and fonts (any CSS color, like "#8a9e5b")
+# -----------------------------------------------------------------------------
+[theme]
+frame = "#8a9e5b"           # window border
+frame_edge = "#44541c"      # its dark outer edge
+frame_inner = "#56692a"     # its inner edge
+titlebar = "linear-gradient(180deg, #dbe5b8 0%, #a7bc77 7%, #90a85e 38%, #809951 86%, #809951 91%, #6f8844 94%, #536a28 96%, #536a28 100%)"
+title_shadow = "#2f3d0e"    # shadow under title-bar text
+select = "#5e7a2c"          # highlights: hovered list items, focus outlines
+face = "#ece9d8"            # window background
+ink = "#161616"             # text
+link = "#0b3ea8"            # links
+font_ui = 'Tahoma, Verdana, "Segoe UI", "DejaVu Sans", Geneva, sans-serif'
+font_title = '"Trebuchet MS", Tahoma, "Segoe UI", "DejaVu Sans", sans-serif'
+font_pixel = '"Pixelify Sans", "Courier New", monospace'
+font_bios = '"VT323", "Courier New", monospace'
+
+
+# -----------------------------------------------------------------------------
+#  "Page not found" window (someone opens an address that doesn't exist)
+# -----------------------------------------------------------------------------
+[not_found]
+tab_title = "Page not found – kev_bot"
+window_title = "kev_bot.me"
+message = """
+Nothing here… 🙃
+This page couldn’t be found."""
+button = "OK"
+
+
+# -----------------------------------------------------------------------------
+#  ICONS: built-in ones are
+#     computer  document  music  camera  wheel  bulb  folder  star  heart
+#  or use an image file from originals/ (a small square PNG), like  icon = "my-icon.png"
+# -----------------------------------------------------------------------------

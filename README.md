@@ -1,63 +1,32 @@
 # kev-bot.me
 
-Website for kev_bot. A static site styled like an early-2000s desktop: no build
-step, so publish this folder as-is (Netlify or Cloudflare Pages).
+Website for kev_bot. A static site styled like an early-2000s desktop, published as-is
+(Netlify or Cloudflare Pages).
+
+## Changing the site
+
+All the text, photos, pages and settings are in **`site.toml`**. Edit it, then run
+
+    python3 tools/build.py --preview
+
+to apply it and see the site at http://localhost:8000 (it re-applies every time you save).
+Full photos go in `originals/` (never uploaded). The whole guide is in **CUSTOMIZING.md**.
 
 ## How it fits together
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The desktop: BIOS boot screen, background, and the HOME window |
-| `about/`, `music/`, `kbsp/` (photos), `skate/`, `tinker/` | Each page's content. The homepage loads these into pop-out windows. |
-| `404.html` | "Page not found" error dialog |
-| `assets/style.css` | All styles: window chrome, BIOS screen, page content |
-| `assets/site.js` | Boot screen, animated background, pixel effects, windows |
+| `site.toml` | **Everything you change:** text, photos, pages, boot screen, timings, colors |
+| `tools/build.py` | Applies `site.toml`: writes the pages below and makes web copies of photos |
+| `index.html` | The desktop: BIOS boot screen, background, HOME window *(made by build.py)* |
+| `about/`, `music/`, `kbsp/` (photos), `skate/`, `tinker/` | Each page's window content *(made by build.py)* |
+| `404.html`, `_redirects` | "Page not found" dialog, old addresses *(made by build.py)* |
+| `assets/style.css` | All styles: window chrome, BIOS screen, page layouts |
+| `assets/site.js` | Boot screen, animated background, pixel effects, windows, photo viewer |
+| `assets/img/` | Web copies of photos (made by build.py), logos, `sizes.json` |
 | `assets/fonts/` | Pixelify Sans + VT323 (SIL Open Font License) |
-| `assets/img/` | Put real photos here |
+| `tools/optimize-images.py` | The photo-copy maker that build.py uses (also runs on its own) |
 
-## Editing a page
-
-Open the page's file (for example `about/index.html`) and edit what's inside
-`<div class="page …" data-page-content>`. That block is exactly what appears in
-the window. Visiting `/about/` directly redirects to `/#about`, which opens the
-homepage with that window already open.
-
-To add a page: copy one of the page folders, change its title and the
-`location.replace("/#…")` line, then add a matching link to the list in
-`index.html` (`<a href="/newpage/" data-page="newpage">`). A title-bar icon
-can be added in the `ICONS` list in `assets/site.js`.
-
-## Instagram + email icons
-
-They're at the bottom of the HOME window in `index.html` (look for
-`class="tray"`). Each Instagram account is one `<li>` in the menu; change the
-link or the name (music / photo / skate) there. The email address appears twice
-in the email block (the icon link and its drop-down label).
-
-## Boot screen + splash logo
-
-Loading shows a BIOS screen (half the time), then the splash
-logo, drawn pixel by pixel (row by row, left to right) as the site loads.
-The logo is `assets/img/splash-logo.png`, currently an 80x80 placeholder that
-says "logo coming soon :)". To use a real logo, replace that file with a
-square PNG (or change `data-src` on `.splash-logo` in `index.html`). Small
-pixel-art sizes (around 48-128px) look best: each pixel is drawn one at a
-time and shown scaled up with crisp edges. Timings are `SPLASH_MS` and
-`SPLASH_HOLD` in `assets/site.js`.
-
-## Images
-
-Keep full-resolution originals outside the repo and run
-`python3 tools/optimize-images.py ~/Pictures/kev-bot-originals`. It writes
-web-sized, metadata-free copies to `assets/img/` (plus smaller copies that
-phones load automatically). Then swap each placeholder
-`<div class="ph" …><span>name.jpg</span></div>` for
-`<div class="ph"><img src="/assets/img/name.jpg" alt="Describe the photo"></div>`.
-Details in CUSTOMIZING.md, section 5.
-
-## Run it locally
-
-    python3 -m http.server 8000
-
-then open http://localhost:8000. (Opening `index.html` straight from the
-file system won't work, because the windows load their content over HTTP.)
+The homepage loads each page folder into a pop-out window. Visiting `/about/`
+directly redirects to `/#about`, which opens the homepage with that window open.
+Opening `index.html` straight from the file system won't work; use the preview.

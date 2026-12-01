@@ -1,5 +1,6 @@
-# Old paths -> the photos page, which now lives at /kbsp/ (Cloudflare Pages + Netlify)
+# This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 72b5ac6bd0c9]
+# Old addresses that still lead to a page (old_names in site.toml). Netlify + Cloudflare Pages read this.
 /photos        /kbsp/   301
 /photos/       /kbsp/   301
-/gallery       /kbsp/   301
-/gallery/      /kbsp/   301
+/gallery        /kbsp/   301
+/gallery/       /kbsp/   301

@@ -9,11 +9,11 @@
   "use strict";
 
   /* ==========================================================
-     SETTINGS — the easy-to-change bits (see CUSTOMIZING.md).
-     Subpage window timings live in assets/style.css instead:
-     --win-open and --win-close.
+     SETTINGS — defaults only. The real values come from site.toml:
+     tools/build.py puts them in each page as <script id="kb-settings">,
+     and they replace these. Change site.toml, not this.
      ========================================================== */
-  const SETTINGS = {
+  const SETTINGS = withSiteSettings({
     // ---- Boot: BIOS screen, then the splash logo — an even 50/50 split ----
     biosMs: 1800,            // BIOS text, first visit
     splashMs: 1800,          // splash logo: drawing + hold + fade to black, first visit
@@ -50,7 +50,26 @@
       ringSpeed: 0.3,        // ring pulses per second
       rings: 2.4,            // rings from the center to the corners
     },
-  };
+    icons: {},               // title-bar icon per page id (site.toml: icon)
+    aliases: { photos: "kbsp", gallery: "kbsp" },   // old addresses -> page id (site.toml: old_names)
+  });
+
+  // Defaults + the settings from site.toml. Groups (biosText, typing, background) merge
+  // key by key; everything else, lists included, is replaced whole.
+  function withSiteSettings(defaults) {
+    let site = {};
+    try {
+      const el = document.getElementById("kb-settings");
+      if (el) site = JSON.parse(el.textContent) || {};
+    } catch (err) { /* broken settings: keep the defaults */ }
+    const out = Object.assign({}, defaults);
+    for (const k of Object.keys(site)) {
+      const a = defaults[k], b = site[k];
+      const group = a && b && typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b);
+      out[k] = group && k !== "icons" && k !== "aliases" ? Object.assign({}, a, b) : b;
+    }
+    return out;
+  }
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -659,7 +678,7 @@
      SUBPAGES — fetched from their own folders (about/, …) so
      each page's content lives in one file.
      ======================================================== */
-  const ICONS = {
+  const ICONS = Object.keys(SETTINGS.icons).length ? SETTINGS.icons : {
     about: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z" fill="#fff" stroke="#4a5f86"/><path d="M10 1.5v3h3" fill="#dfe6f2" stroke="#4a5f86"/><path d="M5 7.5h6M5 9.5h6M5 11.5h4" stroke="#3a6fd8"/></svg>',
     music: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 12.2V3.6L13 2v8.4" fill="none" stroke="#14306f" stroke-width="1.6"/><ellipse cx="3.9" cy="12.3" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/><ellipse cx="11.3" cy="10.6" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/></svg>',
     kbsp: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>',
@@ -1095,7 +1114,7 @@
       win.setAttribute("aria-modal", "true");
       win.setAttribute("aria-labelledby", "viewer-title");
       win.innerHTML =
-        `<div class="titlebar">${ICONS.kbsp || ""}<span class="title" id="viewer-title"></span>` +
+        `<div class="titlebar"><span class="title" id="viewer-title"></span>` +
         `<button class="close" type="button" aria-label="Close photo">${CLOSE_X}</button></div>` +
         `<div class="win-body viewer-body" tabindex="-1"></div>`;
       windowsRoot.append(win);
@@ -1106,7 +1125,7 @@
     }
 
     function reelTiles() {
-      const page = PAGES.kbsp;
+      const page = PAGES[current];
       const track = page && page.body && $(".reel-track", page.body);
       return track ? [...track.children].filter(t => !t.hasAttribute("aria-hidden")) : [];
     }
@@ -1176,13 +1195,17 @@
     }
 
     function openViewer(i, push) {
-      if (open || current !== "kbsp") return;
+      if (open || !current) return;
       const tiles = reelTiles();
       if (!tiles.length) return;
       if (!win) build();
+      // the viewer wears the photos page's title-bar icon
+      const oldIcon = $(".title-icon", win);
+      if (oldIcon) oldIcon.remove();
+      if (ICONS[current]) title.insertAdjacentHTML("beforebegin", ICONS[current]);
       const index = clamp(i | 0, 0, tiles.length - 1);
       item = describe(tiles[index]);
-      owner = PAGES.kbsp.win;
+      owner = PAGES[current].win;
       returnFocus = document.activeElement;
       show();
       owner.inert = true;
@@ -1303,9 +1326,13 @@
     }
   }
 
-  // Old links still work: /#photos and /#gallery open the photos page (now #kbsp)
-  const ALIASES = { photos: "kbsp", gallery: "kbsp" };
-  const pageFromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); return ALIASES[id] || id; };
+  // Old links still work, e.g. /#photos and /#gallery open the photos page (#kbsp)
+  const ALIASES = SETTINGS.aliases || {};
+  const pageFromHash = () => {
+    let id = "";
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (err) { /* malformed address */ }
+    return Object.prototype.hasOwnProperty.call(ALIASES, id) ? ALIASES[id] : id;
+  };
 
   function syncFromUrl() {
     backPending = false;
