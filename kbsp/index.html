@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>photos – kev_bot</title>
+  <title>kev_bot's shots! photography</title>
   <!-- This page opens as a window on the homepage. Without JavaScript it shows on its own. -->
   <script>location.replace("/#kbsp");</script>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -11,15 +11,13 @@
 </head>
 <body class="standalone">
   <div class="window sub-window">
-    <div class="titlebar"><span class="title">photos</span><a class="close" href="/" aria-label="Back home"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg></a></div>
+    <div class="titlebar"><span class="title">kev_bot's shots!</span><a class="close" href="/" aria-label="Back home"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg></a></div>
     <div class="win-body">
       <!-- Everything inside data-page-content is what shows in the window. -->
       <div class="page shots" data-page-content>
         <!-- ===== Hero ===== -->
         <section class="shots-hero">
-          <h1>kev_bot’s shots</h1>
-          <p class="shots-tagline">photography for the moments worth keeping</p>
-          <a class="btn" href="mailto:kevismakingthings@gmail.com?subject=Booking%20a%20shoot">book a shoot</a>
+          <h1>kev_bot’s shots!</h1>
         </section>
 
         <!-- ===== Photo reel =====
@@ -27,35 +25,36 @@
              Each .ph is a photo slot: "tall" = portrait (3:4), "wide" = landscape (3:2).
              To add a real photo, put an <img> inside it (see CUSTOMIZING.md, section 5):
              <div class="ph tall"><img src="/assets/img/your-photo.jpg" alt="Describe the photo"></div>
+             The alt text is also the photo's title in the viewer.
              site.js duplicates the row so the loop is seamless; add each photo once. -->
         <section class="reel" aria-label="Sample shots">
           <div class="reel-row">
             <div class="reel-track">
-            <div class="ph tall" role="img" aria-label="Placeholder for family2-1.jpg"><span>family2-1.jpg</span></div>
-            <div class="ph wide" role="img" aria-label="Placeholder for chrisbea_0018.jpg"><span>chrisbea_0018.jpg</span></div>
-            <div class="ph tall" role="img" aria-label="Placeholder for babyshower_0039.jpg"><span>babyshower_0039.jpg</span></div>
-            <div class="ph wide" role="img" aria-label="Placeholder for austin2.jpg"><span>austin2.jpg</span></div>
-            <div class="ph tall" role="img" aria-label="Placeholder for portrait-01.jpg"><span>portrait-01.jpg</span></div>
-            <div class="ph wide" role="img" aria-label="Placeholder for wedding-01.jpg"><span>wedding-01.jpg</span></div>
-            <div class="ph tall" role="img" aria-label="Placeholder for konkawalktall.jpg"><span>konkawalktall.jpg</span></div>
-            <div class="ph wide" role="img" aria-label="Placeholder for bebcago_edit_3-3.jpg"><span>bebcago_edit_3-3.jpg</span></div>
-            <div class="ph tall" role="img" aria-label="Placeholder for maternity-01.jpg"><span>maternity-01.jpg</span></div>
-            <div class="ph wide" role="img" aria-label="Placeholder for pet-01.jpg"><span>pet-01.jpg</span></div>
-            <div class="ph tall" role="img" aria-label="Placeholder for family-01.jpg"><span>family-01.jpg</span></div>
-            <div class="ph wide" role="img" aria-label="Placeholder for engagement-01.jpg"><span>engagement-01.jpg</span></div>
+              <div class="ph tall"><img src="/assets/img/babyshower2.jpg" alt="Baby shower 2" loading="lazy"></div>
+              <div class="ph wide"><img src="/assets/img/bebfam1.jpg" alt="family 1" loading="lazy"></div>
+              <div class="ph tall"><img src="/assets/img/austin1.jpg" alt="austin1" loading="lazy"></div>
+              <div class="ph tall"><img src="/assets/img/babyshower1.jpg" alt="babyshower1" loading="lazy"></div>
+              <div class="ph tall"><img src="/assets/img/konka2.jpg" alt="konka2" loading="lazy"></div>
+              <div class="ph wide" role="img" aria-label="Placeholder for austin2.jpg"><span>austin2.jpg</span></div>
+              <div class="ph tall" role="img" aria-label="Placeholder for portrait-01.jpg"><span>portrait-01.jpg</span></div>
+              <div class="ph wide" role="img" aria-label="Placeholder for wedding-01.jpg"><span>wedding-01.jpg</span></div>
+              <div class="ph wide"><img src="/assets/img/konka.jpg" alt="family 1" loading="lazy"></div>
+              <div class="ph tall" role="img" aria-label="Placeholder for konkawalktall.jpg"><span>konkawalktall.jpg</span></div>
+              <div class="ph wide" role="img" aria-label="Placeholder for pet-01.jpg"><span>pet-01.jpg</span></div>
+              <div class="ph tall" role="img" aria-label="Placeholder for maternity-01.jpg"><span>maternity-01.jpg</span></div>
+              <div class="ph wide" role="img" aria-label="Placeholder for engagement-01.jpg"><span>engagement-01.jpg</span></div>
+              <div class="ph tall" role="img" aria-label="Placeholder for family-01.jpg"><span>family-01.jpg</span></div>
             </div>
           </div>
         </section>
 
         <!-- ===== Intro ===== -->
         <section class="shots-intro" aria-labelledby="intro-heading">
-          <div class="ph intro-photo" role="img" aria-label="Placeholder for a photo of Kev"><span>kev-portrait.jpg</span></div>
+          <div class="ph intro-photo"><img src="/assets/img/kev.jpg" alt="kev" loading="lazy"></div>
           <div>
             <h2 id="intro-heading">hey, I’m kev</h2>
-            <!-- Replace the text inside this box with your introduction.
-                 Delete the "intro-box" class when you're done to drop the dashed outline. -->
             <div class="intro-box">
-              <p>[ Your introduction goes here. Who you are, how you got into photography, what a shoot with you feels like. ]</p>
+              <p>I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!. </p>
             </div>
           </div>
         </section>
@@ -64,19 +63,19 @@
         <section class="services" aria-labelledby="services-heading">
           <h2 id="services-heading">what I shoot</h2>
           <ul class="service-list">
-            <li><span class="num">01</span>engagements</li>
-            <li><span class="num">02</span>family events</li>
-            <li><span class="num">03</span>portraits</li>
-            <li><span class="num">04</span>weddings</li>
-            <li><span class="num">05</span>pet shoots</li>
-            <li><span class="num">06</span>maternity shoots</li>
+            <li><span class="num"></span>engagements</li>
+            <li><span class="num"></span>family events</li>
+            <li><span class="num"></span>portraits</li>
+            <li><span class="num"></span>weddings</li>
+            <li><span class="num"></span>pet shoots</li>
+            <li><span class="num"></span>maternity shoots</li>
             <li class="ask"><a href="mailto:kevismakingthings@gmail.com?subject=Photo%20shoot%20question"><span class="num">??</span>not here? Just ask!</a></li>
           </ul>
         </section>
 
         <!-- ===== Contact ===== -->
         <section class="shots-cta">
-          <h2>let’s make something</h2>
+          <h2>interested? reach me here!</h2>
           <a class="btn" href="mailto:kevismakingthings@gmail.com?subject=Booking%20a%20shoot">get in touch</a>
         </section>
 
