@@ -684,6 +684,10 @@
           const doc = new DOMParser().parseFromString(text, "text/html");
           const content = doc.querySelector("[data-page-content]");
           if (!content) throw new Error("No [data-page-content] in " + page.href);
+          // the page file's own title bar text and <title> name its window and the browser tab
+          const t = doc.querySelector(".titlebar .title");
+          page.winTitle = (t && t.textContent.trim()) || page.title;
+          page.docTitle = (doc.title || "").trim();
           return content;
         })
         .catch(err => {
@@ -1009,6 +1013,9 @@
       body.innerHTML = '<div class="win-status"><p>Loading…</p></div>';
     }
     fetchPage(page).then(content => {
+      $(".title", page.win).textContent = page.winTitle || page.title;
+      $(".close", page.win).setAttribute("aria-label", `Close ${page.winTitle || page.title}`);
+      if (current === page.id && page.docTitle) document.title = page.docTitle;
       holdPhotos(content);
       body.replaceChildren(document.importNode(content, true));
       updateBodySize(page);
@@ -1256,7 +1263,7 @@
     desktop.inert = true;
     bg && bg.dim.to(1, cssMs("--win-open", 640), ease.outCubic);
     current = id;
-    document.title = `${page.title} – kev_bot`;
+    document.title = page.docTitle || `${page.title} – kev_bot`;
     updateBodySize(page);
     pickPhotos(page.body);
     requestAnimationFrame(() => { if (current === id) page.body.focus({ preventScroll: true }); });

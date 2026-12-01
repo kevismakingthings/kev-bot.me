@@ -58,8 +58,9 @@ All in `index.html`, inside `<main id="home">`:
   ```html
   <li><span class="bullet" aria-hidden="true"></span><a href="/about/" data-page="about">about</a></li>
   ```
-  The link text is both the label and the window's title. `href` is the page's folder. `data-page` is the
-  window's id, which shows in the address bar as `/#about`.
+  The link text is the label in the list. The window's own title bar shows the title from that page's
+  file (`<span class="title">` near its top), and the browser tab uses the file's `<title>`. `href` is the
+  page's folder. `data-page` is the window's id, which shows in the address bar as `/#about`.
   - **To add a page:** copy a page folder (for example `music/`), change its `<title>`, its title bar text and the
     `location.replace("/#music")` line to the new id, then add a matching `<li>`. It can have a title-bar
     icon too (see section 4).
