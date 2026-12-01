@@ -786,9 +786,10 @@ html:not(.js) #bios { display: none; }
 /* ---------- photos: kev_bot's shots ---------- */
 .shots h2 { font-size: clamp(26px, 3.4vw, 38px); margin: 0 0 1.25rem; }
 .shots .btn { padding: 9px 26px; font-size: 15px; }
-.shots-hero { text-align: center; padding: clamp(2.5rem, 6vw, 4.5rem) 20px clamp(1.75rem, 4vw, 2.75rem); }
-.shots-hero h1 { margin: 0 0 .75rem; font-size: clamp(40px, 7vw, 76px); }
-.shots-tagline { margin: 0 0 1.75rem; font: italic 17px/1.4 var(--font-title); color: #555; }
+/* spacing eases off on short screens so the heading + whole reel fit in the window */
+.shots-hero { text-align: center; padding: clamp(1.25rem, min(6vw, 5vh), 4.5rem) 20px clamp(1rem, min(4vw, 3.5vh), 2.75rem); }
+.shots-hero h1 { margin: 0 0 .6rem; font-size: clamp(36px, min(7vw, 8vh), 76px); }
+.shots-tagline { margin: 0 0 clamp(.9rem, 2.5vh, 1.75rem); font: italic 17px/1.4 var(--font-title); color: #555; }
 
 .reel { display: grid; gap: 12px; overflow: hidden; padding: 4px 0; }
 .reel-row { overflow: hidden; }
@@ -802,7 +803,8 @@ html:not(.js) #bios { display: none; }
 .reel:focus-within .reel-track,
 .is-viewing .reel-track { animation-play-state: paused; }   /* hold still while a photo is focused / open */
 /* one row, as tall as the two rows it replaced (2 x row height + the gap between them) */
-.reel-track .ph { flex: none; height: calc(clamp(150px, 24vw, 280px) * 2 + 12px); cursor: zoom-in; transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
+/* site.js may lower this (--reel-h) so the heading + whole reel fit in the window without scrolling */
+.reel-track .ph { flex: none; height: var(--reel-h, calc(clamp(150px, 24vw, 280px) * 2 + 12px)); cursor: zoom-in; transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
 .reel-track .ph:focus-visible { outline: 3px solid var(--select); outline-offset: -3px; }
 .reel-track .ph.tall { aspect-ratio: 3 / 4; }
 .reel-track .ph.wide { aspect-ratio: 3 / 2; }
@@ -969,6 +971,11 @@ html:not(.js) #bios { display: none; }
   .home-body { padding: 12px 22px 10px; }
   .hello { margin: 2px 0 8px; font-size: 24px; }
   .page-list { columns: 2; column-gap: 28px; }
+  /* photos page: compact heading so the reel fits below it */
+  .shots-hero { padding: 10px 16px 8px; }
+  .shots-hero h1 { font-size: 28px; margin-bottom: 2px; }
+  .shots-tagline { font-size: 14px; margin-bottom: 8px; }
+  .shots .shots-hero .btn { padding: 5px 18px; font-size: 13px; }
   .page-list li { break-inside: avoid; }
   .page-list a { padding-top: 4px; padding-bottom: 4px; }
   .tray { margin-top: 8px; padding-top: 8px; }

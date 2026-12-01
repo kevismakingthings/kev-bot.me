@@ -1216,7 +1216,25 @@
   }
 
   function updateBodySize(page) {
-    if (page.body) page.win.style.setProperty("--body-h", page.body.clientHeight + "px");
+    if (!page.body) return;
+    page.win.style.setProperty("--body-h", page.body.clientHeight + "px");
+    fitReel(page);
+  }
+
+  // Photos page: shrink the reel (if needed) so the heading and the whole reel
+  // fit in the window without scrolling. Never grows past its normal size.
+  function fitReel(page) {
+    const body = page.body, reel = $(".reel", body);
+    if (!reel) return;
+    page.win.style.removeProperty("--reel-h");
+    const tile = $(".reel-track > .ph", body);
+    const full = tile ? tile.offsetHeight : 0;
+    if (!full) return;
+    let above = 0;   // everything stacked above the reel inside the page
+    for (let el = reel.previousElementSibling; el; el = el.previousElementSibling) above += el.offsetHeight;
+    const extra = reel.offsetHeight - full;   // the reel's own padding
+    const room = Math.floor(body.clientHeight - above - extra - 4);
+    page.win.style.setProperty("--reel-h", Math.max(120, Math.min(full, room)) + "px");
   }
 
   function openPage(id) {
