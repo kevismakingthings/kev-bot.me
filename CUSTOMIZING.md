@@ -138,10 +138,10 @@ Where the placeholders are:
 | `kbsp/index.html` | Your photo next to the intro (`intro-photo`) |
 | `tinker/index.html` | `lightsbrain.jpg` |
 
-**Photo viewer:** clicking (or tapping) a reel photo opens it in a viewer window on top of the photos
-page. The viewer shows the full-size copy (`NAME.jpg`), uses the photo's `alt` text as its title, and steps
-through the reel with ◀ ▶ (also arrow keys or swiping). There's nothing to set up: every photo in the reel
-works automatically. The photos page lives in the `kbsp/` folder and opens at `/#kbsp`. Old `/gallery/`,
+**Photo viewer:** clicking (or tapping) a reel photo opens it on its own in a viewer window on top of the
+photos page. The window takes the photo's exact shape, so the photo fills it with no bars around it, as big
+as fits on the screen. It shows the full-size copy (`NAME.jpg`) and uses the photo's `alt` text as its title.
+There's nothing to set up: every photo in the reel works automatically. The photos page lives in the `kbsp/` folder and opens at `/#kbsp`. Old `/gallery/`,
 `/photos` and `/#photos` links still lead there.
 
 **Intro text (photos page):** replace the bracketed text inside `<div class="intro-box">`, then remove the

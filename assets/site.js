@@ -1079,12 +1079,10 @@
     return span ? span.textContent.trim() : "photo";
   }
 
-  /* ---------- photo viewer: a window on top of the photos page ---------- */
+  /* ---------- photo viewer: one photo, in a window shaped exactly like it ---------- */
   const viewer = (() => {
-    const ARROW_L = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8.5 1.5 3 6l5.5 4.5z" fill="currentColor"/></svg>';
-    const ARROW_R = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 1.5 9 6l-5.5 4.5z" fill="currentColor"/></svg>';
-    let win = null, shade = null, stage = null, title = null, count = null, navs = [];
-    let items = [], index = 0, open = false, owner = null, returnFocus = null, token = 0;
+    let win = null, shade = null, body = null, title = null;
+    let item = null, open = false, owner = null, returnFocus = null, token = 0;
 
     function build() {
       shade = document.createElement("div");
@@ -1099,97 +1097,101 @@
       win.innerHTML =
         `<div class="titlebar">${ICONS.kbsp || ""}<span class="title" id="viewer-title"></span>` +
         `<button class="close" type="button" aria-label="Close photo">${CLOSE_X}</button></div>` +
-        `<div class="win-body viewer-body" tabindex="-1"><div class="viewer-stage"></div>` +
-        `<div class="viewer-bar"><button class="btn viewer-nav" type="button" data-step="-1" aria-label="Previous photo">${ARROW_L}</button>` +
-        `<span class="viewer-count" aria-live="polite"></span>` +
-        `<button class="btn viewer-nav" type="button" data-step="1" aria-label="Next photo">${ARROW_R}</button></div></div>`;
+        `<div class="win-body viewer-body" tabindex="-1"></div>`;
       windowsRoot.append(win);
-      stage = $(".viewer-stage", win);
+      body = $(".viewer-body", win);
       title = $(".title", win);
-      count = $(".viewer-count", win);
-      navs = $$(".viewer-nav", win);
       $(".close", win).addEventListener("click", requestCloseViewer);
-      for (const b of navs) b.addEventListener("click", () => step(+b.dataset.step));
-      trapTab(win, $(".viewer-body", win));
-      // swipe left/right on phones
-      let sx = null, sy = 0;
-      stage.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
-      stage.addEventListener("pointercancel", () => { sx = null; });
-      stage.addEventListener("dragstart", e => e.preventDefault());
-      stage.addEventListener("pointerup", e => {
-        if (sx == null) return;
-        const dx = e.clientX - sx, dy = e.clientY - sy;
-        sx = null;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
-      });
+      trapTab(win, body);
     }
 
-    function collect() {
+    function reelTiles() {
       const page = PAGES.kbsp;
       const track = page && page.body && $(".reel-track", page.body);
-      if (!track) return [];
-      return [...track.children].filter(t => !t.hasAttribute("aria-hidden")).map(tile => {
-        const img = $("img", tile);
-        return {
-          src: img ? img.dataset.full || img.getAttribute("src") : null,   // the full-size copy
-          alt: img ? img.alt : "",
-          name: photoName(tile),
-          shape: tile.classList.contains("wide") ? "wide" : "tall",
-          tile,
-        };
-      });
+      return track ? [...track.children].filter(t => !t.hasAttribute("aria-hidden")) : [];
     }
 
-    function show(i) {
-      index = (i + items.length) % items.length;
-      const it = items[index], my = ++token;
+    // What to show, and its shape (width / height)
+    function describe(tile) {
+      const img = $("img", tile);
+      const src = img ? img.dataset.full || img.getAttribute("src") : null;   // the full-size copy
+      const info = src ? photoSizes[photoKey(src)] : null;
+      const shape = tile.classList.contains("wide") ? "wide" : "tall";
+      let ratio = shape === "wide" ? 3 / 2 : 3 / 4, natural = null;
+      if (info) { ratio = info.w / info.h; natural = { w: info.w, h: info.h }; }
+      else if (img && img.complete && img.naturalWidth) ratio = img.naturalWidth / img.naturalHeight;
+      return { src, alt: img ? img.alt : "", name: photoName(tile), shape, ratio, natural, tile };
+    }
+
+    // Size the window so its inside is exactly the photo's shape, as big as fits on screen
+    function fit() {
+      if (!win || !item) return;
+      win.style.width = "400px";
+      win.style.height = "300px";
+      const chromeW = win.offsetWidth - body.clientWidth;     // frame + borders
+      const chromeH = win.offsetHeight - body.clientHeight;   // + title bar
+      const phone = innerWidth < 640, short = innerHeight < 500;
+      const maxW = (phone ? innerWidth - 24 : innerWidth * 0.86) - chromeW;
+      const maxH = (short ? innerHeight - 20 : phone ? innerHeight - 90 : innerHeight * 0.86) - chromeH;
+      let w = Math.min(maxW, maxH * item.ratio);
+      if (item.natural) w = Math.min(w, item.natural.w);     // never blow a photo up past its real size
+      w = Math.max(80, Math.floor(w));
+      const h = Math.max(60, Math.round(w / item.ratio));
+      win.style.width = w + chromeW + "px";
+      win.style.height = h + chromeH + "px";
+    }
+
+    function show() {
+      const it = item, my = ++token;
       title.textContent = `${it.alt || it.name} – Photo Viewer`;
-      count.textContent = `${index + 1} / ${items.length}`;
-      for (const b of navs) b.disabled = items.length < 2;
-      stage.classList.remove("is-loading");
+      body.classList.remove("is-loading");
       if (it.src) {
         const img = new Image();
         img.className = "viewer-img";
-        img.draggable = false;          // a swipe shouldn't turn into "drag this picture"
         img.alt = it.alt || it.name;
         img.decoding = "async";
-        stage.classList.add("is-loading");
-        img.onload = () => { if (my === token) { stage.classList.remove("is-loading"); img.classList.add("is-loaded"); } };
-        img.onerror = () => { if (my === token) { stage.classList.remove("is-loading"); stage.textContent = "Couldn’t load this photo."; } };
+        body.classList.add("is-loading");
+        img.onload = () => {
+          if (my !== token) return;
+          body.classList.remove("is-loading");
+          img.classList.add("is-loaded");
+          // shape wasn't known up front (photo not made with the optimizer): re-fit to the real one
+          const r = img.naturalWidth / img.naturalHeight;
+          if (!it.natural && Math.abs(r - it.ratio) / it.ratio > 0.01) { it.ratio = r; it.natural = { w: img.naturalWidth, h: img.naturalHeight }; fit(); }
+        };
+        img.onerror = () => { if (my === token) { body.classList.remove("is-loading"); body.textContent = "Couldn’t load this photo."; } };
         img.src = it.src;
-        stage.replaceChildren(img);
+        body.replaceChildren(img);
       } else {
         const ph = document.createElement("div");
-        ph.className = `ph viewer-ph ${it.shape}`;
+        ph.className = "ph viewer-ph";
         ph.setAttribute("role", "img");
         ph.setAttribute("aria-label", `Placeholder for ${it.name}`);
         const span = document.createElement("span");
         span.textContent = it.name;
         ph.append(span);
-        stage.replaceChildren(ph);
+        body.replaceChildren(ph);
       }
-      if (open && history.state && history.state.viewer != null) {
-        history.replaceState({ ...history.state, viewer: index }, "", location.href);
-      }
+      fit();
     }
-
-    function step(d) { if (open && items.length > 1) show(index + d); }
 
     function openViewer(i, push) {
       if (open || current !== "kbsp") return;
+      const tiles = reelTiles();
+      if (!tiles.length) return;
       if (!win) build();
-      items = collect();
-      if (!items.length) return;
+      const index = clamp(i | 0, 0, tiles.length - 1);
+      item = describe(tiles[index]);
       owner = PAGES.kbsp.win;
       returnFocus = document.activeElement;
-      show(i);
+      show();
       owner.inert = true;
       owner.classList.add("is-viewing");
       win.classList.add("is-open");
       shade.classList.add("is-on");
       open = true;
       if (push) history.pushState({ page: current, viewer: index }, "", location.href);
-      requestAnimationFrame(() => { if (open) $(".viewer-body", win).focus({ preventScroll: true }); });
+      requestAnimationFrame(() => { if (open) body.focus({ preventScroll: true }); });
     }
 
     function closeViewer() {
@@ -1198,18 +1200,11 @@
       win.classList.remove("is-open");
       shade.classList.remove("is-on");
       if (owner) { owner.inert = false; owner.classList.remove("is-viewing"); }
-      const back = items[index] && items[index].tile;
-      const target = back && back.isConnected ? back : returnFocus;
+      const target = item && item.tile && item.tile.isConnected ? item.tile : returnFocus;
       if (target && target.focus) target.focus({ preventScroll: true });
     }
 
-    addEventListener("keydown", e => {
-      if (!open) return;
-      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
-    });
-
-    return { open: openViewer, close: closeViewer, get isOpen() { return open; } };
+    return { open: openViewer, close: closeViewer, fit: () => { if (open) fit(); }, get isOpen() { return open; } };
   })();
 
   function requestCloseViewer() {
@@ -1358,6 +1353,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (current) { updateBodySize(PAGES[current]); pickPhotos(PAGES[current].body); }
+      viewer.fit();
       if (home.ghosted && !entering) home.snapshot();
     }, 120);
   });
