@@ -19,7 +19,7 @@ Full photos go in `originals/` (never uploaded). The whole guide is in **CUSTOMI
 | `site.toml` | **Everything you change:** text, photos, pages, boot screen, timings, colors |
 | `tools/build.py` | Applies `site.toml`: writes the pages below and makes web copies of photos |
 | `index.html` | The desktop: BIOS boot screen, background, HOME window *(made by build.py)* |
-| `about/`, `music/`, `kbsp/` (photos), `skate/`, `tinker/` | Each page's window content *(made by build.py)* |
+| `about/`, `music/`, `kbsp/` (photos) | Each page's window content *(made by build.py)* |
 | `404.html`, `_redirects` | "Page not found" dialog, old addresses *(made by build.py)* |
 | `assets/style.css` | All styles: window chrome, BIOS screen, page layouts |
 | `assets/site.js` | Boot screen, animated background, pixel effects, windows, photo viewer |

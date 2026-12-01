@@ -1073,10 +1073,9 @@
         if (tile && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFrom(tile); }
       });
     }
-    // ...and duplicate the row once so the CSS loop is seamless
-    if (!reduceMotion) {
-      for (const track of $$(".reel-track", body)) {
-        if (track.dataset.looped) continue;
+    // ...duplicate the row once so the loop is seamless, and set it gliding
+    for (const track of $$(".reel-track", body)) {
+      if (!track.dataset.looped) {
         track.dataset.looped = "1";
         for (const el of [...track.children]) {
           const copy = el.cloneNode(true);
@@ -1087,7 +1086,111 @@
           track.append(copy);
         }
       }
+      startReel(track);
     }
+  }
+
+  /* ---------- photo reel: glides on its own; drag it (mouse) or swipe it (finger) ----------
+     It holds still while hovered, while a photo in it has keyboard focus, and while a photo
+     is open in the viewer. Let go mid-swipe and it coasts, then eases back into its glide.
+     A click or tap that doesn't move opens the photo as before. */
+  function startReel(track) {
+    if (track._reel) { track._reel.wake(); return; }
+    const row = track.parentElement, reel = track.closest(".reel") || row, win = track.closest(".sub-window");
+    let offset = 0, v = 0, last = 0, raf = 0, hover = false, focus = false, drag = null, swallowClick = false;
+
+    // one loop = the distance from the first photo to its copy (the row is doubled)
+    const period = () => {
+      const kids = track.children, half = kids.length / 2;
+      return half >= 1 && kids[half] ? kids[half].offsetLeft - kids[0].offsetLeft : 0;
+    };
+    const loopSeconds = () => {
+      const s = parseFloat(getComputedStyle(reel).getPropertyValue("--reel-time"));
+      return s > 0 ? s : 240;
+    };
+    const awake = () => !win || win.classList.contains("is-open");
+
+    function frame(now) {
+      raf = 0;
+      if (!track.isConnected || !awake()) { last = 0; return; }   // sleeps while its window is closed
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      const p = period();
+      if (!drag && p > 0) {
+        const still = hover || focus || reduceMotion || (win && win.classList.contains("is-viewing"));
+        const target = still ? 0 : p / loopSeconds();
+        v = target + (v - target) * Math.exp(-dt / (reduceMotion ? 0.12 : 0.35));   // coast, then ease into the glide
+        if (Math.abs(v - target) < 2) v = target;                                      // ...and settle exactly
+        offset += v * dt;
+      }
+      if (p > 0) offset = ((offset % p) + p) % p;
+      track.style.transform = `translate3d(${-offset.toFixed(2)}px, 0, 0)`;
+      raf = requestAnimationFrame(frame);
+    }
+    function wake() {
+      if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    }
+
+    row.addEventListener("pointerdown", e => {
+      if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+      swallowClick = false;
+      v = 0;                                   // grabbing the reel stops it
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, from: offset, moved: false, trail: [[e.timeStamp, e.clientX]] };
+    });
+    row.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;   // not a sideways drag (yet)
+        drag.moved = true;
+        try { row.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
+        row.classList.add("is-dragging");
+      }
+      offset = drag.from - dx;
+      drag.trail.push([e.timeStamp, e.clientX]);
+      if (drag.trail.length > 8) drag.trail.shift();
+      wake();
+    });
+    const release = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        // the speed it was thrown at, over the last ~100ms (none if it was held still first)
+        const t = drag.trail, end = t[t.length - 1];
+        const start = t.find(pt => end[0] - pt[0] <= 100) || end;
+        const secs = (end[0] - start[0]) / 1000;
+        v = e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80 ? clamp(-(end[1] - start[1]) / secs, -5000, 5000) : 0;
+        swallowClick = true;                   // the click that follows a drag doesn't open a photo
+        row.classList.remove("is-dragging");
+      }
+      drag = null;
+      wake();
+    };
+    addEventListener("pointerup", release, true);       // anywhere: a press that drifted off the reel still ends
+    addEventListener("pointercancel", release, true);
+    row.addEventListener("lostpointercapture", e => { if (e.target === row) release(e); });   // not a photo's own (touch)
+    row.addEventListener("click", e => {
+      if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    row.addEventListener("dragstart", e => e.preventDefault());   // no ghost-image drag of a photo
+    reel.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hover = true; });
+    reel.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hover = false; });
+    reel.addEventListener("focusin", e => {
+      row.scrollLeft = 0;                      // focus may scroll the row itself; the reel moves instead
+      // only keyboard focus holds the reel and brings a photo into view (not a click or a closed viewer)
+      let keyboard = true;
+      try { keyboard = e.target.matches(":focus-visible"); } catch (err) { /* older browser */ }
+      focus = keyboard;
+      const tile = keyboard && e.target.closest(".reel-track > .ph");
+      if (!tile) return;
+      const x = tile.offsetLeft - track.children[0].offsetLeft - offset, w = tile.offsetWidth, room = row.clientWidth;
+      if (x < 0 || x + w > room) { offset += x - Math.max(0, (room - w) / 2); v = 0; wake(); }   // bring it into view
+    });
+    reel.addEventListener("focusout", e => { if (!reel.contains(e.relatedTarget)) focus = false; });
+    // ...and a mouse moving around elsewhere lets it glide again (e.g. after closing a photo with Esc)
+    addEventListener("pointermove", e => { if (focus && e.pointerType === "mouse" && !reel.contains(e.target)) focus = false; }, { passive: true });
+
+    track._reel = { wake };
+    wake();
   }
 
   function photoName(tile) {
@@ -1280,6 +1383,7 @@
     drops.close();
     pendingFocus = null;
     win.classList.add("is-open");
+    for (const t of $$(".reel-track", win)) if (t._reel) t._reel.wake();
     backdrop.classList.add("is-on");
     desktop.inert = true;
     bg && bg.dim.to(1, cssMs("--win-open", 640), ease.outCubic);

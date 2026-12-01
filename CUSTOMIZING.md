@@ -53,6 +53,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   photo. Set it to crop a photo to the other shape.
 - **`alt`** describes the photo for people using screen readers. In the reel it's also the photo
   viewer's title. Clicking a reel photo opens it full size in a window shaped exactly like the photo.
+  Visitors can also drag the reel with the mouse or swipe it with a finger; it glides on its own otherwise.
 - The about page's **cover** photo gets a bigger copy (2400px), because it's shown large.
 - Photos already in `assets/img/` (made earlier) work by name too, even if their originals aren't in
   `originals/`.
@@ -73,13 +74,14 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Add a page:** copy a whole block (from `[[pages]]` down to the next one) and change its `id`, `label`
   and content. The `id` is its address (`kev-bot.me/#videos`) and folder name: lowercase letters,
   numbers and dashes.
-- **Remove a page:** delete its block. The build deletes its old folder.
+- **Remove a page:** delete its block, or put `# ` in front of each of its lines to hide it for now (that's
+  how skate and tinker are kept at the bottom of the pages). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
 - **Layouts** (`type`):
   - `"essay"`: a big cover photo with a heading over it, then text (the about page)
-  - `"article"`: sections, each with a heading, text and an optional photo beside it (tinker)
+  - `"article"`: sections, each with a heading, text and an optional photo beside it (tinker, hidden for now)
   - `"photos"`: logo, scrolling photo reel, intro, services and contact buttons (the photos page)
-  - `"message"`: one short message, like "Under Construction… 🙂" (music, skate)
+  - `"message"`: one short message, like "Under Construction… 🙂" (music)
 
 ## Icons
 

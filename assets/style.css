@@ -143,16 +143,10 @@ html:not(.js) #bg { display: none; }
   visibility: visible;
   transition: opacity var(--win-open) cubic-bezier(.33, 1, .68, 1), visibility 0s;
 }
-.backdrop-fade {
+.backdrop-fade {             /* stays in place: it fades in and out with #backdrop */
   position: absolute;
   inset: 0;
   overflow: hidden;
-  transform: translateY(50%);
-  transition: transform var(--win-close) cubic-bezier(.65, 0, .35, 1);
-}
-#backdrop.is-on .backdrop-fade {
-  transform: none;
-  transition: transform var(--win-open) cubic-bezier(.22, 1, .36, 1);
 }
 .backdrop-fade::before {          /* the shadow */
   content: "";
@@ -773,16 +767,17 @@ html:not(.js) #bios { display: none; }
 .shots-logo img { display: inline-block; width: auto; height: clamp(70px, min(30vw, 15vh), 150px); }
 
 .reel { display: grid; gap: 12px; overflow: hidden; padding: 4px 0; }
-.reel-row { overflow: hidden; }
+/* site.js moves the reel: it glides on its own, and a mouse drag or finger swipe moves it */
+.reel-row { overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+.reel-row.is-dragging, .reel-row.is-dragging .ph { cursor: grabbing; }
+.reel-track img { -webkit-user-drag: none; }
+.standalone .reel-row { overflow-x: auto; }   /* without JavaScript: scroll it */
 .reel-track {
   display: flex;
   gap: 12px;
   width: max-content;
-  animation: reel var(--reel-time, 240s) linear infinite;   /* --reel-time: set from site.toml (reel_speed x photos) */
+  will-change: transform;   /* speed: --reel-time per loop, set from site.toml (reel_speed x photos) */
 }
-@media (hover: hover) { .reel:hover .reel-track { animation-play-state: paused; } }
-.reel:focus-within .reel-track,
-.is-viewing .reel-track { animation-play-state: paused; }   /* hold still while a photo is focused / open */
 /* one row, as tall as the two rows it replaced (2 x row height + the gap between them) */
 /* site.js may lower this (--reel-h) so the heading + whole reel fit in the window without scrolling */
 .reel-track .ph { flex: none; height: var(--reel-h, calc(clamp(150px, 24vw, 280px) * 2 + 12px)); cursor: zoom-in; transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
@@ -790,7 +785,6 @@ html:not(.js) #bios { display: none; }
 .reel-track .ph.tall { aspect-ratio: 3 / 4; }
 .reel-track .ph.wide { aspect-ratio: 3 / 2; }
 @media (hover: hover) { .reel-track .ph:hover { transform: scale(1.03); } }
-@keyframes reel { to { transform: translateX(-50%); } }
 
 .shots-intro {
   display: grid;
@@ -971,13 +965,10 @@ html:not(.js) #bios { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .cursor, .b-caret { animation: none; }
-  .reel-track { animation: none; }
-  .reel-row { overflow-x: auto; }
   .sub-window, .sub-window.is-open, .viewer-window, .viewer-window.is-open { transform: none; }
   .viewer-window { transition: opacity .15s linear, visibility 0s linear .15s; }
   .viewer-window.is-open { transition: opacity .15s linear, visibility 0s; }
   .backdrop-grain { animation: none; }
-  .backdrop-fade, #backdrop.is-on .backdrop-fade { transform: none; }
   .tray-menu, ul.tray-menu li, .tray-btn svg { transition-duration: 0s !important; transition-delay: 0s !important; }
   .sub-window { transition: opacity .15s linear, visibility 0s linear .15s; }
   .sub-window.is-open { transition: opacity .15s linear, visibility 0s; }
