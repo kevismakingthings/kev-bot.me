@@ -121,7 +121,7 @@ ask = "not here? Just ask!"               # the last box: emails you. "" hides i
 ask_subject = "Photo shoot question"      # that email's subject line
 
 cta_heading = "interested?"
-cta_phone = ""                            # shown under the heading, tap to call ("" hides it)
+cta_phone = "(949)-459-4238"              # shown under the heading, tap to call ("" hides it)
 cta_email = "kevismakingthings@gmail.com" # shown next to the phone ("" hides it; leave out = the site email)
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
