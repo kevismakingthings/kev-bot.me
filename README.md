@@ -5,11 +5,13 @@ Website for kev_bot. A static site styled like an early-2000s desktop, published
 
 ## Changing the site
 
-All the text, photos, pages and settings are in **`site.toml`**. Edit it, then run
+All the text, photos, pages and settings are in **`site.toml`**. The easiest way to change it is the
+point-and-click editor, which runs only on your computer:
 
-    python3 tools/build.py --preview
+    python3 tools/editor.py
 
-to apply it and see the site at http://localhost:8000 (it re-applies every time you save).
+Or edit `site.toml` in a text editor and run `python3 tools/build.py --preview` to apply it and see the
+site at http://localhost:8000 (it re-applies every time you save).
 Full photos go in `originals/` (never uploaded). The whole guide is in **CUSTOMIZING.md**.
 
 ## How it fits together
@@ -17,7 +19,9 @@ Full photos go in `originals/` (never uploaded). The whole guide is in **CUSTOMI
 | File | What it is |
 | --- | --- |
 | `site.toml` | **Everything you change:** text, photos, pages, boot screen, timings, colors |
+| `tools/editor.py`, `tools/editor/` | The local site editor (forms for every setting, photo library, preview) |
 | `tools/build.py` | Applies `site.toml`: writes the pages below and makes web copies of photos |
+| `tools/sitetoml.py` | Every setting's name and note; writes `site.toml` back for the editor |
 | `index.html` | The desktop: BIOS boot screen, background, HOME window *(made by build.py)* |
 | `about/`, `music/`, `kbsp/` (photos) | Each page's window content *(made by build.py)* |
 | `404.html`, `_redirects` | "Page not found" dialog, old addresses *(made by build.py)* |

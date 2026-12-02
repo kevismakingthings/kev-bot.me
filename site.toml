@@ -1,6 +1,8 @@
 # =============================================================================
 #  kev-bot.me: ALL of the site's text, photos and settings, in this one file.
 #
+#  Edit it here, or with the point-and-click editor:  python3 tools/editor.py
+#
 #  1. Change anything below and save.
 #  2. Apply it, from the site folder:
 #         python3 tools/build.py
@@ -29,8 +31,7 @@
 
 site_name = "kev_bot"                     # the end of browser-tab titles: "about – kev_bot"
 email = "kevismakingthings@gmail.com"     # the email icon on HOME and the photos page buttons
-originals = "originals"                   # folder with your full-size photos (another path works too,
-                                          # like "~/Pictures/kev-bot-originals")
+originals = "originals"                   # folder with your full-size photos (another path works too, like "~/Pictures/kev-bot-originals")
 
 
 # -----------------------------------------------------------------------------
@@ -38,13 +39,12 @@ originals = "originals"                   # folder with your full-size photos (a
 # -----------------------------------------------------------------------------
 [home]
 tab_title = "hi, i’m kev_bot"
-description = "Kev_Bot — music, photos, skate and tinkering."   # what search engines show
+description = "Kev_Bot — music, photos, skate and tinkering."  # what search engines show
 window_title = "HOME"
 icon = "computer"                         # title-bar icon (see ICONS at the bottom)
-favicon = ""                              # browser-tab icon; "" = assets/favicon.svg
+favicon = ""                              # "" = assets/favicon.svg
 heading = "hi, i’m kev_bot"
 typed_endings = [".", "?", "...", "!"]    # typed after the heading, one after another
-
 # The Instagram drop-down menu, top to bottom. Delete all lines to hide the icon.
 instagram = [
   { label = "music", url = "https://www.instagram.com/kev_bot.prod/", icon = "music" },
@@ -61,6 +61,7 @@ instagram = [
 #    title      its window's title bar
 #    tab_title  the browser tab while it's open
 #    icon       title-bar icon (see ICONS at the bottom)
+#    hidden     true = not on HOME and no page (its content stays here for later)
 #    old_names  old addresses that should still lead here (optional)
 #    type       the layout:
 #                 "essay"    a big cover photo with a heading over it, then text
@@ -69,7 +70,7 @@ instagram = [
 #                 "message"  one short message (like "Under Construction")
 #
 #  To add a page: copy a whole block, change its id, label and the rest.
-#  To remove one: delete its block. The build removes its old folder.
+#  To remove one: delete its block (or set hidden = true). The build removes its old folder.
 # -----------------------------------------------------------------------------
 
 [[pages]]
@@ -118,12 +119,10 @@ tab_title = "kev_bot's shots! photography"
 icon = "camera"
 old_names = ["photos", "gallery"]
 type = "photos"
-
 # Top of the page: your logo, centered. Its empty see-through border is cut off
 # automatically. Without a logo (logo = ""), logo_alt shows as a text heading.
 logo = "kbsp_logo.png"
 logo_alt = "kev_bot’s shots!"             # what screen readers say for the logo
-
 # The scrolling reel. Click a photo to see it full size.
 #   photo  file name in originals/ (or a web copy already in assets/img)
 #   alt    what's in the photo; also the photo viewer's title
@@ -163,63 +162,65 @@ cta_heading = "interested? reach me here!"
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
 
-# ---- Hidden for now: skate and tinker (not on HOME, no page). ----
-# To bring one back, remove the "# " at the start of each line of its block.
-# [[pages]]
-# id = "skate"
-# label = "skate"
-# title = "skate"
-# tab_title = "skate – kev_bot"
-# icon = "wheel"
-# type = "message"
-# message = "Under Construction… 🙂"
-#
-# [[pages]]
-# id = "tinker"
-# label = "tinker"
-# title = "tinker"
-# tab_title = "tinker – kev_bot"
-# icon = "bulb"
-# type = "article"
-#
-#   [[pages.sections]]
-#   heading = "The Conception"
-#   text = """
-# This was a project that I started in 2024. After moving out of my parents’ place into my own apartment, I was furnishing my new bedroom-turned-studio with some Amazon lights, but I didn’t feel satisfied with it. Something felt off, a little limiting with what it offered. You see, I had a vision of swirling, dancing lights that envelop the space, almost sentient in movement. A mind of its own that lives within the confines of wires and capacitors, yet yearns to be seen all the same. That’s pretty much the origin of Kev_Bot, and I knew that I had to make it myself to see it through. After weeks of researching, learning, building, soldering, programming, etc., Kev_Bot was finally born.
-# """
-#
-#   [[pages.sections]]
-#   heading = "The Details"
-#   photo = "lightsbrain.jpg"               # optional: shown next to the text
-#   photo_alt = ""
-#   text = """
-# When I started this endeavor, I had little to no experience with electrical engineering, apart from some tinkering with mechanical keyboards. But not having experience in a skill or topic has rarely stopped me when I have decided to commit. Luckily, I found a starting point while researching custom lights, an open source library called WLED. From there, I was able to figure out what exactly was needed to complete this project, and I got to work. The internals of Kev_Bot are comprised of an ESP32 ethernet controller that is wired to over 570+ addressable RGB LEDs placed around my room. The light fixtures I assembled myself in order to get the exact lengths and LED types needed to fit my specs. Since the lights are connected to my home network via Ethernet, I am able to control them extensively via my phone or computer. WLED has many preset effects and colors built in to choose from, which I enjoyed up until I realized that I can’t really fine-tune these effects, or sequence them in any easy way. I knew then that I had to dive even further. I feel like it’s always been that way; you approach the finish line and get excited, only to have your hopes dashed as the line gets arbitrarily pulled back another 10 miles or so.
-# """
+[[pages]]
+id = "skate"
+label = "skate"
+title = "skate"
+tab_title = "skate – kev_bot"
+icon = "wheel"
+hidden = true                             # hidden: not on HOME, no page (false = shown)
+type = "message"
+message = "Under Construction… 🙂"
+
+[[pages]]
+id = "tinker"
+label = "tinker"
+title = "tinker"
+tab_title = "tinker – kev_bot"
+icon = "bulb"
+hidden = true                             # hidden: not on HOME, no page (false = shown)
+type = "article"
+
+  [[pages.sections]]
+  heading = "The Conception"
+  text = """
+This was a project that I started in 2024. After moving out of my parents’ place into my own apartment, I was furnishing my new bedroom-turned-studio with some Amazon lights, but I didn’t feel satisfied with it. Something felt off, a little limiting with what it offered. You see, I had a vision of swirling, dancing lights that envelop the space, almost sentient in movement. A mind of its own that lives within the confines of wires and capacitors, yet yearns to be seen all the same. That’s pretty much the origin of Kev_Bot, and I knew that I had to make it myself to see it through. After weeks of researching, learning, building, soldering, programming, etc., Kev_Bot was finally born.
+"""
+
+  [[pages.sections]]
+  heading = "The Details"
+  photo = "lightsbrain.jpg"               # optional: shown next to the text
+  photo_alt = ""
+  text = """
+When I started this endeavor, I had little to no experience with electrical engineering, apart from some tinkering with mechanical keyboards. But not having experience in a skill or topic has rarely stopped me when I have decided to commit. Luckily, I found a starting point while researching custom lights, an open source library called WLED. From there, I was able to figure out what exactly was needed to complete this project, and I got to work. The internals of Kev_Bot are comprised of an ESP32 ethernet controller that is wired to over 570+ addressable RGB LEDs placed around my room. The light fixtures I assembled myself in order to get the exact lengths and LED types needed to fit my specs. Since the lights are connected to my home network via Ethernet, I am able to control them extensively via my phone or computer. WLED has many preset effects and colors built in to choose from, which I enjoyed up until I realized that I can’t really fine-tune these effects, or sequence them in any easy way. I knew then that I had to dive even further. I feel like it’s always been that way; you approach the finish line and get excited, only to have your hopes dashed as the line gets arbitrarily pulled back another 10 miles or so.
+"""
 
 
 # -----------------------------------------------------------------------------
 #  Boot screen: BIOS text, then the splash logo
 # -----------------------------------------------------------------------------
 [splash]
-logo = "splash-logo.png"   # square works best; small pixel art (48-128px) draws pixel by pixel
+logo = "splash-logo.png"                  # square works best; small pixel art (48-128px) draws pixel by pixel
+
 
 [bios]
 title = "KevBIOS v6.09XP, An Energy Saving Ally"
-copyright = "Copyright (C) 2001-{year}, Kev_Bot Megatrends, Inc."   # {year} = this year
+copyright = "Copyright (C) 2001-{year}, Kev_Bot Megatrends, Inc."  # {year} = this year
 board = "KEV_BOT.ME HOMEPAGE BIOS REV 1.0"
 cpu = "Main Processor : Kev_Bot Brain(tm) 2600MHz"
 memory_label = "Memory Testing :"
 memory_kb = 524288                        # the number the memory test counts up to
-drives = [                                # [label, what it "finds"]: add or remove lines freely
+# [label, what it "finds"]: add or remove lines freely
+drives = [
   ["Detecting IDE Primary Master  ...", "KB-HDD 40GB"],
   ["Detecting IDE Primary Slave   ...", "Camera"],
   ["Detecting IDE Secondary Master ..", "Guitar"],
   ["Detecting IDE Secondary Slave ...", "Skateboard"],
 ]
 starting = "Starting kev_bot.me"
-setup_locked = "SETUP is locked by Kev_Bot. Nice try :)"   # shown if someone presses DEL
+setup_locked = "SETUP is locked by Kev_Bot. Nice try :)"  # shown if someone presses DEL
 bios_id = "{date}-KB-XP-6A69KB0T-00"      # bottom line; {date} = today
-footer = "Press <b>DEL</b> to run SETUP, <b>ESC</b> to skip"   # <b> = white
+footer = "Press <b>DEL</b> to run SETUP, <b>ESC</b> to skip"  # <b> = white
 # Top right on big screens. Keep it plain text; <b>...</b> makes it yellow.
 logo = '''
  _            _         _

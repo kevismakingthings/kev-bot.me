@@ -281,10 +281,12 @@ class Images:
             self._optimizer = mod
         return self._optimizer
 
+    quiet = False                         # True while reading a hidden page: no photo work, no notes
+
     def photo(self, ref, where, long_edge=DEFAULT_LONG):
         """A photo for a box on the page: an Image, or None (shown as a placeholder)."""
         ref = (ref or "").strip()
-        if not ref:
+        if not ref or self.quiet:
             return None
         src = self.original(ref)
         if src:
@@ -327,7 +329,7 @@ class Images:
     def graphic(self, ref, where, trim=False):
         """A logo, icon or splash image, used as-is (no resizing). An Image, or None."""
         ref = (ref or "").strip()
-        if not ref:
+        if not ref or self.quiet:
             return None
         if ref.startswith("/"):
             path = ROOT / ref.lstrip("/")
@@ -427,6 +429,9 @@ CSS_UNSAFE = re.compile(r"[<>{};]")
 THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", "select", "face", "ink",
               "link", "font_ui", "font_title", "font_pixel", "font_bios"]
 PAGE_TYPES = ("essay", "article", "photos", "message")
+OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
+                     "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
+                     "services", "ask", "ask_subject", "cta_heading", "cta_button", "cta_subject", "message"}
 
 
 def read_site(data, images, notes):
@@ -522,8 +527,18 @@ def read_site(data, images, notes):
             notes.error(f"[[pages]] number {i + 1} should be a [[pages]] block.")
             continue
         pid = raw.get("id") if isinstance(raw.get("id"), str) else f"#{i + 1}"
-        p = read_page(Section(raw, f'page "{pid}"', notes), images, notes, s)
+        sec = Section(raw, f'page "{pid}"', notes)
+        hidden = sec.get("hidden", False, "bool")
+        images.quiet = hidden                  # still checked for typos, but not built
+        try:
+            p = read_page(sec, images, notes, s)
+        finally:
+            images.quiet = False
         if not p:
+            continue
+        if hidden:
+            for name in [p["id"]] + p["old_names"]:
+                seen.setdefault(name, p["id"])
             continue
         for name in [p["id"]] + p["old_names"]:
             if name in seen:
@@ -538,6 +553,8 @@ def read_page(sec, images, notes, site):
     where = sec.where
     pid = sec.get("id", "", required=True)
     if not pid:
+        if "id" in sec.d:
+            notes.error(f'{where}: "id" (its address) can\'t be empty.')
         return None
     if not ID_RE.fullmatch(pid) or pid in RESERVED:
         notes.error(f'{where}: "id" can only use lowercase letters, numbers and dashes (and can\'t be {", ".join(sorted(RESERVED))}).')
@@ -608,6 +625,7 @@ def read_page(sec, images, notes, site):
     elif kind:
         notes.error(f'{where}: "type" should be one of: {", ".join(PAGE_TYPES)}.')
         return None
+    sec.used |= OTHER_LAYOUT_KEYS          # kept from another layout (switching back keeps them): no warning
     sec.finish()
     return p
 
@@ -903,6 +921,8 @@ def render_redirects(site):
     for p in site["pages"]:
         for old in p["old_names"]:
             lines += [f"/{old}        /{p['id']}/   301", f"/{old}/       /{p['id']}/   301"]
+    lines += ["# The local tools (build script, site editor) aren't part of the published site.",
+              "/tools/*      /404.html   404!"]
     return "\n".join(lines) + "\n"
 
 
@@ -1066,10 +1086,10 @@ def watched():
     return items
 
 
-def preview(port, open_browser):
+def site_server(port):
+    """Serve the site (with its 404 page, never cached) in the background. Returns (server, url) or (None, None)."""
     import functools
     import threading
-    import webbrowser
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
     class Handler(SimpleHTTPRequestHandler):
@@ -1093,20 +1113,24 @@ def preview(port, open_browser):
         def log_message(self, *args):
             pass
 
-    print("Applying site.toml…")
-    run()
-    server = None
     for p in range(port, port + 20):
         try:
             server = ThreadingHTTPServer(("127.0.0.1", p), functools.partial(Handler, directory=str(ROOT)))
-            break
         except OSError:
             continue
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server, f"http://localhost:{server.server_address[1]}/"
+    return None, None
+
+
+def preview(port, open_browser):
+    import webbrowser
+    print("Applying site.toml…")
+    run()
+    server, url = site_server(port)
     if not server:
         print(f"Couldn't start the preview: ports {port}-{port + 19} are all busy.")
         return
-    url = f"http://localhost:{server.server_address[1]}/"
-    threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"\nPreview: {url}")
     print("Save site.toml (or add photos to your originals folder) and refresh the page to see changes.")
     print("New visit in a private window = the full-length boot screen. Ctrl+C stops the preview.\n")

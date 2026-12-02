@@ -2,3 +2,5 @@
 .claude/
 # full-size photos: never uploaded (tools/build.py makes the web copies)
 originals/
+# the editor's copy of site.toml from before its last save
+site.toml.bak

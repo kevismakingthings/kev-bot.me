@@ -2,9 +2,37 @@
 
 Everything you'd want to change is in **one file: `site.toml`**. That covers all the text, every photo,
 the pages and their order, the boot screen, the Instagram and email links, timings, colors and fonts.
-Edit it, then run one command that applies it to the site.
+Change it with the point-and-click **site editor**, or in any text editor. Either way, one command
+applies it to the site.
 
-## The routine
+## The site editor (easiest)
+
+From the site folder, run:
+
+```bash
+python3 tools/editor.py
+```
+
+Your browser opens the editor at http://localhost:8001. It runs only on your computer: nothing on your
+network or the internet can reach it, and it isn't part of the published site.
+
+- **Every setting** has its own form: HOME, each page, the boot screen, timing, background, colors and
+  fonts. Text boxes, color pickers, hue sliders, icon pickers and lists you can reorder.
+- **Pages:** add one (**+ New page**), reorder them, change a page's layout, hide one ("Hide this page"
+  keeps its content for later), or delete it.
+- **Photos:** **Choose…** or **+ Add photos…** opens your photo library. Drop new photos in to add them to
+  `originals/`. In the photos page's reel, drag the cards to change the order.
+- **Save & apply** (or Ctrl+S / ⌘S) writes `site.toml` and builds the site, then shows what happened. A
+  mistake (like a bad email address) is caught *before* anything is saved. The preview on the right shows
+  the site as last saved.
+- Then commit and push as usual.
+
+The editor saves `site.toml` in its standard layout, so notes you typed into it yourself aren't kept (the
+explanations of every setting are). The version from before each save is kept as `site.toml.bak`. If
+`site.toml` was changed in a text editor while the editor was open, it asks before saving over it.
+Ctrl+C in the terminal stops the editor.
+
+## The routine (with a text editor)
 
 1. **Photos:** put your full-size photos in the **`originals/`** folder, next to `site.toml` (make the
    folder the first time). That folder is never uploaded, so camera files are fine there.
@@ -74,8 +102,8 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Add a page:** copy a whole block (from `[[pages]]` down to the next one) and change its `id`, `label`
   and content. The `id` is its address (`kev-bot.me/#videos`) and folder name: lowercase letters,
   numbers and dashes.
-- **Remove a page:** delete its block, or put `# ` in front of each of its lines to hide it for now (that's
-  how skate and tinker are kept at the bottom of the pages). The build deletes its old folder.
+- **Remove a page:** delete its block, or add `hidden = true` to hide it for now and keep its content
+  (that's how skate and tinker are kept). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
 - **Layouts** (`type`):
   - `"essay"`: a big cover photo with a heading over it, then text (the about page)
@@ -101,6 +129,7 @@ Move the change into `site.toml`, then run `python3 tools/build.py --force` to r
 
 | Command | What it does |
 | --- | --- |
+| `python3 tools/editor.py` | The point-and-click site editor (opens http://localhost:8001) |
 | `python3 tools/build.py` | Apply `site.toml` to the site once |
 | `python3 tools/build.py --preview` | Apply it, open the site at http://localhost:8000, re-apply on every save |
 | `python3 tools/build.py --preview --port 8080` | The same, on another port |

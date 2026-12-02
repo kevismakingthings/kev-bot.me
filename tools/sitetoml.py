@@ -1,0 +1,411 @@
+"""
+site.toml's layout: every setting with its label and note, and a writer that saves
+settings back as a tidy, commented site.toml. Used by tools/editor.py.
+
+The editor works on site.toml's values; dump() writes them in this standard layout,
+with the notes from SCHEMA as comments. Settings this file doesn't know about are kept.
+"""
+import json
+import math
+import re
+
+
+def F(key, kind, label, note="", default=None, help="", **extra):
+    d = {"key": key, "kind": kind, "label": label, "note": note, "default": default, "help": help}
+    d.update(extra)
+    return d
+
+
+TEXT_HELP = "A blank line starts a new paragraph. **bold**, *italic*, and [link text](https://…) work."
+
+TOP = [
+    F("site_name", "text", "Site name", 'the end of browser-tab titles: "about – kev_bot"', "kev_bot"),
+    F("email", "text", "Email address", "the email icon on HOME and the photos page buttons"),
+    F("originals", "text", "Originals folder",
+      'folder with your full-size photos (another path works too, like "~/Pictures/kev-bot-originals")', "originals",
+      help="Your full-size photos go here. It's never uploaded."),
+]
+
+SECTIONS = [
+    {"id": "home", "view": "home", "title": "HOME window", "banner": "HOME window", "fields": [
+        F("tab_title", "text", "Browser tab title", "", "hi, i’m kev_bot"),
+        F("description", "text", "Description", "what search engines show"),
+        F("window_title", "text", "Window title", "", "HOME"),
+        F("icon", "icon", "Title-bar icon", "title-bar icon (see ICONS at the bottom)", "computer"),
+        F("favicon", "graphic", "Browser-tab icon", '"" = assets/favicon.svg', ""),
+        F("heading", "text", "Heading", "", "hi, i’m kev_bot"),
+        F("typed_endings", "chips", "Typed endings", "typed after the heading, one after another", [".", "?", "...", "!"]),
+        F("instagram", "instagram", "Instagram menu",
+          "The Instagram drop-down menu, top to bottom. Delete all lines to hide the icon.", [], above=True,
+          help="Top to bottom. Remove them all to hide the Instagram icon."),
+    ]},
+    {"id": "splash", "view": "boot", "title": "Splash logo", "banner": "Boot screen: BIOS text, then the splash logo", "fields": [
+        F("logo", "graphic", "Splash logo", "square works best; small pixel art (48-128px) draws pixel by pixel", "splash-logo.png"),
+    ]},
+    {"id": "bios", "view": "boot", "title": "BIOS text", "fields": [
+        F("title", "text", "First line", "", "KevBIOS v6.09XP, An Energy Saving Ally"),
+        F("copyright", "text", "Copyright line", "{year} = this year"),
+        F("board", "text", "Yellow line"),
+        F("cpu", "text", "Processor line"),
+        F("memory_label", "text", "Memory label", "", "Memory Testing :"),
+        F("memory_kb", "int", "Memory count", "the number the memory test counts up to", 524288),
+        F("drives", "drives", "Detected drives", '[label, what it "finds"]: add or remove lines freely', []),
+        F("starting", "text", "Last line"),
+        F("setup_locked", "text", "If someone presses DEL", "shown if someone presses DEL"),
+        F("bios_id", "text", "Bottom line", "bottom line; {date} = today"),
+        F("footer", "text", "Footer", "<b> = white", "Press <b>DEL</b> to run SETUP, <b>ESC</b> to skip"),
+        F("logo", "longtext", "ASCII logo", "Top right on big screens. Keep it plain text; <b>...</b> makes it yellow.",
+          above=True, mono=True, rows=6),
+    ], "after": "# Keep BIOS lines under about 45 characters so they don't wrap on phones."},
+    {"id": "timing", "view": "timing", "title": "Timing", "banner": "Timing (milliseconds: 1000 = 1 second)", "fields": [
+        F("bios_ms", "ms", "BIOS screen", "BIOS text, first visit", 1800),
+        F("splash_ms", "ms", "Splash logo", "splash logo: drawing + hold + fade to black (same as bios_ms = a 50/50 split)", 1800),
+        F("splash_hold_ms", "ms", "Logo hold", "the finished logo stays up this long (part of splash_ms)", 300),
+        F("repeat_visit_speed", "number", "Repeat visits", "later visits in the same browser session take this fraction of the time", 0.3, step=0.05),
+        F("home_enter_ms", "ms", "HOME appearing", "after the splash: HOME pixel-fades, fades and scales in", 500),
+        F("window_open_ms", "ms", "Window opening", "a page window scaling up (the dimmed background follows it)", 640),
+        F("window_close_ms", "ms", "Window closing", "a page window scaling back down", 440),
+        F("typing_type_ms", "ms", "Typing: per letter", "the typed ending after the HOME heading: per letter typed", 170),
+        F("typing_erase_ms", "ms", "Typing: per erased letter", "  per letter erased", 100),
+        F("typing_hold_ms", "ms", "Typing: hold", "  how long a finished ending stays", 1300),
+        F("typing_gap_ms", "ms", "Typing: pause", "  pause before the next one", 320),
+    ]},
+    {"id": "background", "view": "background", "title": "Animated background", "banner": "Animated background", "fields": [
+        F("center_hue", "hue", "Center color", "0-360 around the color wheel. Roughly: 0 red, 30 orange, 60 yellow,", 24),
+        F("edge_hue", "hue", "Edge color", "  120 green, 150 mint, 200 sky blue, 240 blue, 280 purple, 330 pink", 150),
+        F("spin", "number", "Color drift", "degrees per second both colors slowly drift around the wheel", 0.6, step=0.1),
+        F("ring_speed", "number", "Ring pulses", "ring pulses per second", 0.3, step=0.05),
+        F("rings", "number", "Rings", "rings from the center to the corners", 2.4, step=0.1),
+    ]},
+    {"id": "theme", "view": "theme", "title": "Window colors and fonts", "banner": 'Window colors and fonts (any CSS color, like "#8a9e5b")', "fields": [
+        F("frame", "css", "Window border", "window border", "#8a9e5b"),
+        F("frame_edge", "css", "Border outer edge", "its dark outer edge", "#44541c"),
+        F("frame_inner", "css", "Border inner edge", "its inner edge", "#56692a"),
+        F("titlebar", "css", "Title bar", "", "linear-gradient(…)", help="A color, or a CSS gradient."),
+        F("title_shadow", "css", "Title text shadow", "shadow under title-bar text", "#2f3d0e"),
+        F("select", "css", "Highlights", "highlights: hovered list items, focus outlines", "#5e7a2c"),
+        F("face", "css", "Window background", "window background", "#ece9d8"),
+        F("ink", "css", "Text", "text", "#161616"),
+        F("link", "css", "Links", "links", "#0b3ea8"),
+        F("font_ui", "font", "Body font", "", ""),
+        F("font_title", "font", "Title font", "", ""),
+        F("font_pixel", "font", "Pixel font", "", ""),
+        F("font_bios", "font", "BIOS font", "", ""),
+    ]},
+    {"id": "not_found", "view": "notfound", "title": '"Page not found" window',
+     "banner": '"Page not found" window (someone opens an address that doesn\'t exist)', "fields": [
+        F("tab_title", "text", "Browser tab title", "", "Page not found – kev_bot"),
+        F("window_title", "text", "Window title", "", "kev_bot.me"),
+        F("message", "longtext", "Message", "", "Nothing here… 🙃\nThis page couldn’t be found.", rows=3),
+        F("button", "text", "Button", "", "OK"),
+    ]},
+]
+
+PAGE_TYPES = {
+    "essay": "a big cover photo with a heading over it, then text",
+    "article": "sections, each with a heading, text and an optional photo",
+    "photos": "logo, scrolling photo reel, intro, services, contact",
+    "message": 'one short message (like "Under Construction")',
+}
+
+PAGE_COMMON = [
+    F("id", "id", "Address", "", help="kev-bot.me/#this, and the folder name. Lowercase letters, numbers and dashes. "
+                                    "Changing it changes the page's address: put the old one in Old addresses."),
+    F("label", "text", "Name on HOME"),
+    F("title", "text", "Window title"),
+    F("tab_title", "text", "Browser tab title"),
+    F("icon", "icon", "Title-bar icon", "", "folder"),
+    F("hidden", "bool", "Hidden", "hidden: not on HOME, no page (false = shown)", False,
+      help="Hidden pages keep their content here but aren't on the site."),
+    F("old_names", "chips", "Old addresses", "", [], help="Old addresses that should still lead here."),
+    F("type", "select", "Layout", "", "message", options=list(PAGE_TYPES)),
+]
+
+PAGE_FIELDS = {
+    "essay": [
+        F("cover", "photo", "Cover photo", "the photo behind the heading (gets a bigger web copy)"),
+        F("cover_alt", "text", "Cover description", 'describe the photo for screen readers ("" = decoration)'),
+        F("heading", "longtext", "Heading", "", rows=3, help="Each line is a line of the big heading."),
+        F("text", "longtext", "Text", "", rows=14, help=TEXT_HELP),
+    ],
+    "article": [
+        F("sections", "sections", "Sections", "", []),
+    ],
+    "photos": [
+        F("logo", "graphic", "Logo", "", help="Centered at the top. Its empty see-through border is cut off automatically. "
+                                               "No logo: the description below shows as a text heading.",
+          above_note="Top of the page: your logo, centered. Its empty see-through border is cut off\n"
+                     "automatically. Without a logo (logo = \"\"), logo_alt shows as a text heading."),
+        F("logo_alt", "text", "Logo description", "what screen readers say for the logo"),
+        F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
+                                                         "  photo  file name in originals/ (or a web copy already in assets/img)\n"
+                                                         "  alt    what's in the photo; also the photo viewer's title\n"
+                                                         "  shape  \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo"),
+        F("reel_speed", "number", "Reel speed", "seconds per photo to glide by (bigger = slower)", 17, step=1),
+        F("intro_photo", "photo", "Intro photo", "", blank_before=True),
+        F("intro_photo_alt", "text", "Intro photo description"),
+        F("intro_heading", "text", "Intro heading"),
+        F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
+        F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
+        F("services_heading", "text", "Services heading", "", blank_before=True),
+        F("services", "lines", "Services", "", []),
+        F("ask", "text", "Last box (emails you)", 'the last box: emails you. "" hides it'),
+        F("ask_subject", "text", "Its email subject", "that email's subject line"),
+        F("cta_heading", "text", "Contact heading", "", blank_before=True),
+        F("cta_button", "text", "Contact button", "", "get in touch"),
+        F("cta_subject", "text", "Its email subject"),
+    ],
+    "message": [
+        F("message", "longtext", "Message", "", "Under Construction… 🙂", rows=3),
+    ],
+}
+
+SECTION_FIELDS = [
+    F("heading", "text", "Heading"),
+    F("photo", "photo", "Photo", "optional: shown next to the text"),
+    F("photo_alt", "text", "Photo description"),
+    F("text", "longtext", "Text", "", rows=8, help=TEXT_HELP),
+]
+
+ICON_NAMES = ["computer", "document", "music", "camera", "wheel", "bulb", "folder", "star", "heart"]
+
+HEADER = '''# =============================================================================
+#  kev-bot.me: ALL of the site's text, photos and settings, in this one file.
+#
+#  Edit it here, or with the point-and-click editor:  python3 tools/editor.py
+#
+#  1. Change anything below and save.
+#  2. Apply it, from the site folder:
+#         python3 tools/build.py
+#     Or preview while you edit (re-applies every time you save; refresh the browser):
+#         python3 tools/build.py --preview
+#  3. Commit and push as usual. Netlify publishes it.
+#
+#  HOW TO WRITE THINGS
+#    - Text goes in "quotes".
+#    - Long text goes between """ and """. A blank line starts a new paragraph.
+#      Inside text: **bold**, *italic*, and links like [my music](https://...).
+#    - Lists go in [ ], with a comma after each item.
+#    - Lines that start with # are notes for you. The site ignores them.
+#    - Numbers ending in _ms are milliseconds (1000 = 1 second).
+#
+#  PHOTOS
+#    Put your full-size photos in the  originals/  folder next to this file
+#    (it never gets uploaded), then use them below by file name, like
+#         photo = "IMG_2041.JPG"
+#    The build makes small, fast web copies for the site: rotated upright,
+#    location and camera data removed, smaller copies for phones.
+#    A photo that isn't there yet shows as a gray placeholder box with its name.
+#
+#  Logos and icons (logo, icon, favicon) also go in originals/ and are used as-is.
+# ============================================================================='''
+
+PAGES_BANNER = '''# -----------------------------------------------------------------------------
+#  PAGES: each [[pages]] block is one window, listed on HOME in this order.
+#
+#    id         its address (kev-bot.me/#about) and folder name. lowercase, no spaces
+#    label      its name in the HOME list
+#    title      its window's title bar
+#    tab_title  the browser tab while it's open
+#    icon       title-bar icon (see ICONS at the bottom)
+#    hidden     true = not on HOME and no page (its content stays here for later)
+#    old_names  old addresses that should still lead here (optional)
+#    type       the layout:
+#                 "essay"    a big cover photo with a heading over it, then text
+#                 "article"  sections, each with a heading, text and an optional photo
+#                 "photos"   logo, scrolling photo reel, intro, services, contact
+#                 "message"  one short message (like "Under Construction")
+#
+#  To add a page: copy a whole block, change its id, label and the rest.
+#  To remove one: delete its block (or set hidden = true). The build removes its old folder.
+# -----------------------------------------------------------------------------'''
+
+ICONS_FOOTER = '''# -----------------------------------------------------------------------------
+#  ICONS: built-in ones are
+#     computer  document  music  camera  wheel  bulb  folder  star  heart
+#  or use an image file from originals/ (a small square PNG), like  icon = "my-icon.png"
+# -----------------------------------------------------------------------------'''
+
+
+# ---------------------------------------------------------------- writing values
+BARE = re.compile(r"[A-Za-z0-9_-]+")
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def tkey(k):
+    return k if BARE.fullmatch(k) else basic(k)
+
+
+def basic(s):
+    out = s.replace("\\", "\\\\").replace('"', '\\"').replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
+    return '"' + CONTROL.sub(lambda m: "\\u%04x" % ord(m.group()), out) + '"'
+
+
+def string(s):
+    if "\n" in s or "\r" in s:
+        return multiline(s)
+    if '"' in s and "'" not in s and not CONTROL.search(s) and "\t" not in s:
+        return "'" + s + "'"            # readable, no escapes (fonts, HTML bits)
+    return basic(s)
+
+
+def multiline(s):
+    if "\\" in s and "'''" not in s and not s.endswith("'") and not CONTROL.search(s) and "\r" not in s:
+        return "'''\n" + s + "'''"      # literal: backslashes stay as typed (ASCII art)
+    body = s.replace("\\", "\\\\").replace("\r", "\\r")
+    body = CONTROL.sub(lambda m: "\\u%04x" % ord(m.group()), body)
+    if '"""' in body or body.endswith('"'):
+        body = body.replace('"', '\\"')   # rare: quotes that would end the text early
+    return '"""\n' + body + '"""'
+
+
+def number(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if math.isnan(v):
+        return "nan"
+    if math.isinf(v):
+        return "inf" if v > 0 else "-inf"
+    r = repr(float(v))
+    return r
+
+
+def value(v, indent=""):
+    if isinstance(v, (bool, int, float)):
+        return number(v)
+    if isinstance(v, str):
+        return string(v)
+    if isinstance(v, dict):
+        return inline_table(v)
+    if isinstance(v, list):
+        return array(v, indent)
+    return string(str(v))               # dates etc.: kept as text
+
+
+def inline_table(d):
+    if not d:
+        return "{}"
+    return "{ " + ", ".join(f"{tkey(k)} = {value(x)}" for k, x in d.items()) + " }"
+
+
+def array(v, indent=""):
+    if not v:
+        return "[]"
+    items = [value(x, indent + "  ") for x in v]
+    flat = all(not isinstance(x, (list, dict)) for x in v) and not any("\n" in i for i in items)
+    one = "[" + ", ".join(items) + "]"
+    if flat and len(one) <= 110:
+        return one
+    return "[\n" + "".join(f"{indent}  {i},\n" for i in items) + indent + "]"
+
+
+def line(k, v, note="", indent="", col=42):
+    text = f"{indent}{tkey(k)} = {value(v, indent)}"
+    if not note:
+        return text
+    if "\n" in text:
+        return f"{indent}# {note.strip()}\n{text}"
+    return (text.ljust(col) if len(text) < col else text + "  ") + "# " + note
+
+
+def emit_fields(out, data, fields, indent="", col=42):
+    """Known fields in order (with notes), then anything else, as it was."""
+    known = {f["key"] for f in fields}
+    for f in fields:
+        if f["key"] not in data or f["kind"] == "sections":     # sections: their own [[pages.sections]] blocks
+            continue
+        if f.get("blank_before"):
+            out.append("")
+        if f.get("above_note"):
+            out.extend(f"{indent}# {x}".rstrip() for x in f["above_note"].split("\n"))
+        if f.get("above") and f["note"]:
+            out.append(f"{indent}# {f['note']}")
+            out.append(line(f["key"], data[f["key"]], "", indent, col))
+        else:
+            out.append(line(f["key"], data[f["key"]], f["note"], indent, col))
+    for k, v in data.items():
+        if k not in known and not isinstance(v, dict) and not (isinstance(v, list) and v and all(isinstance(x, dict) for x in v) and k == "sections"):
+            out.append(line(k, v, "", indent, col))
+    return known
+
+
+def banner(title):
+    return ["# -----------------------------------------------------------------------------",
+            f"#  {title}",
+            "# -----------------------------------------------------------------------------"]
+
+
+def dump(data):
+    """The whole site.toml, in the standard layout."""
+    data = dict(data)
+    out = [HEADER, ""]
+    top_known = {f["key"] for f in TOP} | {s["id"] for s in SECTIONS} | {"pages"}
+    emit_fields(out, {k: v for k, v in data.items() if k in {f["key"] for f in TOP}}, TOP)
+    for k, v in data.items():          # unknown top-level plain values
+        if k not in top_known and not isinstance(v, dict) and not (isinstance(v, list) and v and isinstance(v[0], dict)):
+            out.append(line(k, v))
+    out.append("")
+    sections = {s["id"]: s for s in SECTIONS}
+
+    def section(sid):
+        s = sections[sid]
+        d = data.get(sid)
+        if not isinstance(d, dict):
+            return
+        out.append("")
+        if s.get("banner"):
+            out.extend(banner(s["banner"]))
+        out.append(f"[{sid}]")
+        emit_fields(out, d, s["fields"], col=42 if sid not in ("timing", "background", "theme") else 28)
+        for k, v in d.items():         # unknown sub-tables
+            if isinstance(v, dict):
+                out.append(f"{tkey(k)} = {inline_table(v)}")
+        if s.get("after"):
+            out.append(s["after"])
+        out.append("")
+
+    section("home")
+    pages = data.get("pages")
+    if isinstance(pages, list):
+        out.extend(["", PAGES_BANNER])
+        for p in pages:
+            if not isinstance(p, dict):
+                continue
+            out.extend(["", "[[pages]]"])
+            fields = PAGE_COMMON + PAGE_FIELDS.get(p.get("type"), [])
+            emit_fields(out, p, fields)
+            for k, v in p.items():
+                if isinstance(v, dict):
+                    out.append(f"{tkey(k)} = {inline_table(v)}")
+            secs = p.get("sections")    # article sections: [[pages.sections]] blocks
+            if isinstance(secs, list) and secs and all(isinstance(x, dict) for x in secs):
+                for sec in secs:
+                    out.extend(["", "  [[pages.sections]]"])
+                    emit_fields(out, sec, SECTION_FIELDS, indent="  ")
+        out.append("")
+    for sid in ("splash", "bios", "timing", "background", "theme", "not_found"):
+        section(sid)
+    for k, v in data.items():          # unknown top-level tables
+        if k not in top_known and isinstance(v, dict):
+            out.extend(["", f"[{tkey(k)}]"])
+            emit_fields(out, v, [])
+    out.extend(["", ICONS_FOOTER, ""])
+    tidy, blanks = [], 0               # at most two blank lines between blocks (text inside values untouched)
+    for item in out:
+        blanks = blanks + 1 if item == "" else 0
+        if blanks <= 2:
+            tidy.append(item)
+    return "\n".join(tidy)
+
+
+def schema():
+    """Everything the editor needs to draw its forms."""
+    return {"top": TOP, "sections": SECTIONS, "pageTypes": PAGE_TYPES, "pageCommon": PAGE_COMMON,
+            "pageFields": PAGE_FIELDS, "sectionFields": SECTION_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
+
+
+def to_json(data):
+    """site.toml values as JSON-safe data (dates become text)."""
+    return json.loads(json.dumps(data, default=str))

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Site editor – kev-bot.me</title>
+  <link rel="icon" href="/editor/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/editor/editor.css">
+</head>
+<body>
+  <!-- The local site editor (python3 tools/editor.py). It doesn't work on the published site. -->
+  <header class="topbar">
+    <div class="brand"><img src="/editor/icon.svg" alt="" width="22" height="22"><b>kev-bot.me</b> <span>Site editor</span></div>
+    <span id="status" class="status" role="status"></span>
+    <div class="top-actions">
+      <button type="button" id="btn-reload" class="btn" title="Throw away unsaved changes and load site.toml again">Reload</button>
+      <button type="button" id="btn-preview" class="btn" aria-pressed="true">Preview</button>
+      <a id="btn-site" class="btn" target="_blank" rel="noopener">Open site ↗</a>
+      <button type="button" id="btn-save" class="btn primary" disabled>Save &amp; apply</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="nav" class="nav" aria-label="Settings"></nav>
+    <main id="main" class="main" tabindex="-1"><p class="loading">Loading site.toml…</p></main>
+    <aside id="preview" class="preview">
+      <div class="preview-bar">
+        <span>Preview</span>
+        <div class="seg" role="group" aria-label="Preview size">
+          <button type="button" class="btn small" data-size="desktop" aria-pressed="true">Desktop</button>
+          <button type="button" class="btn small" data-size="phone" aria-pressed="false">Phone</button>
+        </div>
+        <button type="button" id="btn-refresh" class="btn small" title="Reload the preview">↻</button>
+      </div>
+      <div class="preview-stage"><iframe id="frame" title="Site preview"></iframe></div>
+      <p class="preview-note">Shows the site as last saved. Save &amp; apply to update it.</p>
+    </aside>
+  </div>
+
+  <section id="report" class="report" hidden aria-live="polite"></section>
+
+  <dialog id="library" class="library">
+    <form method="dialog" class="lib-head">
+      <b id="lib-title">Choose a photo</b>
+      <input type="search" id="lib-search" placeholder="Search by name" aria-label="Search photos">
+      <button class="btn small" value="cancel" aria-label="Close">✕</button>
+    </form>
+    <label class="drop" id="lib-drop">
+      <input type="file" id="lib-file" multiple accept="image/*,.heic,.heif,.tif,.tiff">
+      <span><b>Add photos</b>: drop them here, or click to choose. They go into your originals folder.</span>
+    </label>
+    <div id="lib-grid" class="lib-grid"></div>
+    <div class="lib-foot">
+      <span id="lib-count"></span>
+      <button type="button" class="btn" id="lib-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="lib-ok" disabled>Use selected</button>
+    </div>
+  </dialog>
+
+  <script>window.EDITOR = { token: "__TOKEN__", site: "__SITE__" };</script>
+  <script src="/editor/editor.js"></script>
+</body>
+</html>
