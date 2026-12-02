@@ -176,10 +176,31 @@ def state():
            "pageTypes": build.PAGE_TYPES}
     try:
         out["config"] = sitetoml.to_json(load_toml().loads(raw.decode("utf-8")))
+        out["outOfDate"] = drift()
     except Exception as e:
         out["config"] = None
         out["parseError"] = str(e)
     return out
+
+
+def apply_now():
+    """Build the site from site.toml as it is (after it was changed outside the editor)."""
+    with LOCK:
+        try:
+            ok, notes = build.build()
+        except build.BuildError as e:
+            return {"ok": False, "saved": True, "errors": [str(e)], "warnings": [], "waiting": [], "done": [], "changed": [], "removed": []}
+    return {"ok": ok and not notes.errors, "saved": True, **notes_json(notes)}
+
+
+def drift():
+    """Files that don't match site.toml (it was changed without being applied). [] = in step."""
+    try:
+        with LOCK:
+            _, notes = build.build(check=True)
+    except Exception:
+        return []
+    return list(notes.changed) + [f"{r} (to remove)" for r in notes.removed]
 
 
 def notes_json(notes):
@@ -311,6 +332,8 @@ class Editor(BaseHTTPRequestHandler):
             except Exception as e:     # never leave the page hanging
                 code, out = 500, {"error": f"Saving failed: {e}"}
             return self.send(code, out)
+        if url.path == "/api/apply":
+            return self.send(200, apply_now())
         if url.path == "/api/upload":
             name = urllib.parse.parse_qs(url.query).get("name", [""])[0]
             try:

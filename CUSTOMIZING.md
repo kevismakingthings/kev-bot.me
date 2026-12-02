@@ -18,8 +18,9 @@ network or the internet can reach it, and it isn't part of the published site.
 
 - **Every setting** has its own form: HOME, each page, the boot screen, timing, background, colors and
   fonts. Text boxes, color pickers, hue sliders, icon pickers and lists you can reorder.
-- **Pages:** add one (**+ New page**), reorder them, change a page's layout, hide one ("Hide this page"
-  keeps its content for later), or delete it.
+- **Pages:** add one (**+ New page**), change a page's layout, hide one ("Hide this page" keeps its
+  content for later), or delete it. The **HOME window** view lists every page in HOME's order: drag the
+  rows (or use ↑ ↓) to reorder the bulleted list, and tick or untick **on HOME** to show or hide a page.
 - **Photos:** **Choose…** or **+ Add photos…** opens your photo library. Drop new photos in to add them to
   `originals/`. In the photos page's reel, drag the cards to change the order.
 - **Save & apply** (or Ctrl+S / ⌘S) writes `site.toml` and builds the site, then shows what happened. A
@@ -31,6 +32,10 @@ The editor saves `site.toml` in its standard layout, so notes you typed into it 
 explanations of every setting are). The version from before each save is kept as `site.toml.bak`. If
 `site.toml` was changed in a text editor while the editor was open, it asks before saving over it.
 Ctrl+C in the terminal stops the editor.
+
+If `site.toml` was changed without being applied (in a text editor, or by git), the site still shows the
+older version: a hidden page can still be on HOME, for example. The editor checks this when it opens,
+and a yellow bar offers **Apply now**. (`python3 tools/build.py --check` tells you the same.)
 
 ## The routine (with a text editor)
 

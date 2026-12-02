@@ -496,7 +496,7 @@
   /* ---------------- views ---------------- */
   const VIEWS = {
     site: { title: "Site & email", lede: "The basics. Your email shows on HOME and on the photos page's buttons." },
-    home: { title: "HOME window", lede: "The first window visitors see: its heading, the typed ending, and the Instagram menu. The page list comes from Pages." },
+    home: { title: "HOME window", lede: "The first window visitors see: its list of pages, its heading, the typed ending, and the Instagram menu." },
     boot: { title: "Boot screen", lede: "The BIOS text and splash logo shown while the site loads." },
     timing: { title: "Timing", lede: "How long things take, in milliseconds (1000 = 1 second)." },
     background: { title: "Background", lede: "The animated, dithered background behind the windows." },
@@ -551,7 +551,11 @@
     const meta = VIEWS[v] || VIEWS.site;
     main.append(el("h1", { text: meta.title }), el("p", { class: "lede", text: meta.lede }));
     if (v === "site") main.append(group("Site", S.schema.top, []));
-    else if (v === "home") main.append(group("HOME window", section("home").fields, ["home"]));
+    else if (v === "home") main.append(
+      el("fieldset", { class: "group" }, el("legend", { text: "Page list (top to bottom)" }),
+        el("p", { class: "help", style: "margin:0 0 8px", text: "The bulleted list on HOME. Drag a row (or use ↑ ↓) to change the order. Untick a page to hide it: it keeps its content, it's just not on the site." }),
+        pageOrderControl()),
+      group("HOME window", section("home").fields, ["home"]));
     else if (v === "boot") main.append(group("Splash logo", section("splash").fields, ["splash"]), group("BIOS text", section("bios").fields, ["bios"]),
       el("p", { class: "lede", text: "Keep BIOS lines under about 45 characters so they don't wrap on phones." }));
     else if (v === "timing") main.append(group("Boot", section("timing").fields.slice(0, 5), ["timing"]), group("Windows", section("timing").fields.slice(5, 7), ["timing"]),
@@ -599,6 +603,47 @@
         main.append(group("Content", fields, base));
       }
     }
+  }
+
+  // HOME's bulleted list = the pages, in order. Reorder, show or hide them here.
+  function pageOrderControl() {
+    const box = el("div", { class: "list page-order" });
+    let dragFrom = null;
+    const moved = () => { renderNav(); draw(); };
+    const draw = () => {
+      box.replaceChildren();
+      const pages = listAt(["pages"]);
+      if (!pages.length) box.append(el("p", { class: "empty", text: "No pages yet. Use + New page." }));
+      pages.forEach((p, i) => {
+        if (!p) return;
+        const name = p.label || p.id || `page ${i + 1}`;
+        const cb = el("input", { type: "checkbox", checked: !p.hidden, "aria-label": `Show ${name} on HOME` });
+        cb.addEventListener("change", () => { setAt(["pages", i, "hidden"], cb.checked ? undefined : true); moved(); });
+        const row = el("div", { class: `list-row order-row${p.hidden ? " off" : ""}`, draggable: "true", title: "Drag to reorder" },
+          el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }),
+          el("span", { class: "order-icon", html: iconSvg(p.icon || "folder") }),
+          el("span", { class: "order-label" }, el("b", { text: name }), p.hidden ? el("span", { class: "tag", text: "hidden" }) : null),
+          el("label", { class: "switch" }, cb, el("span", { text: "on HOME" })),
+          btn("↑", () => { move(["pages"], i, -1); moved(); }, "small icon-btn", `Move ${name} up`),
+          btn("↓", () => { move(["pages"], i, 1); moved(); }, "small icon-btn", `Move ${name} down`),
+          btn("Edit…", () => show(`page:${i}`), "small"));
+        row.addEventListener("dragstart", e => { dragFrom = i; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", name); });
+        row.addEventListener("dragend", () => { dragFrom = null; row.classList.remove("dragging"); box.querySelectorAll(".drop-before").forEach(r => r.classList.remove("drop-before")); });
+        row.addEventListener("dragover", e => { if (dragFrom === null) return; e.preventDefault(); row.classList.add("drop-before"); });
+        row.addEventListener("dragleave", () => row.classList.remove("drop-before"));
+        row.addEventListener("drop", e => {
+          e.preventDefault();
+          if (dragFrom === null || dragFrom === i) return;
+          const a = listAt(["pages"]).slice(), [it] = a.splice(dragFrom, 1);
+          a.splice(dragFrom < i ? i - 1 : i, 0, it);
+          setAt(["pages"], a);
+          moved();
+        });
+        box.append(row);
+      });
+    };
+    draw();
+    return box;
   }
 
   function renderPhotos(main) {
@@ -653,6 +698,7 @@
     try {
       const r = await api("/api/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: S.cfg, base: S.base, force }) });
       if (r.saved) {
+        $("#banner").hidden = true;
         S.base = r.hash;
         S.saving = false;
         setDirty(false);
@@ -701,6 +747,22 @@
     frame.src = `${SITE}?r=${Date.now()}${hash}`;
   }
 
+  // The site doesn't match site.toml (it was changed outside the editor, without applying)
+  function showDrift(files) {
+    const bar = $("#banner");
+    if (!files.length) { bar.hidden = true; return; }
+    bar.replaceChildren(
+      el("span", {}, el("b", { text: "The site doesn't match site.toml. " }),
+        `It was changed without being applied, so the site still shows an older version (${files.join(", ")}).`),
+      btn("Apply now", async e => {
+        e.target.disabled = true;
+        try { const r = await api("/api/apply", { method: "POST" }); report(r); if (!r.errors.length) { bar.hidden = true; refreshPreview(); } }
+        catch (err) { report({ saved: false, errors: [err.message] }); }
+        finally { e.target.disabled = false; }
+      }, "primary small"));
+    bar.hidden = false;
+  }
+
   async function load() {
     const main = $("#main");
     try {
@@ -721,6 +783,7 @@
       setDirty(false);
       renderNav();
       renderView();
+      showDrift(st.outOfDate || []);
     } catch (e) {
       main.replaceChildren(el("h1", { text: "Couldn't reach the editor" }), el("p", { class: "lede", text: `${e.message}. Is python3 tools/editor.py still running?` }));
     }
