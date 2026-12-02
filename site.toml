@@ -40,15 +40,16 @@ originals = "originals"                   # folder with your full-size photos (a
 [home]
 tab_title = "hi, i’m kev_bot"
 description = "Kev_Bot — music, photos, skate and tinkering."  # what search engines show
-window_title = "HOME"
-icon = "computer"                         # title-bar icon (see ICONS at the bottom)
+window_title = "KevOS v0.220"
+icon = "folder"                           # title-bar icon (see ICONS at the bottom)
 favicon = ""                              # "" = assets/favicon.svg
 heading = "hi, i’m kev_bot"
 typed_endings = [".", "?", "...", "!"]    # typed after the heading, one after another
 # The Instagram drop-down menu, top to bottom. Delete all lines to hide the icon.
 instagram = [
+  { label = "shoots", url = "https://www.instagram.com/kev_bots.shots/", icon = "camera" },
   { label = "music", url = "https://www.instagram.com/kev_bot.prod/", icon = "music" },
-  { label = "photo", url = "https://www.instagram.com/kev_bots.shots/", icon = "camera" },
+  { label = "personal", url = "https://www.instagram.com/kev_bot.dcim/", icon = "star" },
   { label = "skate", url = "https://www.instagram.com/duck.truck.blading/", icon = "wheel" },
 ]
 
@@ -105,9 +106,10 @@ I take a deep breath, close my eyes, and walk the first step.
 [[pages]]
 id = "music"
 label = "music"
-title = "music"
+title = "kev_bot productions"
 tab_title = "music – kev_bot"
-icon = "music"
+icon = "wheel"
+old_names = []
 type = "message"
 message = "Under Construction… 🙂"
 
@@ -129,19 +131,18 @@ logo_alt = "kev_bot’s shots!"             # what screen readers say for the lo
 #   shape  "tall" (3:4), "wide" (3:2), or leave it out to follow the photo
 reel = [
   { photo = "babyshower2.jpg", alt = "Baby shower 2", shape = "tall" },
+  { photo = "babyshower1.jpg", alt = "babyshower1", shape = "wide" },
+  { photo = "DSC_1256_edited.jpg", shape = "tall" },
   { photo = "bebfam1.jpg", alt = "family 1", shape = "wide" },
+  { photo = "jaxon1.jpg", shape = "tall", alt = "100 day baby" },
+  { photo = "konka2.jpg", alt = "my pet", shape = "tall" },
+  { photo = "konka.jpg", shape = "wide", alt = "my pet 2" },
+  { photo = "jaxonedits_0021.jpg", shape = "tall", alt = "maternity" },
+  { photo = "chrisbea-0006.jpg", shape = "wide", alt = "proposal" },
+  { photo = "chrisbea-0018.jpg", shape = "tall", alt = "proposal" },
+  { photo = "skate.jpg", shape = "wide" },
   { photo = "austin1.jpg", alt = "austin1", shape = "tall" },
-  { photo = "babyshower1.jpg", alt = "babyshower1", shape = "tall" },
-  { photo = "konka2.jpg", alt = "konka2", shape = "tall" },
-  { photo = "austin2.jpg", shape = "wide" },
-  { photo = "portrait-01.jpg", shape = "tall" },
-  { photo = "wedding-01.jpg", shape = "wide" },
-  { photo = "konka.jpg", alt = "family 1", shape = "wide" },
-  { photo = "konkawalktall.jpg", shape = "tall" },
-  { photo = "pet-01.jpg", shape = "wide" },
-  { photo = "maternity-01.jpg", shape = "tall" },
-  { photo = "engagement-01.jpg", shape = "wide" },
-  { photo = "family-01.jpg", shape = "tall" },
+  { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
 reel_speed = 17                           # seconds per photo to glide by (bigger = slower)
 
@@ -218,7 +219,7 @@ drives = [
   ["Detecting IDE Secondary Slave ...", "Skateboard"],
 ]
 starting = "Starting kev_bot.me"
-setup_locked = "SETUP is locked by Kev_Bot. Nice try :)"  # shown if someone presses DEL
+setup_locked = "*********** ........(( (-(-.(-.-).-)-) ))........**************"  # shown if someone presses DEL
 bios_id = "{date}-KB-XP-6A69KB0T-00"      # bottom line; {date} = today
 footer = "Press <b>DEL</b> to run SETUP, <b>ESC</b> to skip"  # <b> = white
 # Top right on big screens. Keep it plain text; <b>...</b> makes it yellow.
@@ -256,8 +257,8 @@ typing_gap_ms = 320         #   pause before the next one
 center_hue = 24             # 0-360 around the color wheel. Roughly: 0 red, 30 orange, 60 yellow,
 edge_hue = 150              #   120 green, 150 mint, 200 sky blue, 240 blue, 280 purple, 330 pink
 spin = 0.6                  # degrees per second both colors slowly drift around the wheel
-ring_speed = 0.3            # ring pulses per second
-rings = 2.4                 # rings from the center to the corners
+ring_speed = 0.1            # ring pulses per second
+rings = 1                   # rings from the center to the corners
 
 
 # -----------------------------------------------------------------------------
