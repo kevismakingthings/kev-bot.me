@@ -906,6 +906,11 @@
   const home = createHome(homeWin);
   const typing = createTyping($("[data-typing]"));
   const drops = createDrops(homeWin);
+  // HOME can be dragged too; the desktop stops scrolling while it's away from the center
+  const homeDrag = makeDraggable(homeWin, {
+    start: () => { drops.close(); $("#desktop").classList.add("is-dragging"); },
+    settled: () => $("#desktop").classList.remove("is-dragging"),
+  });
   const DEFAULT_TITLE = document.title;
 
   // Film grain for the backdrop behind open windows (a small noise tile)
@@ -950,7 +955,95 @@
     page.win = win;
     page.body = $(".win-body", win);
     trapTab(win, page.body);
+    page.drag = makeDraggable(win);
     fillWindow(page);
+  }
+
+  /* ---------- drag a window by its title bar; let go and it springs back to the center ----------
+     The drag moves the window with the CSS `translate` property, which is separate from the
+     `transform` its open/close scale animation uses, so the two never fight. */
+  function makeDraggable(win, hooks = {}) {
+    const bar = $(".titlebar", win);
+    const none = { letGo() {}, reset() {} };
+    const canDrag = !!(window.CSS && CSS.supports && CSS.supports("translate", "1px 1px"));
+    if (!bar || !canDrag) return none;
+    bar.dataset.drag = "";
+    let drag = null, x = 0, y = 0, vx = 0, vy = 0, raf = 0, last = 0;
+    const put = () => { win.style.translate = x || y ? `${x.toFixed(2)}px ${y.toFixed(2)}px` : ""; };
+    const done = () => { if (hooks.settled) hooks.settled(); };
+
+    // a damped spring pulling back to the center: a quick pull with a little bounce past it
+    function spring(now) {
+      raf = 0;
+      const dt = last ? Math.min(0.034, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const k = reduceMotion ? 900 : 520;     // pull strength
+      const c = reduceMotion ? 60 : 21;       // damping (60 = no bounce)
+      for (let i = 0; i < 4; i++) {           // small steps keep the spring steady
+        const h = dt / 4;
+        vx += (-k * x - c * vx) * h;
+        vy += (-k * y - c * vy) * h;
+        x += vx * h;
+        y += vy * h;
+      }
+      if (Math.hypot(x, y) < 0.3 && Math.hypot(vx, vy) < 6) {
+        x = y = vx = vy = 0;
+        put();
+        done();
+        return;
+      }
+      put();
+      raf = requestAnimationFrame(spring);
+    }
+
+    bar.addEventListener("pointerdown", e => {
+      if (drag || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".close, button, a")) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      vx = vy = 0;
+      drag = { id: e.pointerId, ox: e.clientX - x, oy: e.clientY - y, trail: [[e.timeStamp, e.clientX, e.clientY]] };
+      try { bar.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
+      win.classList.add("is-dragged");
+      if (hooks.start) hooks.start();
+      e.preventDefault();                       // no text selection while dragging
+    });
+    bar.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      x = e.clientX - drag.ox;
+      y = e.clientY - drag.oy;
+      drag.trail.push([e.timeStamp, e.clientX, e.clientY]);
+      if (drag.trail.length > 8) drag.trail.shift();
+      put();
+    });
+    const release = e => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      // let go while moving: the window springs back carrying that speed
+      const t = drag.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 90) || end;
+      const secs = (end[0] - start[0]) / 1000;
+      if (e && e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80) {
+        vx = clamp((end[1] - start[1]) / secs, -3000, 3000);
+        vy = clamp((end[2] - start[2]) / secs, -3000, 3000);
+      }
+      drag = null;
+      win.classList.remove("is-dragged");
+      last = 0;
+      if (!raf) raf = requestAnimationFrame(spring);
+    };
+    bar.addEventListener("pointerup", release);
+    bar.addEventListener("pointercancel", release);
+    bar.addEventListener("lostpointercapture", e => { if (e.target === bar) release(e); });
+    return {
+      letGo: () => release(null),             // e.g. the window closes mid-drag
+      reset() {                               // straight back to the center, no animation
+        cancelAnimationFrame(raf);
+        raf = 0;
+        drag = null;
+        win.classList.remove("is-dragged");
+        x = y = vx = vy = 0;
+        put();
+        done();
+      },
+    };
   }
 
   // Keep Tab cycling inside a window (close button <-> links in the page)
@@ -1203,7 +1296,7 @@
 
   /* ---------- photo viewer: one photo, in a window shaped exactly like it ---------- */
   const viewer = (() => {
-    let win = null, shade = null, body = null, title = null;
+    let win = null, shade = null, body = null, title = null, winDrag = null;
     let item = null, open = false, owner = null, returnFocus = null, token = 0;
 
     function build() {
@@ -1225,6 +1318,7 @@
       title = $(".title", win);
       $(".close", win).addEventListener("click", requestCloseViewer);
       trapTab(win, body);
+      winDrag = makeDraggable(win);
     }
 
     function reelTiles() {
@@ -1323,6 +1417,7 @@
     function closeViewer() {
       if (!open) return;
       open = false;
+      if (winDrag) winDrag.letGo();
       win.classList.remove("is-open");
       shade.classList.remove("is-on");
       if (owner) { owner.inert = false; owner.classList.remove("is-viewing"); }
@@ -1374,6 +1469,8 @@
     if (current) closeWindow();
     if (!page.win) buildWindow(page);
     const win = page.win;
+    homeDrag.reset();                       // HOME back in place before it's captured for the pixel effect
+    if (page.drag) page.drag.reset();
     if (!home.ghosted) {
       home.snapshot();
       home.render(1, 0, null);
@@ -1398,6 +1495,7 @@
     const page = PAGES[current];
     if (!page) return;
     if (viewer.isOpen) viewer.close();
+    if (page.drag) page.drag.letGo();
     page.win.classList.remove("is-open");
     backdrop.classList.remove("is-on");
     bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);

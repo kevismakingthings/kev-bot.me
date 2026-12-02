@@ -212,6 +212,11 @@ html:not(.js) #bg { display: none; }
   -webkit-user-select: none;
 }
 .title-icon { flex: none; width: 19px; height: 19px; }
+/* drag a window by its title bar (site.js); it springs back to the center when let go */
+.titlebar[data-drag] { cursor: grab; touch-action: none; }
+.is-dragged > .titlebar[data-drag], .is-dragged > .titlebar[data-drag] * { cursor: grabbing; }
+.titlebar[data-drag] .close { cursor: pointer; }
+#desktop.is-dragging { overflow: hidden; }
 .titlebar .title {
   flex: 1;
   min-width: 0;
