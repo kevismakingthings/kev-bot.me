@@ -29,7 +29,7 @@
 #  Logos and icons (logo, icon, favicon) also go in originals/ and are used as-is.
 # =============================================================================
 
-site_name = "kev_bot"                     # the end of browser-tab titles: "about – kev_bot"
+site_name = "hi, i'm kev_bot!"            # the end of browser-tab titles: "about – kev_bot"
 email = "kevismakingthings@gmail.com"     # the email icon on HOME and the photos page buttons
 originals = "originals"                   # folder with your full-size photos (another path works too, like "~/Pictures/kev-bot-originals")
 
@@ -38,8 +38,8 @@ originals = "originals"                   # folder with your full-size photos (a
 #  HOME window
 # -----------------------------------------------------------------------------
 [home]
-tab_title = "hi, i’m kev_bot"
-description = "Kev_Bot — music, photos, skate and tinkering."  # what search engines show
+tab_title = "hi, i’m kev_bot!"
+description = "website of kev_bot - music, photography, cool things"  # what search engines show
 window_title = "KevOS v0.220"
 icon = "logo-pixel-sharp.svg"             # title-bar icon (see ICONS at the bottom)
 favicon = "logo-pixel-sharp.svg"          # "" = assets/favicon.svg
@@ -50,7 +50,7 @@ instagram = [
   { label = "shoots", url = "https://www.instagram.com/kev_bots.shots/", icon = "camera" },
   { label = "music", url = "https://www.instagram.com/kev_bot.prod/", icon = "music" },
   { label = "personal", url = "https://www.instagram.com/kev_bot.dcim/", icon = "star" },
-  { label = "skate", url = "https://www.instagram.com/duck.truck.blading/", icon = "wheel" },
+  { label = "skate", url = "https://www.instagram.com/duck.truck.kev/", icon = "wheel" },
 ]
 
 
@@ -73,45 +73,6 @@ instagram = [
 #  To add a page: copy a whole block, change its id, label and the rest.
 #  To remove one: delete its block (or set hidden = true). The build removes its old folder.
 # -----------------------------------------------------------------------------
-
-[[pages]]
-id = "about"
-label = "about"
-title = "about"
-tab_title = "about – kev_bot"
-icon = "document"
-type = "essay"
-cover = "img_20260403_145349_117-1.jpg"   # the photo behind the heading (gets a bigger web copy)
-cover_alt = ""                            # describe the photo for screen readers ("" = decoration)
-heading = """
-GOING
-WITHOUT
-KNOWING"""
-text = """
-My whole life, I’ve felt like my brain has never learned to pull the brakes. It’s always looking for something, anything to fill the void that is my insatiable desire to grow, to evolve and adapt to this world that seemed frightening and unforgiving. Growing up, I felt like others took this hunger and used it for their own selfish reasons, to try and yank and contort my own being to fit their mold. And I was okay with that, because frankly I didn’t know what other existence there was other than to occupy my brain with facts I didn’t care about, problems that never needed solving, and words that only exist to bring me down.
-
-Really, it was only to finally see the look of approval on their faces, for them to finally accept me as worthy and capable in their eyes.
-
-But what happens when I start to see through the bullshit? What happens when I finally realize that nothing I ever do for them will really make them happy (since they haven’t found true happiness themselves), and that I don’t have to fucking live for them anymore?
-
-Well, I wish I could say that life suddenly became all sunshine and rainbows, because instead what I got was a thought that struck fear in me all the same:
-
-“What do I, myself, want to do with this life then?”
-
-Even still, I really don’t know the answer to this. It’s a scary question, but also an incredibly liberating one. After being in the dark to my own wants and needs for so long, I can’t help but flinch at the blinding light of my true desires and dreams within. I squint and cover my eyes to try and see what lies beyond the light, but it’s no use. All I can feel is the warmth that radiates through my skin and cells within. All I hear is a peaceful, patient silence.
-
-I take a deep breath, close my eyes, and walk the first step.
-"""
-
-[[pages]]
-id = "music"
-label = "music"
-title = "kev_bot productions"
-tab_title = "music – kev_bot"
-icon = "wheel"
-old_names = []
-type = "message"
-message = "Under Construction… 🙂"
 
 [[pages]]
 id = "kbsp"
@@ -144,7 +105,7 @@ reel = [
   { photo = "austin1.jpg", alt = "austin1", shape = "tall" },
   { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
-reel_speed = 17                           # seconds per photo to glide by (bigger = slower)
+reel_speed = 10                           # seconds per photo to glide by (bigger = slower)
 
 intro_photo = "kev.jpg"
 intro_photo_alt = "kev"
@@ -159,9 +120,48 @@ services = ["engagements", "family events", "portraits", "weddings", "pet shoots
 ask = "not here? Just ask!"               # the last box: emails you. "" hides it
 ask_subject = "Photo shoot question"      # that email's subject line
 
-cta_heading = "interested? reach me here!"
+cta_heading = "interested?"
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
+
+[[pages]]
+id = "music"
+label = "music"
+title = "kev_bot productions"
+tab_title = "music – kev_bot"
+icon = "wheel"
+old_names = []
+type = "message"
+message = "Under Construction… 🙂"
+
+[[pages]]
+id = "about"
+label = "about"
+title = "about"
+tab_title = "about – kev_bot"
+icon = "document"
+type = "essay"
+cover = "img_20260403_145349_117-2.jpg"   # the photo behind the heading (gets a bigger web copy)
+cover_alt = "kev + kongdal"               # describe the photo for screen readers ("" = decoration)
+heading = """
+GOING
+WITHOUT
+KNOWING"""
+text = """
+My whole life, I’ve felt like my brain has never learned to pull the brakes. It’s always looking for something, anything to fill the void that is my insatiable desire to grow, to evolve and adapt to this world that seemed frightening and unforgiving. Growing up, I felt like others took this hunger and used it for their own selfish reasons, to try and yank and contort my own being to fit their mold. And I was okay with that, because frankly I didn’t know what other existence there was other than to occupy my brain with facts I didn’t care about, problems that never needed solving, and words that only exist to bring me down.
+
+Really, it was only to finally see the look of approval on their faces, for them to finally accept me as worthy and capable in their eyes.
+
+But what happens when I start to see through the bullshit? What happens when I finally realize that nothing I ever do for them will really make them happy (since they haven’t found true happiness themselves), and that I don’t have to fucking live for them anymore?
+
+Well, I wish I could say that life suddenly became all sunshine and rainbows, because instead what I got was a thought that struck fear in me all the same:
+
+“What do I, myself, want to do with this life then?”
+
+Even still, I really don’t know the answer to this. It’s a scary question, but also an incredibly liberating one. After being in the dark to my own wants and needs for so long, I can’t help but flinch at the blinding light of my true desires and dreams within. I squint and cover my eyes to try and see what lies beyond the light, but it’s no use. All I can feel is the warmth that radiates through my skin and cells within. All I hear is a peaceful, patient silence.
+
+I take a deep breath, close my eyes, and walk the first step.
+"""
 
 [[pages]]
 id = "skate"
@@ -205,31 +205,30 @@ logo = "logo-pixel-sharp.svg"             # square works best; small pixel art (
 
 
 [bios]
-title = "KevBIOS v6.09XP, An Energy Saving Ally"
-copyright = "Copyright (C) 2001-{year}, Kev_Bot Megatrends, Inc."  # {year} = this year
-board = "KEV_BOT.ME HOMEPAGE BIOS REV 1.0"
-cpu = "Main Processor : Kev_Bot Brain(tm) 2600MHz"
+title = "KevBIOS v0.1201"
+copyright = "Copyright (C) 1998-{year}, Lee Incorporated."  # {year} = this year
+board = "LINC (C) Nü-Board BIOS REV 1.1"
+cpu = "Main Processor : Nü-Chip 12.5pHz u-Core Technology (R) [*UNCHAINED*]"
 memory_label = "Memory Testing :"
-memory_kb = 524288                        # the number the memory test counts up to
+memory_kb = 115222                        # the number the memory test counts up to
 # [label, what it "finds"]: add or remove lines freely
 drives = [
-  ["Detecting IDE Primary Master  ...", "KB-HDD 40GB"],
-  ["Detecting IDE Primary Slave   ...", "Camera"],
-  ["Detecting IDE Secondary Master ..", "Guitar"],
-  ["Detecting IDE Secondary Slave ...", "Skateboard"],
+  ["Detecting Nü-Solid Drive....", "K_B-NSD 400NB"],
+  ["Checking identification.....", "PASSED"],
+  ["Turning knobs and pushing buttons....", "DONE"],
+  ["Taking a quick break.....", "FINISHED"],
+  ["Granting access.....", "APPROVED"],
 ]
-starting = "Starting kev_bot.me"
-setup_locked = "*********** ........(( (-(-.(-.-).-)-) ))........**************"  # shown if someone presses DEL
-bios_id = "{date}-KB-XP-6A69KB0T-00"      # bottom line; {date} = today
-footer = "Press <b>DEL</b> to run SETUP, <b>ESC</b> to skip"  # <b> = white
+starting = "Starting kev_bot.me..."
+setup_locked = "*********** ........(( (-(-.(-.-).-)-) ))........************** no."  # shown if someone presses DEL
+bios_id = "{date}-K_B_NC1.0_LINC.init"    # bottom line; {date} = today
+footer = "Press <b>DEL</b> to run SETUP, <b>ESC</b> to skip, press <b>$ü@**#!7D</b> to be my friend."  # <b> = white
 # Top right on big screens. Keep it plain text; <b>...</b> makes it yellow.
 logo = '''
- _            _         _
-| |_______ __| |__  ___| |_
-| / / -_) V /| '_ \/ _ \  _|
-|_\_\___|\_/_|_.__/\___/\__|
-          |___|  <b>.me</b>
-'''
+ _ __           ___  ___ 
+| / / ___  _ _ | . |/ __>
+|  \ / ._>| | || | |\__ \
+|_\_\\___.|__/ `___'<___/'''
 # Keep BIOS lines under about 45 characters so they don't wrap on phones.
 
 
