@@ -203,7 +203,7 @@ When I started this endeavor, I had little to no experience with electrical engi
 #  Boot screen: BIOS text, then the splash logo
 # -----------------------------------------------------------------------------
 [splash]
-logo = "logo-pixel-sharp.svg"             # square works best; small pixel art (48-128px) draws pixel by pixel
+logo = "logo-pixel-blocks.png"            # square works best; small pixel art (48-128px) draws pixel by pixel
 
 
 [bios]

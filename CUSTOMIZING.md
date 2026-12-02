@@ -99,6 +99,10 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
 - Client deliveries (full-resolution sets) belong in a gallery service like Pixieset, SmugMug or a shared
   Drive folder, not on the website.
 
+**Splash logo, pixel by pixel:** the splash draws its logo one pixel at a time, so it shows as big pixel-art
+blocks when the image is *small*, one image pixel per block (`logo-pixel-blocks.png` is 45×45). A large image
+(like a 900×900 SVG) draws as a smooth wipe instead.
+
 **Logos and icons** (the photos page `logo`, the splash `logo`, `favicon`, and any `icon` that's an image)
 also go in `originals/` and are used as they are, not resized. The photos page logo gets its empty
 see-through border trimmed off automatically, so it sits right above the reel.
