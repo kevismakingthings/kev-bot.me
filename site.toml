@@ -41,8 +41,8 @@ originals = "originals"                   # folder with your full-size photos (a
 tab_title = "hi, i’m kev_bot"
 description = "Kev_Bot — music, photos, skate and tinkering."  # what search engines show
 window_title = "KevOS v0.220"
-icon = "folder"                           # title-bar icon (see ICONS at the bottom)
-favicon = ""                              # "" = assets/favicon.svg
+icon = "logo-pixel-sharp.svg"             # title-bar icon (see ICONS at the bottom)
+favicon = "logo-pixel-sharp.svg"          # "" = assets/favicon.svg
 heading = "hi, i’m kev_bot"
 typed_endings = [".", "?", "...", "!"]    # typed after the heading, one after another
 # The Instagram drop-down menu, top to bottom. Delete all lines to hide the icon.
@@ -201,7 +201,7 @@ When I started this endeavor, I had little to no experience with electrical engi
 #  Boot screen: BIOS text, then the splash logo
 # -----------------------------------------------------------------------------
 [splash]
-logo = "splash-logo.png"                  # square works best; small pixel art (48-128px) draws pixel by pixel
+logo = "logo-pixel-sharp.svg"             # square works best; small pixel art (48-128px) draws pixel by pixel
 
 
 [bios]
