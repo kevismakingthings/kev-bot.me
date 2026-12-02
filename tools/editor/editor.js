@@ -598,7 +598,7 @@
           group("Photo reel", by(["reel", "reel_speed"]), base),
           group("Intro", by(["intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
           group("What you shoot", by(["services_heading", "services", "ask", "ask_subject"]), base),
-          group("Contact", by(["cta_heading", "cta_button", "cta_subject"]), base));
+          group("Contact", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base));
       } else {
         main.append(group("Content", fields, base));
       }

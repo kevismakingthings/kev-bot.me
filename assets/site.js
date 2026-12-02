@@ -1191,6 +1191,9 @@
     if (track._reel) { track._reel.wake(); return; }
     const row = track.parentElement, reel = track.closest(".reel") || row, win = track.closest(".sub-window");
     let offset = 0, v = 0, last = 0, raf = 0, hover = false, focus = false, drag = null, swallowClick = false;
+    // opening burst: a push that rises fast, then fades into the normal glide
+    const RISE = 0.32;                  // seconds to the burst's top speed
+    let introAt = -1, introPeak = 0, enterTimer = 0;
 
     // one loop = the distance from the first photo to its copy (the row is doubled)
     const period = () => {
@@ -1214,7 +1217,15 @@
         const target = still ? 0 : p / loopSeconds();
         v = target + (v - target) * Math.exp(-dt / (reduceMotion ? 0.12 : 0.35));   // coast, then ease into the glide
         if (Math.abs(v - target) < 2) v = target;                                      // ...and settle exactly
-        offset += v * dt;
+        let burst = 0;
+        if (introAt >= 0 && now >= introAt) {
+          const t = (now - introAt) / 1000;
+          const speed = introPeak * (t / RISE) * Math.exp(1 - t / RISE);   // 0 -> peak at RISE -> fades out
+          if (still) { v += speed; introAt = -1; }       // hovered/opened a photo: the push becomes a coast that eases off
+          else if (t > RISE * 9) introAt = -1;
+          else burst = speed;
+        }
+        offset += (v + burst) * dt;
       }
       if (p > 0) offset = ((offset % p) + p) % p;
       track.style.transform = `translate3d(${-offset.toFixed(2)}px, 0, 0)`;
@@ -1228,6 +1239,7 @@
       if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
       swallowClick = false;
       v = 0;                                   // grabbing the reel stops it
+      introAt = -1;
       drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, from: offset, moved: false, trail: [[e.timeStamp, e.clientX]] };
     });
     row.addEventListener("pointermove", e => {
@@ -1282,8 +1294,25 @@
     // ...and a mouse moving around elsewhere lets it glide again (e.g. after closing a photo with Esc)
     addEventListener("pointermove", e => { if (focus && e.pointerType === "mouse" && !reel.contains(e.target)) focus = false; }, { passive: true });
 
-    track._reel = { wake };
-    wake();
+    // each time its window opens: the photos pop in one by one while the reel launches,
+    // then slows into its normal glide
+    function intro() {
+      if (reduceMotion) { wake(); return; }
+      const distance = Math.max(260, row.clientWidth * 0.6);   // how far the burst carries it
+      introPeak = distance / (RISE * Math.E);
+      introAt = performance.now() + 140;
+      v = 0;
+      [...track.children].forEach((tile, i) => tile.style.setProperty("--i", Math.min(i, 14)));
+      reel.classList.remove("is-entering");
+      void reel.offsetWidth;                   // restart the entrance animation
+      reel.classList.add("is-entering");
+      clearTimeout(enterTimer);
+      enterTimer = setTimeout(() => reel.classList.remove("is-entering"), 140 + 14 * 65 + 800);
+      wake();
+    }
+
+    track._reel = { wake, intro };
+    if (awake()) intro(); else wake();
   }
 
   function photoName(tile) {
@@ -1480,7 +1509,7 @@
     drops.close();
     pendingFocus = null;
     win.classList.add("is-open");
-    for (const t of $$(".reel-track", win)) if (t._reel) t._reel.wake();
+    for (const t of $$(".reel-track", win)) if (t._reel) t._reel.intro();
     backdrop.classList.add("is-on");
     desktop.inert = true;
     bg && bg.dim.to(1, cssMs("--win-open", 640), ease.outCubic);

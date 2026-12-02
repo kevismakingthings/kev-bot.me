@@ -431,7 +431,7 @@ THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", 
 PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
-                     "services", "ask", "ask_subject", "cta_heading", "cta_button", "cta_subject", "message"}
+                     "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message"}
 
 
 def read_site(data, images, notes):
@@ -618,6 +618,8 @@ def read_page(sec, images, notes, site):
         p["ask"] = sec.get("ask", "")
         p["ask_subject"] = sec.get("ask_subject", "")
         p["cta_heading"] = sec.get("cta_heading", "")
+        p["cta_phone"] = sec.get("cta_phone", "").strip()
+        p["cta_email"] = sec.get("cta_email", site["email"]).strip()
         p["cta_button"] = sec.get("cta_button", "get in touch")
         p["cta_subject"] = sec.get("cta_subject", "")
     elif kind == "message":
@@ -811,6 +813,13 @@ def page_body(p):
     ask = (f'\n            <li class="ask"><a href="{mailto(p["email"], p["ask_subject"])}"><span class="num">??</span>{inline(p["ask"])}</a></li>'
            if p["ask"] else "")
     box = ' class="intro-box"' if p["intro_outline"] else ""
+    reach = []
+    if p["cta_phone"]:
+        tel = re.sub(r"[^\d+]", "", p["cta_phone"])
+        reach.append(f'<a href="tel:{esc(tel)}"><span class="cta-label">phone</span>{esc(p["cta_phone"])}</a>')
+    if p["cta_email"]:
+        reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
+    contact = ("\n          <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
     return f'''      <div class="page shots" data-page-content>
         <section class="shots-hero">
           {hero}
@@ -842,7 +851,7 @@ def page_body(p):
         </section>
 
         <section class="shots-cta">
-          <h2>{inline(p["cta_heading"])}</h2>
+          <h2>{inline(p["cta_heading"])}</h2>{contact}
           <a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>
         </section>
       </div>'''
