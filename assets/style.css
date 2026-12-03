@@ -802,14 +802,152 @@ html:not(.js) #bios { display: none; }
   to   { opacity: 1; scale: 1; translate: 0 0; }
 }
 
-.shots-intro {
+/* ---------- photos page: tabs under the reel (what I shoot / pricing / about me) ----------
+   site.js turns them on (.is-ready). Without JavaScript the tab buttons stay hidden and
+   the three parts simply follow each other. */
+.shots-tabs { max-width: 66rem; margin: 0 auto; padding: clamp(1.75rem, 4.5vw, 3.25rem) 24px clamp(2.5rem, 6vw, 4rem); }
+.tab-list {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 clamp(1.5rem, 3.5vw, 2.5rem);
+  border-bottom: 2px solid var(--frame);
+}
+[data-tabs]:not(.is-ready) .tab-list { display: none; }
+.tab-list [role="tab"] {
+  position: relative;
+  margin-bottom: -2px;
+  padding: 9px clamp(14px, 2.4vw, 24px) 8px;
+  border: 1px solid #b9b8ad;
+  border-bottom: 2px solid var(--frame);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #fff, #e9e7dc);
+  color: #4b5a2a;
+  font: 700 clamp(15px, 1.7vw, 18px)/1.1 var(--font-title);
+  cursor: pointer;
+  transition: background .15s ease-out, color .15s ease-out;
+}
+@media (hover: hover) { .tab-list [role="tab"]:hover { background: linear-gradient(180deg, #fff, #eef3e1); color: #2b3514; } }
+.tab-list [role="tab"][aria-selected="true"] {
+  z-index: 1;
+  border-color: var(--frame);
+  border-top: 3px solid var(--select);
+  border-bottom-color: #fff;
+  background: #fff;
+  color: #161616;
+}
+.tab-list [role="tab"]:focus-visible { outline: 3px solid var(--select); outline-offset: 2px; }
+.tab-panels { position: relative; }
+.tab-panel h2 { margin: 0 0 .75rem; font-size: clamp(28px, 3.6vw, 42px); }
+[data-tabs]:not(.is-ready) .tab-panel + .tab-panel { margin-top: 3.5rem; }
+[data-tabs].is-ready .tab-panel {
+  transition: opacity .32s cubic-bezier(.33, 1, .68, 1), translate .32s cubic-bezier(.33, 1, .68, 1);
+}
+[data-tabs].is-ready .tab-panel:not(.is-active) {
+  position: absolute;               /* out of the flow: the section is as tall as the open tab */
+  inset: 0 0 auto;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 10px;
+  pointer-events: none;
+  transition: opacity .18s ease-in, translate .18s ease-in, visibility 0s linear .18s;
+}
+
+/* what I shoot: text on the left, a big dial you can spin on the right */
+.shoot-panel {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(1rem, 3vw, 2.5rem);
+  align-items: center;
+}
+.dial-now { display: flex; flex-direction: column; gap: 6px; margin: 0 0 1rem; }
+.dial-count { font: 400 12px/1 var(--font-ui); letter-spacing: .16em; color: #85847a; }
+.dial-name { font: 700 clamp(20px, 2.3vw, 26px)/1.15 var(--font-title); color: var(--select); transition: opacity .2s ease-out; }
+.dial-name.is-changing { opacity: 0; }
+.dial-hint { margin: 0 0 1.25rem; color: #666; font-size: 14px; }
+.ask-btn { font-size: 14px; }
+.dial {
+  position: relative;
+  height: clamp(320px, 52vh, 470px);
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent);
+}
+.dial.is-dragging { cursor: grabbing; }
+.dial:focus-visible { box-shadow: inset 0 0 0 3px var(--select); border-radius: 6px; }
+/* the dial's rim: a big circle whose left edge the list runs along (site.js sizes it) */
+.dial::before {
+  content: "";
+  position: absolute;
+  left: var(--rim-x, 50%);
+  top: 50%;
+  width: var(--rim-d, 600px);
+  height: var(--rim-d, 600px);
+  translate: 0 -50%;
+  border: 2px dashed rgba(94, 122, 44, .35);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.dial:not(.is-live)::before { display: none; }
+.dial-list { margin: 0; padding: 0; list-style: none; }
+.dial-list li {
+  font: 700 clamp(26px, 3.4vw, 44px)/1 var(--font-pixel);
+  color: #2b3514;
+  white-space: nowrap;
+}
+.dial-list li::before {             /* a tick on the rim, like the HOME list's bullets */
+  content: "";
+  display: inline-block;
+  width: .32em;
+  height: .32em;
+  margin-right: .5em;
+  vertical-align: .14em;
+  background: #9aa87a;
+}
+.dial.is-live .dial-list li {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 50%;
+  will-change: transform, opacity;
+  cursor: pointer;
+}
+.dial-list li.is-current { color: var(--select); }
+.dial-list li.is-current::before { background: var(--select); }
+.dial:not(.is-live) { height: auto; -webkit-mask-image: none; mask-image: none; cursor: auto; }
+.dial:not(.is-live) .dial-list li { padding: 6px 0; font-size: 24px; }
+
+/* pricing: one card per kind of shoot */
+.price-intro { max-width: 44rem; margin: 0 0 1.5rem; color: #444; font-size: 15px; line-height: 1.6; }
+.price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 14px; align-items: start; }
+.price-card {
+  padding: 16px 18px 12px;
+  border: 1px solid #b9b8ad;
+  border-top: 4px solid var(--select);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fff, #f6f5ef);
+}
+.price-card h3 { margin: 0 0 4px; font: 700 21px/1.2 var(--font-title); color: #0a2a7c; }
+.price-note { margin: 0 0 10px; color: #555; font-size: 14px; line-height: 1.45; }
+.price-rows { margin: 0; }
+.price-rows div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px dotted #c9c7bb; }
+.price-rows dt { font-size: 15px; }
+.price-rows dd { margin: 0; font: 700 16px/1.2 var(--font-title); color: var(--select); white-space: nowrap; }
+.price-notes { margin: 1.5rem 0 0; padding-left: 1.2em; color: #555; font-size: 14px; line-height: 1.55; }
+.price-notes li + li { margin-top: 4px; }
+
+/* about me: your photo and intro */
+.about-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
   gap: clamp(1.5rem, 4vw, 3.5rem);
   align-items: center;
-  max-width: 62rem;
-  margin: 0 auto;
-  padding: clamp(2.5rem, 6vw, 4.5rem) 24px;
 }
 .intro-photo { aspect-ratio: 4 / 5; }
 .intro-box {
@@ -821,41 +959,6 @@ html:not(.js) #bios { display: none; }
 }
 .intro-box p { margin: 0 0 1em; }
 .intro-box p:last-child { margin-bottom: 0; }
-
-.services { max-width: 62rem; margin: 0 auto; padding: 0 24px clamp(2.5rem, 6vw, 4.5rem); }
-.service-list {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-}
-.service-list li {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 92px;
-  padding: 12px 14px;
-  border: 1px solid #b9b8ad;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #fff, #f3f2ec);
-  font: 700 18px/1.2 var(--font-title);
-  color: #0a2a7c;
-  transition: background .15s ease-out, border-color .15s ease-out;
-}
-@media (hover: hover) { .service-list li:hover { border-color: var(--select); background: #eef3e1; } }
-.service-list .num { font: 400 11px var(--font-ui); letter-spacing: .14em; color: #85847a; }
-.service-list li.ask { padding: 0; border-style: dashed; }
-.service-list li.ask a {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 12px 14px;
-  color: inherit;
-  text-decoration: none;
-}
 
 .shots-cta {
   padding: clamp(2.5rem, 6vw, 4rem) 20px;
@@ -913,14 +1016,15 @@ html:not(.js) #bios { display: none; }
   .about-cover .ph { padding-top: 12%; }
   .split { grid-template-columns: 1fr; }
   .split .ph { max-width: 22rem; }
-  .shots-intro { grid-template-columns: 1fr; }
+  .about-panel { grid-template-columns: 1fr; }
   .intro-photo { max-width: 18rem; }
+  .shoot-panel { grid-template-columns: 1fr; gap: .5rem; }
+  .dial { height: clamp(260px, 44vh, 340px); }
 }
 @container win (max-width: 480px) {
-  .service-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .service-list li { min-height: 80px; padding: 10px 12px; font-size: 16px; }
-  .service-list li.ask { grid-column: 1 / -1; }
-  .service-list li.ask a { padding: 10px 12px; }
+  .shots-tabs { padding-left: 16px; padding-right: 16px; }
+  .tab-list [role="tab"] { padding: 8px 11px 7px; }
+  .dial-list li { font-size: 26px; }
 }
 
 /* ==========================================================
@@ -989,6 +1093,7 @@ html:not(.js) #bios { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-tabs].is-ready .tab-panel, [data-tabs].is-ready .tab-panel:not(.is-active) { transition: none; translate: none; }
   .reel.is-entering .reel-track > .ph { animation: none; }
   .cursor, .b-caret { animation: none; }
   .sub-window, .sub-window.is-open, .viewer-window, .viewer-window.is-open { transform: none; }

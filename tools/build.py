@@ -431,7 +431,8 @@ THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", 
 PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
-                     "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message"}
+                     "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
+                     "about_tab", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
 
 
 def read_site(data, images, notes):
@@ -613,8 +614,24 @@ def read_page(sec, images, notes, site):
         p["intro_heading"] = sec.get("intro_heading", "")
         p["intro_text"] = sec.get("intro_text", "")
         p["intro_outline"] = sec.get("intro_outline", True, "bool")
-        p["services_heading"] = sec.get("services_heading", "")
+        p["services_heading"] = sec.get("services_heading", "what I shoot")
         p["services"] = sec.get("services", [], "texts")
+        p["about_tab"] = sec.get("about_tab", "about me")
+        p["pricing_heading"] = sec.get("pricing_heading", "pricing")
+        p["pricing_intro"] = sec.get("pricing_intro", "")
+        p["pricing"] = []
+        for j, raw in enumerate(sec.get("pricing", [], "list")):
+            if not isinstance(raw, dict):
+                notes.error(f"{where}: price group {j + 1} should be a [[pages.pricing]] block.")
+                continue
+            ps = Section(raw, f"{where}, price group {j + 1}", notes)
+            rows = ps.get("items", [], "list")
+            if not all(isinstance(r, list) and len(r) == 2 and all(isinstance(x, str) for x in r) for r in rows):
+                notes.error(f'{ps.where}: each "items" row should look like  ["6 hours", "from $1,800"],')
+                rows = []
+            p["pricing"].append({"name": ps.get("name", "", required=True), "note": ps.get("note", ""), "items": rows})
+            ps.finish()
+        p["pricing_notes"] = sec.get("pricing_notes", [], "texts")
         p["ask"] = sec.get("ask", "")
         p["ask_subject"] = sec.get("ask_subject", "")
         p["cta_heading"] = sec.get("cta_heading", "")
@@ -809,10 +826,8 @@ def page_body(p):
         hero = f"<h1>{esc(p['logo_alt'])}</h1>"
     reel = "\n".join("              " + box for box in p["reel"])
     seconds = max(10, round(p["reel_speed"] * max(1, len(p["reel"]))))
-    services = "\n".join(f'            <li><span class="num"></span>{inline(x)}</li>' for x in p["services"])
-    ask = (f'\n            <li class="ask"><a href="{mailto(p["email"], p["ask_subject"])}"><span class="num">??</span>{inline(p["ask"])}</a></li>'
-           if p["ask"] else "")
     box = ' class="intro-box"' if p["intro_outline"] else ""
+    tabs = shots_tabs(p, box)
     reach = []
     if p["cta_phone"]:
         tel = re.sub(r"[^\d+]", "", p["cta_phone"])
@@ -833,28 +848,73 @@ def page_body(p):
           </div>
         </section>
 
-        <section class="shots-intro" aria-labelledby="intro-heading">
-          {p["intro_photo"]}
-          <div>
-            <h2 id="intro-heading">{inline(p["intro_heading"])}</h2>
-            <div{box}>
-{paragraphs(p["intro_text"], "              ")}
-            </div>
-          </div>
-        </section>
-
-        <section class="services" aria-labelledby="services-heading">
-          <h2 id="services-heading">{inline(p["services_heading"])}</h2>
-          <ul class="service-list">
-{services}{ask}
-          </ul>
-        </section>
+{tabs}
 
         <section class="shots-cta">
           <h2>{inline(p["cta_heading"])}</h2>{contact}
           <a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>
         </section>
       </div>'''
+
+
+def shots_tabs(p, box):
+    """Photos page: a tabbed section under the reel (what I shoot / pricing / about me).
+    Without JavaScript the tabs aren't shown and the three parts simply follow each other."""
+    panels = []
+    if p["services"]:
+        items = "\n".join(f'                <li>{inline(x)}</li>' for x in p["services"])
+        ask = (f'\n              <a class="btn ask-btn" href="{mailto(p["email"], p["ask_subject"])}">{inline(p["ask"])}</a>' if p["ask"] else "")
+        n = len(p["services"])
+        panels.append(("shoot", p["services_heading"], f'''<div class="shoot-side">
+              <h2>{inline(p["services_heading"])}</h2>
+              <p class="dial-now" aria-hidden="true"><span class="dial-count">01 / {n:02d}</span><span class="dial-name">{inline(p["services"][0])}</span></p>
+              <p class="dial-hint">Drag the dial to spin through everything I shoot.</p>{ask}
+            </div>
+            <div class="dial" aria-label="{esc(p["services_heading"])}">
+              <ul class="dial-list">
+{items}
+              </ul>
+            </div>'''))
+    if p["pricing"]:
+        cards = []
+        for g in p["pricing"]:
+            rows = "".join(f'<div><dt>{inline(a)}</dt><dd>{inline(b)}</dd></div>' for a, b in g["items"])
+            note = f'\n                <p class="price-note">{inline(g["note"])}</p>' if g["note"] else ""
+            cards.append(f'''              <article class="price-card">
+                <h3>{inline(g["name"])}</h3>{note}
+                <dl class="price-rows">{rows}</dl>
+              </article>''')
+        intro = f'\n            <p class="price-intro">{inline(p["pricing_intro"])}</p>' if p["pricing_intro"].strip() else ""
+        fine = ("\n            <ul class=\"price-notes\">" + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + "</ul>") if p["pricing_notes"] else ""
+        panels.append(("pricing", p["pricing_heading"], f'''<h2>{inline(p["pricing_heading"])}</h2>{intro}
+            <div class="price-grid">
+{chr(10).join(cards)}
+            </div>{fine}'''))
+    panels.append(("about", p["about_tab"], f'''{p["intro_photo"]}
+            <div>
+              <h2 id="intro-heading">{inline(p["intro_heading"])}</h2>
+              <div{box}>
+{paragraphs(p["intro_text"], "                ")}
+              </div>
+            </div>'''))
+    tabs, body = [], []
+    for i, (key, label, inner) in enumerate(panels):
+        first = i == 0
+        later = "" if first else ' tabindex="-1"'
+        active = " is-active" if first else ""
+        tabs.append(f'            <button type="button" role="tab" id="tab-{key}" aria-controls="panel-{key}" '
+                    f'aria-selected="{"true" if first else "false"}"{later}>{esc(label)}</button>')
+        body.append(f'          <section class="tab-panel {key}-panel{active}" id="panel-{key}" role="tabpanel" aria-labelledby="tab-{key}">\n'
+                    f'            {inner}\n          </section>')
+    tabs, body = "\n".join(tabs), "\n".join(body)
+    return f'''        <section class="shots-tabs" data-tabs>
+          <div class="tab-list" role="tablist" aria-label="About my shoots">
+{tabs}
+          </div>
+          <div class="tab-panels">
+{body}
+          </div>
+        </section>'''
 
 
 def render_page(p, site, images):

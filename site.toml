@@ -114,17 +114,65 @@ intro_text = """
 I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.
 """
 intro_outline = true                      # dashed outline around the intro text (true / false)
+about_tab = "about me"                    # the tab with your intro
 
-services_heading = "what I shoot"
+# Under the reel: three tabs (what I shoot, pricing, about me).
+services_heading = "what I shoot"         # the tab with the dial of what you shoot
 services = ["engagements", "family events", "portraits", "weddings", "pet shoots", "maternity shoots"]
-ask = "not here? Just ask!"               # the last box: emails you. "" hides it
+ask = "not here? just ask!"               # button next to the dial: emails you. "" hides it
 ask_subject = "Photo shoot question"      # that email's subject line
+
+pricing_heading = "pricing"
+pricing_intro = """
+Starting rates for Orange County and nearby. Every shoot is a little different, so tell me what you have in mind and I'll put together a quote.
+"""
+pricing_notes = [
+  "A deposit holds your date (for weddings, a retainer). The rest is due before your gallery is delivered.",
+  "Travel beyond about 20 miles, weekends and holidays may add a fee.",
+  "Need your photos sooner? Rush editing is available for a fee.",
+  "Not sure what fits? Just ask, and I'll put together a quote.",
+]
 
 cta_heading = "interested?"
 cta_phone = "(949)-459-4238"              # shown under the heading, tap to call ("" hides it)
 cta_email = "kevismakingthings@gmail.com" # shown next to the phone ("" hides it; leave out = the site email)
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
+
+  # Price list: each [[pages.pricing]] block is one card;
+  # items = rows of ["what it is", "price"].
+
+  [[pages.pricing]]
+  name = "weddings"
+  note = "Priced by hours of coverage."
+  items = [
+    ["6 hours of coverage", "from $1,800"],
+    ["8 hours of coverage", "from $2,500"],
+    ["engagement session (add-on)", "+ $300"],
+    ["second shooter (add-on)", "+ $400"],
+  ]
+
+  [[pages.pricing]]
+  name = "sessions"
+  note = "Families, newborns, pets and portraits: 45 to 60 minutes, with an edited online gallery."
+  items = [
+    ["one session", "from $250"],
+    ["extra edited images or prints", "ask me"],
+  ]
+
+  [[pages.pricing]]
+  name = "proposals"
+  note = "A flat rate, including a quick scouting call to plan the moment."
+  items = [
+    ["proposal", "$400 flat"],
+  ]
+
+  [[pages.pricing]]
+  name = "events"
+  note = "Birthday parties, baby showers and celebrations. 2-hour minimum."
+  items = [
+    ["coverage", "from $150 / hour"],
+  ]
 
 [[pages]]
 id = "music"

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 63929674b5ce] -->
+<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build f5dbf25dc5bd] -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -40,27 +40,68 @@
           </div>
         </section>
 
-        <section class="shots-intro" aria-labelledby="intro-heading">
-          <div class="ph intro-photo"><img src="/assets/img/kev.jpg" alt="kev" loading="lazy"></div>
-          <div>
-            <h2 id="intro-heading">hey, I’m kev</h2>
-            <div class="intro-box">
-              <p>I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.</p>
-            </div>
+        <section class="shots-tabs" data-tabs>
+          <div class="tab-list" role="tablist" aria-label="About my shoots">
+            <button type="button" role="tab" id="tab-shoot" aria-controls="panel-shoot" aria-selected="true">what I shoot</button>
+            <button type="button" role="tab" id="tab-pricing" aria-controls="panel-pricing" aria-selected="false" tabindex="-1">pricing</button>
+            <button type="button" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">about me</button>
           </div>
-        </section>
-
-        <section class="services" aria-labelledby="services-heading">
-          <h2 id="services-heading">what I shoot</h2>
-          <ul class="service-list">
-            <li><span class="num"></span>engagements</li>
-            <li><span class="num"></span>family events</li>
-            <li><span class="num"></span>portraits</li>
-            <li><span class="num"></span>weddings</li>
-            <li><span class="num"></span>pet shoots</li>
-            <li><span class="num"></span>maternity shoots</li>
-            <li class="ask"><a href="mailto:kevismakingthings@gmail.com?subject=Photo%20shoot%20question"><span class="num">??</span>not here? Just ask!</a></li>
-          </ul>
+          <div class="tab-panels">
+          <section class="tab-panel shoot-panel is-active" id="panel-shoot" role="tabpanel" aria-labelledby="tab-shoot">
+            <div class="shoot-side">
+              <h2>what I shoot</h2>
+              <p class="dial-now" aria-hidden="true"><span class="dial-count">01 / 06</span><span class="dial-name">engagements</span></p>
+              <p class="dial-hint">Drag the dial to spin through everything I shoot.</p>
+              <a class="btn ask-btn" href="mailto:kevismakingthings@gmail.com?subject=Photo%20shoot%20question">not here? just ask!</a>
+            </div>
+            <div class="dial" aria-label="what I shoot">
+              <ul class="dial-list">
+                <li>engagements</li>
+                <li>family events</li>
+                <li>portraits</li>
+                <li>weddings</li>
+                <li>pet shoots</li>
+                <li>maternity shoots</li>
+              </ul>
+            </div>
+          </section>
+          <section class="tab-panel pricing-panel" id="panel-pricing" role="tabpanel" aria-labelledby="tab-pricing">
+            <h2>pricing</h2>
+            <p class="price-intro">Starting rates for Orange County and nearby. Every shoot is a little different, so tell me what you have in mind and I'll put together a quote.</p>
+            <div class="price-grid">
+              <article class="price-card">
+                <h3>weddings</h3>
+                <p class="price-note">Priced by hours of coverage.</p>
+                <dl class="price-rows"><div><dt>6 hours of coverage</dt><dd>from $1,800</dd></div><div><dt>8 hours of coverage</dt><dd>from $2,500</dd></div><div><dt>engagement session (add-on)</dt><dd>+ $300</dd></div><div><dt>second shooter (add-on)</dt><dd>+ $400</dd></div></dl>
+              </article>
+              <article class="price-card">
+                <h3>sessions</h3>
+                <p class="price-note">Families, newborns, pets and portraits: 45 to 60 minutes, with an edited online gallery.</p>
+                <dl class="price-rows"><div><dt>one session</dt><dd>from $250</dd></div><div><dt>extra edited images or prints</dt><dd>ask me</dd></div></dl>
+              </article>
+              <article class="price-card">
+                <h3>proposals</h3>
+                <p class="price-note">A flat rate, including a quick scouting call to plan the moment.</p>
+                <dl class="price-rows"><div><dt>proposal</dt><dd>$400 flat</dd></div></dl>
+              </article>
+              <article class="price-card">
+                <h3>events</h3>
+                <p class="price-note">Birthday parties, baby showers and celebrations. 2-hour minimum.</p>
+                <dl class="price-rows"><div><dt>coverage</dt><dd>from $150 / hour</dd></div></dl>
+              </article>
+            </div>
+            <ul class="price-notes"><li>A deposit holds your date (for weddings, a retainer). The rest is due before your gallery is delivered.</li><li>Travel beyond about 20 miles, weekends and holidays may add a fee.</li><li>Need your photos sooner? Rush editing is available for a fee.</li><li>Not sure what fits? Just ask, and I'll put together a quote.</li></ul>
+          </section>
+          <section class="tab-panel about-panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about">
+            <div class="ph intro-photo"><img src="/assets/img/kev.jpg" alt="kev" loading="lazy"></div>
+            <div>
+              <h2 id="intro-heading">hey, I’m kev</h2>
+              <div class="intro-box">
+                <p>I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.</p>
+              </div>
+            </div>
+          </section>
+          </div>
         </section>
 
         <section class="shots-cta">

@@ -198,6 +198,8 @@
       case "instagram": ctl.append(instagramControl(path)); break;
       case "reel": ctl.append(reelControl(path)); break;
       case "sections": ctl.append(sectionsControl(path)); break;
+      case "pricing": ctl.append(pricingControl(path)); break;
+      case "pairs": ctl.append(pairsControl(path, "what it is", "price", "Add a row")); break;
       default: ctl.append(el("em", { text: "(edit this one in site.toml)" }));
     }
     if (help) wrap.append(el("p", { class: "help", text: help }));
@@ -379,6 +381,45 @@
         if (name && name.trim()) { setAt(path, [...listAt(path), { photo: name.trim(), shape: "tall" }]); draw(); }
       }),
       el("span", { class: "help", text: "Drag cards (or use ◀ ▶) to change the order." })));
+    return box;
+  }
+
+  // rows of two short texts, like ["6 hours of coverage", "from $1,800"]
+  function pairsControl(path, left, right, addText) {
+    return listControl(path, (v, i) => {
+      const a = Array.isArray(v) ? v : ["", ""];
+      const l = el("input", { type: "text", value: a[0] ?? "", placeholder: left, "aria-label": `Row ${i + 1}: ${left}` });
+      const r = el("input", { type: "text", value: a[1] ?? "", placeholder: right, "aria-label": `Row ${i + 1}: ${right}` });
+      r.style.flex = "0 1 10rem";
+      const upd = () => setAt([...path, i], [l.value, r.value]);
+      l.addEventListener("input", upd);
+      r.addEventListener("input", upd);
+      return [l, r];
+    }, () => ["", ""], addText);
+  }
+
+  // the photos page price list: one card per group
+  function pricingControl(path) {
+    const box = el("div");
+    const draw = () => {
+      box.replaceChildren();
+      listAt(path).forEach((g, i) => {
+        const card = el("div", { class: "section-card" },
+          el("div", { class: "view-head" },
+            el("div", {}, el("b", { text: `Card ${i + 1}${g && g.name ? `: ${g.name}` : ""}` })),
+            el("div", { class: "actions" },
+              btn("↑", () => { move(path, i, -1); draw(); }, "small icon-btn", "Move up"),
+              btn("↓", () => { move(path, i, 1); draw(); }, "small icon-btn", "Move down"),
+              btn("Remove", () => { if (confirm("Remove this price card?")) { const a = listAt(path).slice(); a.splice(i, 1); setAt(path, a); draw(); } }, "small danger"))));
+        for (const f of S.schema.priceFields) card.append(field(f, [...path, i], { narrow: true }));
+        box.append(card);
+      });
+      box.append(el("div", { class: "add-row" }, btn("+ Add a price card", () => {
+        setAt(path, [...listAt(path), { name: "", note: "", items: [["", ""]] }]);
+        draw();
+      }, "small")));
+    };
+    draw();
     return box;
   }
 
@@ -596,8 +637,9 @@
         main.append(
           group("Top of the page", by(["logo", "logo_alt"]), base),
           group("Photo reel", by(["reel", "reel_speed"]), base),
-          group("Intro", by(["intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("What you shoot", by(["services_heading", "services", "ask", "ask_subject"]), base),
+          group("Tab: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
+          group("Tab: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
+          group("Tab: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
           group("Contact", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base));
       } else {
         main.append(group("Content", fields, base));

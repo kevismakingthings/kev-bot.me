@@ -147,10 +147,18 @@ PAGE_FIELDS = {
         F("intro_heading", "text", "Intro heading"),
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
         F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
-        F("services_heading", "text", "Services heading", "", blank_before=True),
-        F("services", "lines", "Services", "", []),
-        F("ask", "text", "Last box (emails you)", 'the last box: emails you. "" hides it'),
+        F("about_tab", "text", "About tab name", 'the tab with your intro', "about me"),
+        F("services_heading", "text", "What-I-shoot tab name", "the tab with the dial of what you shoot", "what I shoot",
+          blank_before=True, above_note="Under the reel: three tabs (what I shoot, pricing, about me)."),
+        F("services", "lines", "What you shoot (the dial)", "", [],
+          help="The dial in the what-I-shoot tab: drag it to spin through these. Order = order on the dial."),
+        F("ask", "text", "Ask button", 'button next to the dial: emails you. "" hides it'),
         F("ask_subject", "text", "Its email subject", "that email's subject line"),
+        F("pricing_heading", "text", "Pricing tab name", "", "pricing", blank_before=True),
+        F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
+        F("pricing", "pricing", "Price list", "", [],
+          help="Each group is one card: a name, a short note, and rows of what it is and what it costs."),
+        F("pricing_notes", "lines", "Fine print", "", [], help="Short notes under the price cards (deposits, travel…)."),
         F("cta_heading", "text", "Contact heading", "", blank_before=True),
         F("cta_phone", "text", "Business phone", 'shown under the heading, tap to call ("" hides it)',
           help="Shown under the heading, next to your email. Tapping it calls on phones. Leave it empty to hide it."),
@@ -163,6 +171,12 @@ PAGE_FIELDS = {
         F("message", "longtext", "Message", "", "Under Construction… 🙂", rows=3),
     ],
 }
+
+PRICE_FIELDS = [
+    F("name", "text", "Name"),
+    F("note", "text", "Note", "", help="One line under the name."),
+    F("items", "pairs", "Rows", "", [], help="Each row: what it is, and its price."),
+]
 
 SECTION_FIELDS = [
     F("heading", "text", "Heading"),
@@ -318,7 +332,7 @@ def emit_fields(out, data, fields, indent="", col=42):
     """Known fields in order (with notes), then anything else, as it was."""
     known = {f["key"] for f in fields}
     for f in fields:
-        if f["key"] not in data or f["kind"] == "sections":     # sections: their own [[pages.sections]] blocks
+        if f["key"] not in data or f["kind"] in ("sections", "pricing"):   # their own [[pages.…]] blocks
             continue
         if f.get("blank_before"):
             out.append("")
@@ -330,7 +344,7 @@ def emit_fields(out, data, fields, indent="", col=42):
         else:
             out.append(line(f["key"], data[f["key"]], f["note"], indent, col))
     for k, v in data.items():
-        if k not in known and not isinstance(v, dict) and not (isinstance(v, list) and v and all(isinstance(x, dict) for x in v) and k == "sections"):
+        if k not in known and not isinstance(v, dict) and not (isinstance(v, list) and v and all(isinstance(x, dict) for x in v) and k in ("sections", "pricing")):
             out.append(line(k, v, "", indent, col))
     return known
 
@@ -388,6 +402,13 @@ def dump(data):
                 for sec in secs:
                     out.extend(["", "  [[pages.sections]]"])
                     emit_fields(out, sec, SECTION_FIELDS, indent="  ")
+            prices = p.get("pricing")   # photos page price cards: [[pages.pricing]] blocks
+            if isinstance(prices, list) and prices and all(isinstance(x, dict) for x in prices):
+                out.extend(["", "  # Price list: each [[pages.pricing]] block is one card;",
+                            '  # items = rows of ["what it is", "price"].'])
+                for g in prices:
+                    out.extend(["", "  [[pages.pricing]]"])
+                    emit_fields(out, g, PRICE_FIELDS, indent="  ")
         out.append("")
     for sid in ("splash", "bios", "timing", "background", "theme", "not_found"):
         section(sid)
@@ -407,7 +428,7 @@ def dump(data):
 def schema():
     """Everything the editor needs to draw its forms."""
     return {"top": TOP, "sections": SECTIONS, "pageTypes": PAGE_TYPES, "pageCommon": PAGE_COMMON,
-            "pageFields": PAGE_FIELDS, "sectionFields": SECTION_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
+            "pageFields": PAGE_FIELDS, "sectionFields": SECTION_FIELDS, "priceFields": PRICE_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
 
 
 def to_json(data):

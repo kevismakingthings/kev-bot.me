@@ -84,6 +84,14 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   it under "Photos not added yet". So you can set up a page first and add the photos later.
 - **Reel shape:** a reel photo is `"tall"` (3:4) or `"wide"` (3:2). Leave `shape` out and it follows the
   photo. Set it to crop a photo to the other shape.
+- **Under the photos page's reel: three tabs.**
+  - **what I shoot:** `services` spin on a dial. Visitors can drag it; it turns slowly on its own and
+    loops forever. Order in the list = order on the dial.
+  - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
+    rows of `["what it is", "price"]`), then `pricing_notes` as fine print. In the editor: the photos page's
+    **Tab: pricing** group.
+  - **about me:** your photo and intro (`intro_…`). The tabs' names are `services_heading`,
+    `pricing_heading` and `about_tab`.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
   editor's **Contact** group) show side by side under the "interested?" heading. They're tappable on phones.
   Leave `cta_phone` empty to hide it.

@@ -1050,7 +1050,7 @@
   function trapTab(win, body) {
     win.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
-      const items = $$(FOCUSABLE, win).filter(el => el.getClientRects().length);
+      const items = $$(FOCUSABLE, win).filter(el => el.getClientRects().length && !el.closest("[inert]"));
       if (!items.length) return;
       const first = items[0], last = items[items.length - 1], active = document.activeElement;
       if (e.shiftKey && active === first) {
@@ -1181,6 +1181,205 @@
       }
       startReel(track);
     }
+    for (const tabs of $$("[data-tabs]", body)) initTabs(tabs);
+    for (const dial of $$(".dial", body)) startDial(dial);
+  }
+
+  /* ---------- tabs (photos page: what I shoot / pricing / about me) ---------- */
+  function initTabs(root) {
+    if (root.classList.contains("is-ready")) return;
+    const tabs = $$('[role="tab"]', root);
+    const panels = tabs.map(t => root.querySelector("#" + CSS.escape(t.getAttribute("aria-controls"))));
+    if (!tabs.length || panels.some(p => !p)) return;
+    const select = (i, focus) => {
+      tabs.forEach((t, k) => {
+        const on = k === i;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        panels[k].classList.toggle("is-active", on);
+        panels[k].inert = !on;
+      });
+      if (focus) tabs[i].focus({ preventScroll: true });
+      for (const d of $$(".dial", panels[i])) if (d._dial) d._dial.wake();
+      pickPhotos(panels[i]);
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(i, false));
+      t.addEventListener("keydown", e => {
+        const j = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+          : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+        if (j < 0) return;
+        e.preventDefault();
+        select(j, true);
+      });
+    });
+    root.classList.add("is-ready");
+    select(Math.max(0, tabs.findIndex(t => t.getAttribute("aria-selected") === "true")), false);
+  }
+
+  /* ---------- the "what I shoot" dial ----------
+     The list runs along the edge of a big circle, like a dial. It turns slowly on its own
+     and loops forever; drag it (mouse or finger) to spin it, and it coasts when let go.
+     Hovering (or keyboard focus) settles it on the nearest item; clicking an item turns it
+     to the middle; arrow keys step through. The middle item shows next to the dial. */
+  function startDial(dial) {
+    if (dial._dial) { dial._dial.wake(); return; }
+    const list = $(".dial-list", dial);
+    const originals = list ? [...list.children] : [];
+    const n0 = originals.length;
+    if (!n0) return;
+    // a short list is repeated so the loop never shows its seam
+    while (list.children.length < 6) {
+      for (const li of originals) {
+        const copy = li.cloneNode(true);
+        copy.setAttribute("aria-hidden", "true");
+        list.append(copy);
+      }
+    }
+    const items = [...list.children], n = items.length;
+    const panel = dial.closest(".tab-panel") || dial.parentElement;
+    const nameEl = $(".dial-name", panel), countEl = $(".dial-count", panel);
+    const win = dial.closest(".sub-window");
+    const GLIDE = 0.3;                         // items per second while left alone
+    let pos = 0, v = 0, last = 0, raf = 0, hover = false, focus = false, drag = null, swallow = false, target = null, current = -1, geo = null;
+    dial.classList.add("is-live");
+    dial.tabIndex = 0;
+    dial.setAttribute("aria-roledescription", "dial");
+
+    function measure() {
+      const w = dial.clientWidth, h = dial.clientHeight;
+      const r = h * 0.6;                        // the circle's radius
+      const step = Math.min(Math.PI / n, 0.55); // angle between neighbours
+      const x0 = Math.min(w * 0.12, 56);        // where the middle item starts
+      geo = { w, h, r, step, cx: x0 + r, cy: h / 2, spacing: r * step };
+      dial.style.setProperty("--rim-x", x0 + 6 + "px");
+      dial.style.setProperty("--rim-d", 2 * (r - 6) + "px");
+    }
+    function setCurrent(i) {
+      current = i;
+      items.forEach((li, k) => li.classList.toggle("is-current", k === i));
+      const o = i % n0;
+      if (countEl) countEl.textContent = `${String(o + 1).padStart(2, "0")} / ${String(n0).padStart(2, "0")}`;
+      if (nameEl) nameEl.textContent = originals[o].textContent;
+    }
+    function place() {
+      const { r, step, cx, cy } = geo;
+      let best = 0, bestD = Infinity;
+      items.forEach((li, i) => {
+        let d = i - pos;
+        d -= n * Math.round(d / n);             // -n/2 … n/2: the way round that's closer
+        const th = d * step, a = Math.abs(th) / (Math.PI / 2);
+        if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = i; }
+        if (a > 1.1) { li.style.visibility = "hidden"; return; }
+        li.style.visibility = "";
+        const x = cx - r * Math.cos(th), y = cy + r * Math.sin(th);
+        const s = 1 - 0.3 * Math.min(1, a);
+        // tilted a little toward the hub, so the list reads along the dial's curve
+        li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%) rotate(${(-th * 0.38).toFixed(4)}rad) scale(${s.toFixed(3)})`;
+        li.style.opacity = Math.max(0, 1 - Math.pow(Math.min(1, a), 1.6)).toFixed(3);
+      });
+      if (best !== current) setCurrent(best);
+    }
+    function frame(now) {
+      raf = 0;
+      const shown = dial.isConnected && (!win || win.classList.contains("is-open")) && !dial.closest(".tab-panel:not(.is-active)");
+      if (!shown) { last = 0; return; }        // sleeps while its window or tab is closed
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      if (!geo || geo.h !== dial.clientHeight || geo.w !== dial.clientWidth) measure();
+      if (!drag && geo.h) {
+        if (target !== null) {                  // turning to a chosen item
+          pos += (target - pos) * (1 - Math.exp(-dt / (reduceMotion ? 0.04 : 0.13)));
+          v = 0;
+          if (Math.abs(target - pos) < 0.002) { pos = target; target = null; }
+        } else {
+          const still = hover || focus || reduceMotion || (win && win.classList.contains("is-viewing"));
+          const goal = still ? 0 : GLIDE;
+          v = goal + (v - goal) * Math.exp(-dt / (still ? 0.32 : 0.45));
+          if (Math.abs(v - goal) < (still ? 0.8 : 0.02)) v = goal;   // held: once it's slow, catch the nearest item
+          pos += v * dt;
+          if (still && v === 0) {               // ...then settle on the nearest item
+            const k = Math.round(pos);
+            pos += (k - pos) * (1 - Math.exp(-dt / 0.12));
+            if (Math.abs(k - pos) < 0.002) pos = k;
+          }
+        }
+      }
+      const wrapped = ((pos % n) + n) % n;
+      if (target !== null) target += wrapped - pos;
+      if (drag) drag.from += wrapped - pos;
+      pos = wrapped;
+      if (geo.h) place();
+      raf = requestAnimationFrame(frame);
+    }
+    function wake() {
+      if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    }
+    const turnTo = d => { target = Math.round(target !== null ? target : pos) + d; wake(); };
+
+    dial.addEventListener("pointerdown", e => {
+      if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+      swallow = false;
+      target = null;
+      v = 0;                                    // grabbing the dial stops it
+      drag = { id: e.pointerId, y0: e.clientY, from: pos, moved: false, trail: [[e.timeStamp, e.clientY]] };
+      wake();
+    });
+    dial.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id || !geo) return;
+      const dy = e.clientY - drag.y0;
+      if (!drag.moved) {
+        if (Math.abs(dy) < 6) return;
+        drag.moved = true;
+        try { dial.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
+        dial.classList.add("is-dragging");
+      }
+      pos = drag.from - dy / geo.spacing;       // drag up: the list moves up
+      drag.trail.push([e.timeStamp, e.clientY]);
+      if (drag.trail.length > 8) drag.trail.shift();
+      wake();
+    });
+    const release = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        const t = drag.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 100) || end;
+        const secs = (end[0] - start[0]) / 1000;
+        v = e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80 ? clamp(-(end[1] - start[1]) / secs / geo.spacing, -14, 14) : 0;
+        swallow = true;                         // the click after a drag doesn't pick an item
+        dial.classList.remove("is-dragging");
+      }
+      drag = null;
+      wake();
+    };
+    addEventListener("pointerup", release, true);
+    addEventListener("pointercancel", release, true);
+    dial.addEventListener("lostpointercapture", e => { if (e.target === dial) release(e); });
+    dial.addEventListener("click", e => {
+      if (swallow) { swallow = false; e.stopPropagation(); return; }
+      const li = e.target.closest(".dial-list > li");
+      if (!li) return;
+      let d = items.indexOf(li) - pos;
+      d -= n * Math.round(d / n);
+      target = pos + d;
+      wake();
+    });
+    dial.addEventListener("keydown", e => {
+      const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      turnTo(d);
+    });
+    dial.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hover = true; });
+    dial.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { hover = false; } });
+    // only keyboard focus holds it still (not the focus a click or drag leaves behind)
+    dial.addEventListener("focus", () => {
+      try { focus = dial.matches(":focus-visible"); } catch (err) { focus = true; }
+      wake();
+    });
+    dial.addEventListener("blur", () => { focus = false; });
+    addEventListener("pointermove", e => { if (focus && e.pointerType === "mouse" && !dial.contains(e.target)) focus = false; }, { passive: true });
+    dial._dial = { wake };
+    wake();
   }
 
   /* ---------- photo reel: glides on its own; drag it (mouse) or swipe it (finger) ----------
@@ -1510,6 +1709,7 @@
     pendingFocus = null;
     win.classList.add("is-open");
     for (const t of $$(".reel-track", win)) if (t._reel) t._reel.intro();
+    for (const d of $$(".dial", win)) if (d._dial) d._dial.wake();
     backdrop.classList.add("is-on");
     desktop.inert = true;
     bg && bg.dim.to(1, cssMs("--win-open", 640), ease.outCubic);
