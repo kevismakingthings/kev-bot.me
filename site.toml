@@ -325,7 +325,8 @@ ink = "#161616"             # text
 link = "#0b3ea8"            # links
 font_ui = 'Tahoma, Verdana, "Segoe UI", "DejaVu Sans", Geneva, sans-serif'
 font_title = '"Trebuchet MS", Tahoma, "Segoe UI", "DejaVu Sans", sans-serif'
-font_pixel = '"Pixelify Sans", "Courier New", monospace'
+font_pixel = '"Jersey 10", "Pixelify Sans", "Courier New", monospace'
+font_dial = '"DotGothic16", "Courier New", monospace'  # the photos page's turning list
 font_bios = '"VT323", "Courier New", monospace'
 
 

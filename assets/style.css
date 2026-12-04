@@ -19,6 +19,20 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {                      /* headings: "hi, i'm kev_bot", "what I shoot"… */
+  font-family: "Jersey 10";
+  src: url("/assets/fonts/jersey-10-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {                      /* the photos page's turning dial */
+  font-family: "DotGothic16";
+  src: url("/assets/fonts/dotgothic16-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: "VT323";
   src: url("/assets/fonts/vt323-latin-400-normal.woff2") format("woff2");
@@ -42,7 +56,8 @@
 
   --font-ui: Tahoma, Verdana, "Segoe UI", "DejaVu Sans", Geneva, sans-serif;
   --font-title: "Trebuchet MS", Tahoma, "Segoe UI", "DejaVu Sans", sans-serif;
-  --font-pixel: "Pixelify Sans", "Courier New", monospace;
+  --font-pixel: "Jersey 10", "Pixelify Sans", "Courier New", monospace;
+  --font-dial: "DotGothic16", "Courier New", monospace;
   --font-bios: "VT323", "Courier New", monospace;
 
   --titlebar-h: 36px;
@@ -285,7 +300,8 @@ html.js #home:not(.is-shown) { opacity: 0; animation: failsafe-show 0s linear 20
 
 .hello {
   margin: 4px 0 24px;
-  font: 700 clamp(26px, 2.5vw, 36px)/1.15 var(--font-pixel);
+  font: 400 clamp(26px, 2.5vw, 36px)/1.15 var(--font-pixel);
+  font-synthesis: none;             /* the heading font has one weight: no fake bold */
   text-align: center;
   white-space: nowrap;
   color: #111;
@@ -681,7 +697,7 @@ html:not(.js) #bios { display: none; }
   font: 15px/1.6 var(--font-ui);
   color: var(--ink);
 }
-.page h1, .page h2 { font-family: var(--font-pixel); font-weight: 700; line-height: 1.1; }
+.page h1, .page h2 { font-family: var(--font-pixel); font-weight: 400; font-synthesis: none; line-height: 1.1; }
 .page a { color: var(--link); }
 
 /* Image placeholders: drop an <img> inside to replace */
@@ -897,7 +913,8 @@ html:not(.js) #bios { display: none; }
 .dial:not(.is-live)::before { display: none; }
 .dial-list { margin: 0; padding: 0; list-style: none; }
 .dial-list li {
-  font: 700 clamp(26px, 3.4vw, 44px)/1 var(--font-pixel);
+  font: 400 clamp(26px, 3.4vw, 44px)/1 var(--font-dial);
+  font-synthesis: none;
   color: #2b3514;
   white-space: nowrap;
 }

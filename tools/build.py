@@ -427,7 +427,7 @@ def load_config():
 ID_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 CSS_UNSAFE = re.compile(r"[<>{};]")
 THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", "select", "face", "ink",
-              "link", "font_ui", "font_title", "font_pixel", "font_bios"]
+              "link", "font_ui", "font_title", "font_pixel", "font_dial", "font_bios"]
 PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
@@ -729,7 +729,7 @@ def render_index(site, images):
   <meta name="theme-color" content="#000000">
   {favicon_tag(site, images)}
   <link rel="preload" href="/assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/pixelify-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{esc(splash.url)}" as="image">
   <link rel="stylesheet" href="/assets/style.css">
   {theme_tag(site)}

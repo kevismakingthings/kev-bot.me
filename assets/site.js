@@ -1842,8 +1842,11 @@
 
   /* ---------- boot ---------- */
   async function boot() {
+    // wait for the heading and dial fonts named by the theme (site.toml [theme]): HOME's pixel
+    // effect captures its heading, so the right font must be there first
+    const family = name => (getComputedStyle(html).getPropertyValue(name).split(",")[0] || "").trim();
     const fonts = document.fonts && document.fonts.load
-      ? [document.fonts.load('700 32px "Pixelify Sans"'), document.fonts.load('400 32px "Pixelify Sans"')]
+      ? ["--font-pixel", "--font-dial"].map(family).filter(Boolean).map(f => document.fonts.load(`400 32px ${f}`))
       : [];
     const loading = startLoading([...fonts, loadPhotoSizes(), ...Object.values(PAGES).map(fetchPage), prepareImages(homeWin)], 7000);
 
