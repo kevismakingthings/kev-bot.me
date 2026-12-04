@@ -87,8 +87,8 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
 - **Under the photos page's reel: three tabs.**
   - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
     `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the tab
-    while it's in the middle (it wipes in from the top-left corner). Visitors can drag the dial; it turns
-    slowly on its own and loops forever. Order in the list = order on the dial. In the editor: the photos
+    once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on
+    each item, then clicks to the next, looping forever. Visitors can drag it (with some resistance). Order in the list = order on the dial. In the editor: the photos
     page's **Tab: what I shoot** group, with a photo picker for each.
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
     rows of `["what it is", "price"]`), then `pricing_notes` as fine print. In the editor: the photos page's

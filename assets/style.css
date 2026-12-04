@@ -898,20 +898,20 @@ html:not(.js) #bios { display: none; }
   z-index: 2;
   animation: photo-reveal .9s cubic-bezier(.65, 0, .35, 1) both;
 }
-.shoot-photo.is-leaving {           /* the one it covers: fades a little and turns more saturated */
+.shoot-photo.is-leaving {           /* the one it covers: fades a little and loses its color */
   visibility: visible;
   z-index: 1;
   animation: photo-leave .9s cubic-bezier(.33, 1, .68, 1) both;
 }
 @keyframes photo-reveal { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes photo-leave { to { opacity: .55; filter: saturate(1.9); } }
+@keyframes photo-leave { to { opacity: .55; filter: saturate(.2); } }
 /* darker toward the right, where the dial's text sits */
 .shoot-stage::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: linear-gradient(90deg, rgba(10, 14, 4, 0) 25%, rgba(10, 14, 4, .45) 62%, rgba(10, 14, 4, .62));
+  background: linear-gradient(90deg, rgba(10, 14, 4, 0) 45%, rgba(10, 14, 4, .42) 74%, rgba(10, 14, 4, .6));
   pointer-events: none;
 }
 .dial {
@@ -945,7 +945,7 @@ html:not(.js) #bios { display: none; }
 .dial:not(.is-live)::before { display: none; }
 .dial-list { margin: 0; padding: 0; list-style: none; }
 .dial-list li {
-  font: 400 clamp(22px, 2.6vw, 34px)/1 var(--font-dial);
+  font: 400 clamp(20px, 2.2vw, 30px)/1 var(--font-dial);
   font-synthesis: none;
   color: #fff;
   text-shadow: 0 2px 10px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .6);

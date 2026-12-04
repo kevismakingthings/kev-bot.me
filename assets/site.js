@@ -1254,10 +1254,11 @@
   }
 
   /* ---------- the "what I shoot" dial ----------
-     The list runs along the edge of a big circle, like a dial. It turns slowly on its own
-     and loops forever; drag it (mouse or finger) to spin it, and it coasts when let go.
-     Hovering (or keyboard focus) settles it on the nearest item; clicking an item turns it
-     to the middle; arrow keys step through. The middle item is the biggest, and its photo
+     The list runs along the edge of a big circle, like a dial, and moves in steps: it rests
+     on an item, then clicks to the next, looping forever. Drag it (mouse or finger) and it
+     moves with some resistance, catching on each item; let go and it clicks onto one.
+     Hovering (or keyboard focus) keeps it on its item; clicking an item turns it to the
+     middle; arrow keys step through. The middle item is the biggest, and its photo
      fills the space behind the dial. */
   function startDial(dial) {
     if (dial._dial) { dial._dial.wake(); return; }
@@ -1277,9 +1278,32 @@
     const panel = dial.closest(".tab-panel") || dial.parentElement;
     const photos = createShootPhotos(panel);
     const win = dial.closest(".sub-window");
-    const GLIDE = 0.3;                         // items per second while left alone
-    const BIG = 1.35, SMALL = 0.7;             // text size in the middle vs. away from it
-    let pos = 0, v = 0, last = 0, raf = 0, hover = false, focus = false, drag = null, swallow = false, target = null, current = -1, geo = null;
+    const DWELL = 2800;                        // ms it rests on an item before clicking to the next
+    const RESIST = 0.55;                       // the dial moves this much of the way you drag it
+    const DETENT = 0.75;                       // how strongly it catches on each item while dragged
+    const BIG = 1.22, SMALL = 0.72;            // text size in the middle vs. away from it
+    let pos = 0, last = 0, raf = 0, hover = false, focus = false, drag = null, swallow = false, current = -1, geo = null;
+    let tween = null, settledAt = performance.now();
+    const TAU = 2 * Math.PI;
+    const notch = x => x - DETENT * Math.sin(TAU * x) / TAU;    // slow near each item, quick between
+    const unnotch = y => {                     // the drag position that shows up as y
+      let x = y;
+      for (let k = 0; k < 4; k++) x -= (notch(x) - y) / (1 - DETENT * Math.cos(TAU * x));
+      return x;
+    };
+    const click = t => { const c = 1.25; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // ease out, a hair past
+    function stepTo(k, now = performance.now()) {
+      const dist = Math.abs(k - pos);
+      tween = { from: pos, to: k, start: now, dur: reduceMotion ? 0 : 340 + 110 * Math.min(3, dist) };
+      wake();
+    }
+    // fully on an item and stopped: now its photo wipes in
+    function settle(now) {
+      pos = ((Math.round(pos) % n) + n) % n;
+      settledAt = now;
+      place();
+      photos.show(current % n0);
+    }
     dial.classList.add("is-live");
     dial.tabIndex = 0;
     dial.setAttribute("aria-roledescription", "dial");
@@ -1289,7 +1313,7 @@
     function measure() {
       const w = dial.clientWidth, h = dial.clientHeight;
       const widest = Math.max(...items.map(li => li.offsetWidth));
-      const r = Math.min(w - 16, Math.max(h * 0.62, widest * BIG + 56));
+      const r = Math.min(w - 16, Math.max(h * 0.36, widest * BIG + 30));   // as small as the names allow: hugging the right edge
       const step = Math.min(Math.PI / n, (h * 0.27) / r);   // about a quarter of the height apart
       geo = { w, h, r, step, cx: w, cy: h / 2, spacing: r * step };
       dial.style.setProperty("--rim-x", w - r + 6 + "px");
@@ -1298,7 +1322,7 @@
     function setCurrent(i) {
       current = i;
       items.forEach((li, k) => li.classList.toggle("is-current", k === i));
-      photos.show(i % n0);                     // its photo wipes in behind the dial
+      // (its photo waits until the dial stops on it: see settle)
     }
     function place() {
       const { r, step, cx, cy } = geo;
@@ -1327,41 +1351,30 @@
       last = now;
       if (!geo || geo.h !== dial.clientHeight || geo.w !== dial.clientWidth) measure();
       if (!drag && geo.h) {
-        if (target !== null) {                  // turning to a chosen item
-          pos += (target - pos) * (1 - Math.exp(-dt / (reduceMotion ? 0.04 : 0.13)));
-          v = 0;
-          if (Math.abs(target - pos) < 0.002) { pos = target; target = null; }
+        if (tween) {                            // clicking to an item
+          const t = tween.dur ? Math.min(1, (now - tween.start) / tween.dur) : 1;
+          pos = tween.from + (tween.to - tween.from) * click(t);
+          if (t >= 1) { pos = tween.to; tween = null; place(); settle(now); }
         } else {
-          const still = hover || focus || reduceMotion || (win && win.classList.contains("is-viewing"));
-          const goal = still ? 0 : GLIDE;
-          v = goal + (v - goal) * Math.exp(-dt / (still ? 0.32 : 0.45));
-          if (Math.abs(v - goal) < (still ? 0.8 : 0.02)) v = goal;   // held: once it's slow, catch the nearest item
-          pos += v * dt;
-          if (still && v === 0) {               // ...then settle on the nearest item
-            const k = Math.round(pos);
-            pos += (k - pos) * (1 - Math.exp(-dt / 0.12));
-            if (Math.abs(k - pos) < 0.002) pos = k;
-          }
+          const held = hover || focus || reduceMotion || (win && win.classList.contains("is-viewing"));
+          const k = Math.round(pos);
+          if (Math.abs(pos - k) > 1e-4) stepTo(k, now);                   // between items: click into the nearest
+          else if (!held && now - settledAt > DWELL) stepTo(k + 1, now);  // left alone: on to the next one
         }
       }
-      const wrapped = ((pos % n) + n) % n;
-      if (target !== null) target += wrapped - pos;
-      if (drag) drag.from += wrapped - pos;
-      pos = wrapped;
       if (geo.h) place();
       raf = requestAnimationFrame(frame);
     }
     function wake() {
       if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
     }
-    const turnTo = d => { target = Math.round(target !== null ? target : pos) + d; wake(); };
+    const turnTo = d => stepTo(Math.round(tween ? tween.to : pos) + d);
 
     dial.addEventListener("pointerdown", e => {
       if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
       swallow = false;
-      target = null;
-      v = 0;                                    // grabbing the dial stops it
-      drag = { id: e.pointerId, y0: e.clientY, from: pos, moved: false, trail: [[e.timeStamp, e.clientY]] };
+      tween = null;                             // grabbing the dial stops it where it is
+      drag = { id: e.pointerId, y0: e.clientY, from: unnotch(pos), raw: unnotch(pos), moved: false, trail: [[e.timeStamp, e.clientY]] };
       wake();
     });
     dial.addEventListener("pointermove", e => {
@@ -1373,21 +1386,25 @@
         try { dial.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         dial.classList.add("is-dragging");
       }
-      pos = drag.from - dy / geo.spacing;       // drag up: the list moves up
+      drag.raw = drag.from - dy / geo.spacing * RESIST;   // drag up: the list moves up (with some resistance)
+      pos = notch(drag.raw);                    // ...catching on each item as it passes
       drag.trail.push([e.timeStamp, e.clientY]);
       if (drag.trail.length > 8) drag.trail.shift();
       wake();
     });
     const release = e => {
       if (!drag || e.pointerId !== drag.id) return;
-      if (drag.moved) {
-        const t = drag.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 100) || end;
+      const was = drag;
+      drag = null;
+      if (was.moved) {
+        // a flick carries it on a little (at most a couple of items), then it clicks onto one
+        const t = was.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 100) || end;
         const secs = (end[0] - start[0]) / 1000;
-        v = e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80 ? clamp(-(end[1] - start[1]) / secs / geo.spacing, -14, 14) : 0;
+        const v = e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80 ? -(end[1] - start[1]) / secs / geo.spacing * RESIST : 0;
+        stepTo(Math.round(was.raw + clamp(v * 0.2, -2.4, 2.4)));
         swallow = true;                         // the click after a drag doesn't pick an item
         dial.classList.remove("is-dragging");
-      }
-      drag = null;
+      } else stepTo(Math.round(pos));
       wake();
     };
     addEventListener("pointerup", release, true);
@@ -1397,10 +1414,9 @@
       if (swallow) { swallow = false; e.stopPropagation(); return; }
       const li = e.target.closest(".dial-list > li");
       if (!li) return;
-      let d = items.indexOf(li) - pos;
+      let d = items.indexOf(li) - Math.round(pos);
       d -= n * Math.round(d / n);
-      target = pos + d;
-      wake();
+      stepTo(Math.round(pos) + d);
     });
     dial.addEventListener("keydown", e => {
       const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
