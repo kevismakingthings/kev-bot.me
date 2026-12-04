@@ -85,8 +85,11 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
 - **Reel shape:** a reel photo is `"tall"` (3:4) or `"wide"` (3:2). Leave `shape` out and it follows the
   photo. Set it to crop a photo to the other shape.
 - **Under the photos page's reel: three tabs.**
-  - **what I shoot:** `services` spin on a dial. Visitors can drag it; it turns slowly on its own and
-    loops forever. Order in the list = order on the dial.
+  - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
+    `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the tab
+    while it's in the middle (it wipes in from the top-left corner). Visitors can drag the dial; it turns
+    slowly on its own and loops forever. Order in the list = order on the dial. In the editor: the photos
+    page's **Tab: what I shoot** group, with a photo picker for each.
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
     rows of `["what it is", "price"]`), then `pricing_notes` as fine print. In the editor: the photos page's
     **Tab: pricing** group.

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build ff50b07a4241] -->
+<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 78a822e96b38] -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -48,21 +48,26 @@
           </div>
           <div class="tab-panels">
           <section class="tab-panel shoot-panel is-active" id="panel-shoot" role="tabpanel" aria-labelledby="tab-shoot">
-            <div class="shoot-side">
-              <h2>what I shoot</h2>
-              <p class="dial-now" aria-hidden="true"><span class="dial-count">01 / 06</span><span class="dial-name">engagements</span></p>
-              <p class="dial-hint">Drag the dial to spin through everything I shoot.</p>
-              <a class="btn ask-btn" href="mailto:kevismakingthings@gmail.com?subject=Photo%20shoot%20question">not here? just ask!</a>
-            </div>
-            <div class="dial" aria-label="what I shoot">
-              <ul class="dial-list">
+            <h2 class="sr-only">what I shoot</h2>
+            <div class="shoot-stage">
+              <div class="shoot-photos" aria-hidden="true">
+                <div class="ph shoot-photo is-shown"><img src="/assets/img/chrisbea-0006.jpg" alt="" loading="eager"></div>
+                <div class="ph shoot-photo"><img src="/assets/img/bebfam1.jpg" alt="" loading="lazy"></div>
+                <div class="ph shoot-photo"><img src="/assets/img/babyshower1.jpg" alt="" loading="lazy"></div>
+                <div class="ph shoot-photo"><img src="/assets/img/dsc-1256-edited.jpg" alt="" loading="lazy"></div>
+                <div class="ph shoot-photo"><img src="/assets/img/konka.jpg" alt="" loading="lazy"></div>
+                <div class="ph shoot-photo"><img src="/assets/img/jaxonedits-0021.jpg" alt="" loading="lazy"></div>
+              </div>
+              <div class="dial" aria-label="what I shoot">
+                <ul class="dial-list">
                 <li>engagements</li>
                 <li>family events</li>
                 <li>portraits</li>
                 <li>weddings</li>
                 <li>pet shoots</li>
                 <li>maternity shoots</li>
-              </ul>
+                </ul>
+              </div>
             </div>
           </section>
           <section class="tab-panel pricing-panel" id="panel-pricing" role="tabpanel" aria-labelledby="tab-pricing">

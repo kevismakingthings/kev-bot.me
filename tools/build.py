@@ -615,7 +615,19 @@ def read_page(sec, images, notes, site):
         p["intro_text"] = sec.get("intro_text", "")
         p["intro_outline"] = sec.get("intro_outline", True, "bool")
         p["services_heading"] = sec.get("services_heading", "what I shoot")
-        p["services"] = sec.get("services", [], "texts")
+        # what you shoot: names on the dial, each with its own big photo behind it
+        p["services"] = []
+        for j, raw in enumerate(sec.get("services", [], "list")):
+            item = {"name": raw} if isinstance(raw, str) else raw
+            if not isinstance(item, dict):
+                notes.error(f'{where}: service {j + 1} should look like  {{ name = "weddings", photo = "IMG_2041.JPG" }}')
+                continue
+            sv = Section(item, f"{where}, service {j + 1}", notes)
+            name = sv.get("name", "", required=True)
+            ref = sv.get("photo", "")
+            img = images.photo(ref, sv.where) if ref else None
+            p["services"].append({"name": name, "photo": img, "ref": ref})
+            sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
@@ -862,18 +874,24 @@ def shots_tabs(p, box):
     Without JavaScript the tabs aren't shown and the three parts simply follow each other."""
     panels = []
     if p["services"]:
-        items = "\n".join(f'                <li>{inline(x)}</li>' for x in p["services"])
-        ask = (f'\n              <a class="btn ask-btn" href="{mailto(p["email"], p["ask_subject"])}">{inline(p["ask"])}</a>' if p["ask"] else "")
-        n = len(p["services"])
-        panels.append(("shoot", p["services_heading"], f'''<div class="shoot-side">
-              <h2>{inline(p["services_heading"])}</h2>
-              <p class="dial-now" aria-hidden="true"><span class="dial-count">01 / {n:02d}</span><span class="dial-name">{inline(p["services"][0])}</span></p>
-              <p class="dial-hint">Drag the dial to spin through everything I shoot.</p>{ask}
-            </div>
-            <div class="dial" aria-label="{esc(p["services_heading"])}">
-              <ul class="dial-list">
+        items = "\n".join(f'                <li>{inline(s["name"])}</li>' for s in p["services"])
+        photos = []
+        for i, s in enumerate(p["services"]):
+            shown = " is-shown" if i == 0 else ""
+            if s["photo"]:
+                photos.append(f'                <div class="ph shoot-photo{shown}"><img src="{esc(s["photo"].url)}" alt="" loading="{"eager" if i == 0 else "lazy"}"></div>')
+            else:
+                photos.append(f'                <div class="ph shoot-photo{shown}"><span>{esc(s["ref"] or s["name"])}</span></div>')
+        panels.append(("shoot", p["services_heading"], f'''<h2 class="sr-only">{inline(p["services_heading"])}</h2>
+            <div class="shoot-stage">
+              <div class="shoot-photos" aria-hidden="true">
+{chr(10).join(photos)}
+              </div>
+              <div class="dial" aria-label="{esc(p["services_heading"])}">
+                <ul class="dial-list">
 {items}
-              </ul>
+                </ul>
+              </div>
             </div>'''))
     if p["pricing"]:
         cards = []

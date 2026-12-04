@@ -118,9 +118,15 @@ about_tab = "about me"                    # the tab with your intro
 
 # Under the reel: three tabs (what I shoot, pricing, about me).
 services_heading = "what I shoot"         # the tab with the dial of what you shoot
-services = ["engagements", "family events", "portraits", "weddings", "pet shoots", "maternity shoots"]
-ask = "not here? just ask!"               # button next to the dial: emails you. "" hides it
-ask_subject = "Photo shoot question"      # that email's subject line
+# The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
+services = [
+  { name = "engagements", photo = "chrisbea-0006.jpg" },
+  { name = "family events", photo = "bebfam1.jpg" },
+  { name = "portraits", photo = "babyshower1.jpg" },
+  { name = "weddings", photo = "DSC_1256_edited.jpg" },
+  { name = "pet shoots", photo = "konka.jpg" },
+  { name = "maternity shoots", photo = "jaxonedits_0021.jpg" },
+]
 
 pricing_heading = "pricing"
 pricing_intro = """

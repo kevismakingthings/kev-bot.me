@@ -1217,11 +1217,48 @@
     select(Math.max(0, tabs.findIndex(t => t.getAttribute("aria-selected") === "true")), false);
   }
 
+  /* ---------- the photos behind the "what I shoot" dial ----------
+     One photo per kind of shoot. When one comes into the middle of the dial, its photo is
+     revealed by a rectangle growing from the top-left corner; the photo it covers fades a
+     little and turns more saturated on its way out. */
+  function createShootPhotos(panel) {
+    const layers = $$(".shoot-photo", panel);
+    let base = layers.findIndex(l => l.classList.contains("is-shown")), entering = -1, timer = 0;
+    const settle = () => {                      // the new photo is fully in: it becomes the base
+      clearTimeout(timer);
+      if (entering < 0) return;
+      layers.forEach((l, k) => { if (k !== entering) l.classList.remove("is-shown", "is-leaving"); });
+      layers[entering].classList.remove("is-entering");
+      layers[entering].classList.add("is-shown");
+      base = entering;
+      entering = -1;
+    };
+    layers.forEach(l => l.addEventListener("animationend", e => { if (e.animationName === "photo-reveal" && layers.indexOf(l) === entering) settle(); }));
+    return {
+      show(i) {
+        if (!layers[i] || i === (entering >= 0 ? entering : base)) return;
+        if (entering >= 0) layers[entering].classList.remove("is-entering");   // cut short: drop the half-revealed one
+        entering = i;
+        layers.forEach((l, k) => {
+          if (k === base && k !== i) { l.classList.add("is-shown", "is-leaving"); }
+          else if (k !== i) l.classList.remove("is-shown", "is-leaving", "is-entering");
+        });
+        const el = layers[i];
+        el.classList.remove("is-leaving", "is-shown", "is-entering");
+        void el.offsetWidth;                      // restart the reveal
+        el.classList.add("is-entering");
+        clearTimeout(timer);
+        timer = setTimeout(settle, reduceMotion ? 0 : 1100);   // in case the animation event never comes
+      },
+    };
+  }
+
   /* ---------- the "what I shoot" dial ----------
      The list runs along the edge of a big circle, like a dial. It turns slowly on its own
      and loops forever; drag it (mouse or finger) to spin it, and it coasts when let go.
      Hovering (or keyboard focus) settles it on the nearest item; clicking an item turns it
-     to the middle; arrow keys step through. The middle item shows next to the dial. */
+     to the middle; arrow keys step through. The middle item is the biggest, and its photo
+     fills the space behind the dial. */
   function startDial(dial) {
     if (dial._dial) { dial._dial.wake(); return; }
     const list = $(".dial-list", dial);
@@ -1238,29 +1275,30 @@
     }
     const items = [...list.children], n = items.length;
     const panel = dial.closest(".tab-panel") || dial.parentElement;
-    const nameEl = $(".dial-name", panel), countEl = $(".dial-count", panel);
+    const photos = createShootPhotos(panel);
     const win = dial.closest(".sub-window");
     const GLIDE = 0.3;                         // items per second while left alone
+    const BIG = 1.35, SMALL = 0.7;             // text size in the middle vs. away from it
     let pos = 0, v = 0, last = 0, raf = 0, hover = false, focus = false, drag = null, swallow = false, target = null, current = -1, geo = null;
     dial.classList.add("is-live");
     dial.tabIndex = 0;
     dial.setAttribute("aria-roledescription", "dial");
 
+    // the circle is centered on the right edge; its radius leaves room for the longest
+    // name (at its biggest) between the rim and that edge
     function measure() {
       const w = dial.clientWidth, h = dial.clientHeight;
-      const r = h * 0.6;                        // the circle's radius
-      const step = Math.min(Math.PI / n, 0.55); // angle between neighbours
-      const x0 = Math.min(w * 0.12, 56);        // where the middle item starts
-      geo = { w, h, r, step, cx: x0 + r, cy: h / 2, spacing: r * step };
-      dial.style.setProperty("--rim-x", x0 + 6 + "px");
+      const widest = Math.max(...items.map(li => li.offsetWidth));
+      const r = Math.min(w - 16, Math.max(h * 0.62, widest * BIG + 56));
+      const step = Math.min(Math.PI / n, (h * 0.27) / r);   // about a quarter of the height apart
+      geo = { w, h, r, step, cx: w, cy: h / 2, spacing: r * step };
+      dial.style.setProperty("--rim-x", w - r + 6 + "px");
       dial.style.setProperty("--rim-d", 2 * (r - 6) + "px");
     }
     function setCurrent(i) {
       current = i;
       items.forEach((li, k) => li.classList.toggle("is-current", k === i));
-      const o = i % n0;
-      if (countEl) countEl.textContent = `${String(o + 1).padStart(2, "0")} / ${String(n0).padStart(2, "0")}`;
-      if (nameEl) nameEl.textContent = originals[o].textContent;
+      photos.show(i % n0);                     // its photo wipes in behind the dial
     }
     function place() {
       const { r, step, cx, cy } = geo;
@@ -1268,15 +1306,16 @@
       items.forEach((li, i) => {
         let d = i - pos;
         d -= n * Math.round(d / n);             // -n/2 … n/2: the way round that's closer
-        const th = d * step, a = Math.abs(th) / (Math.PI / 2);
         if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = i; }
-        if (a > 1.1) { li.style.visibility = "hidden"; return; }
+        const th = d * step;
+        if (Math.abs(th) > Math.PI / 2) { li.style.visibility = "hidden"; return; }
         li.style.visibility = "";
         const x = cx - r * Math.cos(th), y = cy + r * Math.sin(th);
-        const s = 1 - 0.3 * Math.min(1, a);
-        // tilted a little toward the hub, so the list reads along the dial's curve
-        li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%) rotate(${(-th * 0.38).toFixed(4)}rad) scale(${s.toFixed(3)})`;
-        li.style.opacity = Math.max(0, 1 - Math.pow(Math.min(1, a), 1.6)).toFixed(3);
+        // level text, biggest in the middle and smaller further away
+        const s = SMALL + (BIG - SMALL) * Math.exp(-(d * d) / 0.45);
+        li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%) scale(${s.toFixed(3)})`;
+        const edge = Math.abs(d) / (n / 2);    // fades out before the loop's seam
+        li.style.opacity = Math.max(0, Math.min(1, 1.25 - Math.pow(edge, 1.5) * 1.4) * (0.55 + 0.45 * Math.exp(-(d * d) / 0.45))).toFixed(3);
       });
       if (best !== current) setCurrent(best);
     }
