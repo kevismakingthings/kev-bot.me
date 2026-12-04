@@ -622,8 +622,8 @@
       group("HOME window", section("home").fields, ["home"]));
     else if (v === "boot") main.append(group("Splash logo", section("splash").fields, ["splash"]), group("BIOS text", section("bios").fields, ["bios"]),
       el("p", { class: "lede", text: "Keep BIOS lines under about 45 characters so they don't wrap on phones." }));
-    else if (v === "timing") main.append(group("Boot", section("timing").fields.slice(0, 5), ["timing"]), group("Windows", section("timing").fields.slice(5, 7), ["timing"]),
-      group("Typing on HOME", section("timing").fields.slice(7), ["timing"]));
+    else if (v === "timing") main.append(group("Boot", section("timing").fields.slice(0, 4), ["timing"]), group("Windows", section("timing").fields.slice(4, 6), ["timing"]),
+      group("Typing on HOME", section("timing").fields.slice(6), ["timing"]));
     else if (v === "background") main.append(group("Background", section("background").fields, ["background"]));
     else if (v === "theme") main.append(group("Colors", section("theme").fields.filter(f => f.kind === "css"), ["theme"]), group("Fonts", section("theme").fields.filter(f => f.kind === "font"), ["theme"]));
     else if (v === "notfound") main.append(group("Page not found", section("not_found").fields, ["not_found"]));

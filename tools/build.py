@@ -489,8 +489,8 @@ def read_site(data, images, notes):
     t = Section(top.get("timing", {}, "table"), "[timing]", notes)
     ms = lambda k, d: t.get(k, d, "number")
     s["timing"] = {
-        "biosMs": ms("bios_ms", 1800), "splashMs": ms("splash_ms", 1800), "splashHoldMs": ms("splash_hold_ms", 300),
-        "repeatVisitSpeed": t.get("repeat_visit_speed", 0.3, "number"), "homeEnterMs": ms("home_enter_ms", 500),
+        "biosMs": ms("bios_ms", 600), "splashMs": ms("splash_ms", 600), "splashHoldMs": ms("splash_hold_ms", 300),
+        "homeEnterMs": ms("home_enter_ms", 500),
         "typing": {"typeMs": ms("typing_type_ms", 170), "eraseMs": ms("typing_erase_ms", 100),
                    "holdMs": ms("typing_hold_ms", 1300), "gapMs": ms("typing_gap_ms", 320)},
     }
@@ -686,7 +686,7 @@ def settings_tag(site):
     """The settings assets/site.js reads (BIOS text, timings, background, window icons, old addresses)."""
     t = site["timing"]
     data = {"biosMs": t["biosMs"], "splashMs": t["splashMs"], "splashHoldMs": t["splashHoldMs"],
-            "repeatVisitSpeed": t["repeatVisitSpeed"], "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
+            "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}

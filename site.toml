@@ -292,10 +292,9 @@ logo = '''
 #  Timing (milliseconds: 1000 = 1 second)
 # -----------------------------------------------------------------------------
 [timing]
-bios_ms = 1800              # BIOS text, first visit
-splash_ms = 1800            # splash logo: drawing + hold + fade to black (same as bios_ms = a 50/50 split)
+bios_ms = 600               # BIOS text (on a slow connection it also holds until about half has loaded)
+splash_ms = 600             # splash logo: drawing + hold + fade to black (same as bios_ms = a 50/50 split)
 splash_hold_ms = 300        # the finished logo stays up this long (part of splash_ms)
-repeat_visit_speed = 0.3    # later visits in the same browser session take this fraction of the time
 home_enter_ms = 500         # after the splash: HOME pixel-fades, fades and scales in
 window_open_ms = 640        # a page window scaling up (the dimmed background follows it)
 window_close_ms = 440       # a page window scaling back down

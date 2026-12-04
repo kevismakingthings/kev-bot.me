@@ -58,10 +58,9 @@ SECTIONS = [
           above=True, mono=True, rows=6),
     ], "after": "# Keep BIOS lines under about 45 characters so they don't wrap on phones."},
     {"id": "timing", "view": "timing", "title": "Timing", "banner": "Timing (milliseconds: 1000 = 1 second)", "fields": [
-        F("bios_ms", "ms", "BIOS screen", "BIOS text, first visit", 1800),
-        F("splash_ms", "ms", "Splash logo", "splash logo: drawing + hold + fade to black (same as bios_ms = a 50/50 split)", 1800),
+        F("bios_ms", "ms", "BIOS screen", "BIOS text (on a slow connection it also holds until about half has loaded)", 600),
+        F("splash_ms", "ms", "Splash logo", "splash logo: drawing + hold + fade to black (same as bios_ms = a 50/50 split)", 600),
         F("splash_hold_ms", "ms", "Logo hold", "the finished logo stays up this long (part of splash_ms)", 300),
-        F("repeat_visit_speed", "number", "Repeat visits", "later visits in the same browser session take this fraction of the time", 0.3, step=0.05),
         F("home_enter_ms", "ms", "HOME appearing", "after the splash: HOME pixel-fades, fades and scales in", 500),
         F("window_open_ms", "ms", "Window opening", "a page window scaling up (the dimmed background follows it)", 640),
         F("window_close_ms", "ms", "Window closing", "a page window scaling back down", 440),

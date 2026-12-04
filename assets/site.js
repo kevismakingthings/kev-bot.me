@@ -15,11 +15,10 @@
      ========================================================== */
   const SETTINGS = withSiteSettings({
     // ---- Boot: BIOS screen, then the splash logo — an even 50/50 split ----
-    biosMs: 1800,            // BIOS text, first visit
-    splashMs: 1800,          // splash logo: drawing + hold + fade to black, first visit
+    biosMs: 600,             // BIOS text
+    splashMs: 600,           // splash logo: drawing + hold + fade to black
                              // (waits longer if loading is slow). Equal numbers = a 50/50 split.
     splashHoldMs: 300,       // the finished logo stays up this long (part of splashMs)
-    repeatVisitSpeed: 0.3,   // later visits in the same browser session take this fraction of the time
     biosText: {
       title: "KevBIOS v6.09XP, An Energy Saving Ally",
       copyright: "Copyright (C) 2001-{year}, Kev_Bot Megatrends, Inc.",   // {year} = this year
@@ -92,10 +91,6 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const nextFrame = () => new Promise(r => requestAnimationFrame(r));
   const dpr = () => clamp(window.devicePixelRatio || 1, 1, 3);
-  const session = {
-    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } },
-  };
 
   /* A value that eases toward a target and can be retargeted mid-flight. */
   function tween(value) {
@@ -734,7 +729,8 @@
             part 2: splash logo, drawn row by row of pixels as
                     things load (the other half)
      ======================================================== */
-  // Durations come from SETTINGS (biosMs, splashMs, splashHoldMs, repeatVisitSpeed).
+  // Durations come from SETTINGS (biosMs, splashMs, splashHoldMs). On a slow connection the
+  // wait is shared: the BIOS holds until about half has loaded, the splash draws the rest.
   const LOGO_FADE_MS = 180;   // the finished logo fading to black (counted inside splashMs)
 
   function loadImage(src) {
@@ -780,13 +776,11 @@
 
   async function runBoot(bios, loading, logoReady) {
     const out = $(".bios-out", bios);
-    const fast = session.get("kb-booted") === "1";
-    const speed = fast ? SETTINGS.repeatVisitSpeed : 1;
     const T = SETTINGS.biosText;
     // the BIOS pauses below are relative; scale them so they add up to SETTINGS.biosMs
     const biosScale = SETTINGS.biosMs / (90 + 60 + 200 + 40 + 40 + 80 + 55 * T.drives.length);
     let skip = reduceMotion, inBios = true, setupTried = false;
-    const pause = ms => (skip ? Promise.resolve() : wait(ms * speed * (inBios ? biosScale : 1)));
+    const pause = ms => (skip ? Promise.resolve() : wait(ms * (inBios ? biosScale : 1)));
     const line = (text = "", cls) => {
       const s = document.createElement("span");
       if (cls) s.className = cls;
@@ -830,7 +824,7 @@
       await pause(60);
       line(T.cpu);
       const mem = line(`${T.memoryLabel}      0K`);
-      const TOTAL = T.memoryKB, t0 = performance.now(), dur = 200 * speed * biosScale;
+      const TOTAL = T.memoryKB, t0 = performance.now(), dur = 200 * biosScale;
       while (!skip) {
         const p = clamp((performance.now() - t0) / dur, 0, 1);
         mem.textContent = `${T.memoryLabel} ${String(Math.round((TOTAL * ease.outCubic(p)) / 1024) * 1024).padStart(6)}K`;
@@ -851,6 +845,9 @@
       const boot = line(T.starting + " ");
       boot.append(tag("", "b-caret"));
       await pause(80);
+      // slow connection: hold here (caret blinking) until about half has loaded, so the
+      // waiting is split evenly between the BIOS and the splash
+      while (!skip && !reduceMotion && loading.progress() < 0.5) await wait(40);
 
       /* ---- part 2: splash logo (~50%), drawn as loading progresses ---- */
       inBios = false;
@@ -858,12 +855,14 @@
       draw(0);
       bios.classList.add("is-splash");
       // drawing time = what's left of splashMs after the hold and the fade to black
-      const reveal = Math.max(150, (SETTINGS.splashMs - SETTINGS.splashHoldMs) * speed - LOGO_FADE_MS);
+      const reveal = Math.max(150, SETTINGS.splashMs - SETTINGS.splashHoldMs - LOGO_FADE_MS);
       const QUICK = 260;   // skipping fast-forwards the drawing instead of cutting it
+      // the logo draws the part of the loading that's left (the BIOS covered the rest)
+      const p0 = Math.min(loading.progress(), 0.999);
       let shown = 0, last = performance.now();
       for (;;) {
         const tNow = performance.now();
-        const target = loading.progress();
+        const target = clamp((loading.progress() - p0) / (1 - p0), 0, 1);
         // never ahead of the real loading, and never faster than the splash timing
         if (reduceMotion) shown = target;
         else shown = Math.min(target, shown + (tNow - last) / (skip ? QUICK : reveal));
@@ -873,7 +872,7 @@
         await nextFrame();
       }
       // let the finished logo be seen for a moment
-      await wait(reduceMotion ? 450 : skip ? 140 : SETTINGS.splashHoldMs * speed);
+      await wait(reduceMotion ? 450 : skip ? 140 : SETTINGS.splashHoldMs);
     } finally {
       removeEventListener("keydown", onKey);
       bios.removeEventListener("pointerdown", onPointer);
@@ -1913,7 +1912,6 @@
     } catch (err) {
       console.error(err);
     }
-    session.set("kb-booted", "1");
 
     // Hand-off: the logo fades to black, then the screen fades up from black
     // while the HOME window pixel-fades in (both over the same time).

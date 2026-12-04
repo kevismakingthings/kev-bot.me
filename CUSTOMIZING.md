@@ -159,8 +159,9 @@ Move the change into `site.toml`, then run `python3 tools/build.py --force` to r
 | `python3 tools/build.py --check` | Only check whether the site matches `site.toml` (changes nothing) |
 | `python3 tools/build.py --force` | Also replace files that were edited by hand |
 
-Repeat visits in the same browser tab skip most of the boot screen (`repeat_visit_speed`). To watch the
-full first-visit boot again, open the preview in a private window.
+The boot screen is short: the BIOS text, then the splash logo, about 0.6 seconds each (`bios_ms`,
+`splash_ms`). On a slow connection the wait is shared evenly: the BIOS holds until about half the site
+has loaded, and the splash logo draws the rest.
 
 ## If something goes wrong
 
