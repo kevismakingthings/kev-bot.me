@@ -37,6 +37,16 @@
   ],
   "long": 1800
  },
+ "cathy-mom-bday-kevshot-054.jpg": {
+  "w": 1800,
+  "h": 1201,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
  "chrisbea-0006.jpg": {
   "w": 1800,
   "h": 1202,
@@ -57,6 +67,15 @@
   "long": 1800
  },
  "dsc-1256-edited.jpg": {
+  "w": 1202,
+  "h": 1800,
+  "sizes": [
+   480,
+   960
+  ],
+  "long": 1800
+ },
+ "dsc-1291-edited.jpg": {
   "w": 1202,
   "h": 1800,
   "sizes": [
@@ -136,6 +155,84 @@
   "h": 1800,
   "sizes": [
    480
+  ],
+  "long": 1800
+ },
+ "r-s-final-full-res-123.jpg": {
+  "w": 1201,
+  "h": 1800,
+  "sizes": [
+   480,
+   960
+  ],
+  "long": 1800
+ },
+ "r-s-final-full-res-252.jpg": {
+  "w": 1800,
+  "h": 1013,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
+ "r-s-final-full-res-369.jpg": {
+  "w": 1800,
+  "h": 1350,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
+ "r-s-final-full-res-376.jpg": {
+  "w": 1800,
+  "h": 1202,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
+ "rodrigo-shoko-sneak-peek-10.jpg": {
+  "w": 1800,
+  "h": 1350,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
+ "rodrigo-shoko-sneak-peek-11.jpg": {
+  "w": 1800,
+  "h": 1200,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
+ "rodrigo-shoko-sneak-peek-3.jpg": {
+  "w": 1202,
+  "h": 1800,
+  "sizes": [
+   480,
+   960
+  ],
+  "long": 1800
+ },
+ "rodrigo-shoko-sneak-peek-6.jpg": {
+  "w": 1800,
+  "h": 1350,
+  "sizes": [
+   480,
+   960,
+   1440
   ],
   "long": 1800
  },

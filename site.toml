@@ -47,7 +47,7 @@ heading = "hi, i’m kev_bot"
 typed_endings = [".", "?", "...", "!"]    # typed after the heading, one after another
 # The Instagram drop-down menu, top to bottom. Delete all lines to hide the icon.
 instagram = [
-  { label = "shoots", url = "https://www.instagram.com/kev_bots.shots/", icon = "camera" },
+  { label = "shoots", url = "https://www.instagram.com/kev_bots_shots/", icon = "camera" },
   { label = "music", url = "https://www.instagram.com/kev_bot.prod/", icon = "music" },
   { label = "personal", url = "https://www.instagram.com/kev_bot.dcim/", icon = "star" },
   { label = "skate", url = "https://www.instagram.com/duck.truck.kev/", icon = "wheel" },
@@ -91,14 +91,16 @@ logo_alt = "kev_bot’s shots!"             # what screen readers say for the lo
 #   alt    what's in the photo; also the photo viewer's title
 #   shape  "tall" (3:4), "wide" (3:2), or leave it out to follow the photo
 reel = [
-  { photo = "babyshower2.jpg", alt = "Baby shower 2", shape = "tall" },
-  { photo = "babyshower1.jpg", alt = "babyshower1", shape = "wide" },
+  { photo = "R+S_FINAL_FULL_RES-252.jpg", alt = "wedding_4" },
+  { photo = "R+S_FINAL_FULL_RES-369.jpg", alt = "wedding_1" },
+  { photo = "R+S_FINAL_FULL_RES-123.jpg", alt = "wedding_2" },
+  { photo = "R+S_FINAL_FULL_RES-376.jpg", alt = "wedding_3" },
   { photo = "DSC_1256_edited.jpg", shape = "tall" },
   { photo = "bebfam1.jpg", alt = "family 1", shape = "wide" },
+  { photo = "babyshower2.jpg", alt = "Baby shower 2", shape = "tall" },
+  { photo = "babyshower1.jpg", alt = "babyshower1", shape = "wide" },
   { photo = "jaxon1.jpg", shape = "tall", alt = "100 day baby" },
   { photo = "konka2.jpg", alt = "my pet", shape = "tall" },
-  { photo = "konka.jpg", shape = "wide", alt = "my pet 2" },
-  { photo = "jaxonedits_0021.jpg", shape = "tall", alt = "maternity" },
   { photo = "chrisbea-0006.jpg", shape = "wide", alt = "proposal" },
   { photo = "chrisbea-0018.jpg", shape = "tall", alt = "proposal" },
   { photo = "skate.jpg", shape = "wide" },
@@ -120,10 +122,10 @@ about_tab = "about me"                    # the tab with your intro
 services_heading = "what I shoot"         # the tab with the dial of what you shoot
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
 services = [
-  { name = "engagements", photo = "chrisbea-0006.jpg" },
-  { name = "family events", photo = "bebfam1.jpg" },
-  { name = "portraits", photo = "babyshower1.jpg" },
-  { name = "weddings", photo = "DSC_1256_edited.jpg" },
+  { name = "proposals / engagements", photo = "chrisbea-0006.jpg" },
+  { name = "family events", photo = "cathy_mom_bday_kevshot_054.jpg" },
+  { name = "portraits", photo = "DSC_1291_edited.jpg" },
+  { name = "weddings", photo = "rodrigo_shoko_sneak_peek-10.jpg" },
   { name = "pet shoots", photo = "konka.jpg" },
   { name = "maternity shoots", photo = "jaxonedits_0021.jpg" },
 ]
@@ -134,9 +136,8 @@ Starting rates for Orange County and nearby. Every shoot is a little different, 
 """
 pricing_notes = [
   "A deposit holds your date (for weddings, a retainer). The rest is due before your gallery is delivered.",
-  "Travel beyond about 20 miles, weekends and holidays may add a fee.",
-  "Need your photos sooner? Rush editing is available for a fee.",
-  "Not sure what fits? Just ask, and I'll put together a quote.",
+  "Travel beyond about 25 miles, weekends and holidays may add a fee.",
+  "Rush editing is available for a fee.",
 ]
 
 cta_heading = "interested?"
@@ -149,28 +150,27 @@ cta_subject = "Booking a shoot"
   # items = rows of ["what it is", "price"].
 
   [[pages.pricing]]
-  name = "weddings"
-  note = "Priced by hours of coverage."
+  name = "sessions"
+  note = "Families, headshots, pets and portraits"
   items = [
-    ["6 hours of coverage", "from $1,800"],
-    ["8 hours of coverage", "from $2,500"],
-    ["engagement session (add-on)", "+ $300"],
-    ["second shooter (add-on)", "+ $400"],
+    ["one session (45-60 min.)", "from $250"],
+    ["extra time / images", "ask me"],
   ]
 
   [[pages.pricing]]
-  name = "sessions"
-  note = "Families, newborns, pets and portraits: 45 to 60 minutes, with an edited online gallery."
+  name = "weddings"
+  note = "Priced by hours of coverage."
   items = [
-    ["one session", "from $250"],
-    ["extra edited images or prints", "ask me"],
+    ["6 hours of coverage", "from $1300"],
+    ["8 hours of coverage", "from $1600"],
+    ["", ""],
   ]
 
   [[pages.pricing]]
   name = "proposals"
   note = "A flat rate, including a quick scouting call to plan the moment."
   items = [
-    ["proposal", "$400 flat"],
+    ["proposal", "$350"],
   ]
 
   [[pages.pricing]]
