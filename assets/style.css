@@ -911,8 +911,14 @@ html:not(.js) #bios { display: none; }
   right: 0;
   top: var(--strip-top, 0px);
   pointer-events: auto;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+.reel-layer .reel::after {            /* the screen's edges, where photos come in and go out, shade a little toward black */
+  content: "";
+  position: absolute;
+  inset: 4px 0;           /* just the photo strip, not the gap above and below it */
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .62), rgba(0, 0, 0, .3) 4%, rgba(0, 0, 0, 0) 13%,
+                                     rgba(0, 0, 0, 0) 87%, rgba(0, 0, 0, .3) 96%, rgba(0, 0, 0, .62));
 }
 
 /* what I shoot: a big photo filling the width of the window, with the dial over it. The
