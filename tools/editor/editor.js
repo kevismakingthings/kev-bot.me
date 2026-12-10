@@ -622,8 +622,15 @@
       group("HOME window", section("home").fields, ["home"]));
     else if (v === "boot") main.append(group("Splash logo", section("splash").fields, ["splash"]), group("BIOS text", section("bios").fields, ["bios"]),
       el("p", { class: "lede", text: "Keep BIOS lines under about 45 characters so they don't wrap on phones." }));
-    else if (v === "timing") main.append(group("Boot", section("timing").fields.slice(0, 4), ["timing"]), group("Windows", section("timing").fields.slice(4, 6), ["timing"]),
-      group("Typing on HOME", section("timing").fields.slice(6), ["timing"]));
+    else if (v === "timing") {
+      const tf = section("timing").fields, pick = keys => tf.filter(f => keys.some(k => f.key.startsWith(k)));
+      main.append(
+        group("Boot", pick(["bios_", "splash_", "home_enter"]), ["timing"]),
+        group("Windows & menus", pick(["window_", "menu_", "grain", "hover", "viewer_"]), ["timing"]),
+        group("Photos page: reel, sections, dial", pick(["reel_", "section_", "dial_", "photo_"]), ["timing"]),
+        group("Typing on HOME", pick(["typing_"]), ["timing"]),
+        el("p", { class: "lede", text: "The reel's loop speed is on the photos page (Reel speed). The photo viewer opens and closes like a window. Background speeds are under Background." }));
+    }
     else if (v === "background") main.append(group("Background", section("background").fields, ["background"]));
     else if (v === "theme") main.append(group("Colors", section("theme").fields.filter(f => f.kind === "css"), ["theme"]), group("Fonts", section("theme").fields.filter(f => f.kind === "font"), ["theme"]));
     else if (v === "notfound") main.append(group("Page not found", section("not_found").fields, ["not_found"]));
@@ -658,12 +665,11 @@
       if (p.type === "photos") {
         const by = k => fields.filter(f => k.includes(f.key));
         main.append(
-          group("Top of the page", by(["logo", "logo_alt"]), base),
-          group("Photo reel", by(["reel", "reel_speed"]), base),
-          group("Tab: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
-          group("Tab: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
-          group("Tab: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("Contact", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base));
+          group("Section 1: logo and photo reel", by(["hero_title", "logo", "logo_alt", "reel", "reel_speed"]), base),
+          group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
+          group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
+          group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
+          group("Section 4: contact, at the bottom", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base));
       } else {
         main.append(group("Content", fields, base));
       }

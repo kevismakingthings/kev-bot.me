@@ -84,19 +84,23 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   it under "Photos not added yet". So you can set up a page first and add the photos later.
 - **Reel shape:** a reel photo is `"tall"` (3:4) or `"wide"` (3:2). Leave `shape` out and it follows the
   photo. Set it to crop a photo to the other shape.
-- **Under the photos page's reel: three tabs.**
+- **The photos page is four full-window sections**, one under the other: the reel, what I shoot, pricing,
+  and about me. Scrolling, swiping or dragging slides to the next one and snaps it into place (a short drag
+  springs back). Four dots at the top right jump to each; pointing at a dot shows the section's name.
+  The names are `hero_title`, `services_heading`, `pricing_heading` and `about_tab`. In the editor: the
+  photos page's **Section 1–4** groups.
+  - **the reel:** under your logo. When the page opens it slides in from the right edge of the whole
+    screen and glides on past the window's sides, fading out at the screen's edges.
   - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
-    `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the tab
+    `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the section
     once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on
-    each item, then clicks to the next, looping forever. Visitors can drag it (with some resistance). Order in the list = order on the dial. In the editor: the photos
-    page's **Tab: what I shoot** group, with a photo picker for each.
+    each item, then clicks to the next, looping forever. Visitors can drag it (with some resistance). Order
+    in the list = order on the dial, with a photo picker for each in the editor.
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
-    rows of `["what it is", "price"]`), then `pricing_notes` as fine print. In the editor: the photos page's
-    **Tab: pricing** group.
-  - **about me:** your photo and intro (`intro_…`). The tabs' names are `services_heading`,
-    `pricing_heading` and `about_tab`.
+    rows of `["what it is", "price"]`; an empty row is left out), then `pricing_notes` as fine print.
+  - **about me:** your photo and intro (`intro_…`), with the contact block below it.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
-  editor's **Contact** group) show side by side under the "interested?" heading. They're tappable on phones.
+  editor's **Section 4: contact** group) show side by side under the "interested?" heading. They're tappable on phones.
   Leave `cta_phone` empty to hide it.
 - **`alt`** describes the photo for people using screen readers. In the reel it's also the photo
   viewer's title. Clicking a reel photo opens it full size in a window shaped exactly like the photo.
@@ -131,7 +135,7 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Layouts** (`type`):
   - `"essay"`: a big cover photo with a heading over it, then text (the about page)
   - `"article"`: sections, each with a heading, text and an optional photo beside it (tinker, hidden for now)
-  - `"photos"`: logo, scrolling photo reel, intro, services and contact buttons (the photos page)
+  - `"photos"`: logo and photo reel, what I shoot, pricing, about me and contact, as four sections (the photos page)
   - `"message"`: one short message, like "Under Construction… 🙂" (music)
 
 ## Icons
@@ -162,6 +166,12 @@ Move the change into `site.toml`, then run `python3 tools/build.py --force` to r
 The boot screen is short: the BIOS text, then the splash logo, about 0.6 seconds each (`bios_ms`,
 `splash_ms`). On a slow connection the wait is shared evenly: the BIOS holds until about half the site
 has loaded, and the splash logo draws the rest.
+
+**Every animation's timing** is in `[timing]` (the editor's **Timing** page): the boot screen, windows
+opening, closing and springing back, menus, the grain, hover effects, the photo viewer, the reel's slide-in
+and burst, each reel photo popping in, sliding between sections, the dial's rest and click, and the photo
+wipe. All in milliseconds; a bigger number is slower. Visitors who ask their device for reduced motion
+get the calm versions regardless.
 
 ## If something goes wrong
 

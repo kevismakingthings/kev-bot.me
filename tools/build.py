@@ -432,7 +432,7 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
+                     "about_tab", "hero_title", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
 
 
 def read_site(data, images, notes):
@@ -495,6 +495,20 @@ def read_site(data, images, notes):
                    "holdMs": ms("typing_hold_ms", 1300), "gapMs": ms("typing_gap_ms", 320)},
     }
     s["win_open"], s["win_close"] = ms("window_open_ms", 640), ms("window_close_ms", 440)
+    # every other animation's timing: the script's ones (JS) and the stylesheet's ones (CSS)
+    s["timing"].update({
+        "springMs": ms("window_spring_ms", 500), "reelEnterMs": ms("reel_enter_ms", 1500),
+        "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 800),
+        "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
+    })
+    s["anim_css"] = {
+        "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 65),
+        "--photo-wipe": ms("photo_wipe_ms", 900), "--photo-fade": ms("photo_fade_ms", 900),
+        "--section-rise": ms("section_rise_ms", 700),
+        "--menu-open": ms("menu_open_ms", 280), "--menu-close": ms("menu_close_ms", 160),
+        "--grain-cycle": ms("grain_ms", 640),
+        "--viewer-photo": ms("viewer_photo_ms", 300), "--hover": ms("hover_ms", 200),
+    }
     t.finish()
 
     bg = Section(top.get("background", {}, "table"), "[background]", notes)
@@ -629,6 +643,7 @@ def read_page(sec, images, notes, site):
             p["services"].append({"name": name, "photo": img, "ref": ref})
             sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
+        p["hero_title"] = sec.get("hero_title", "shots")
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
         p["pricing"] = []
@@ -679,6 +694,7 @@ def theme_tag(site):
     """The colors, fonts and window timings, as CSS variables (they override assets/style.css)."""
     css = [f"--{k.replace('_', '-')}: {v}" for k, v in site["theme"].items()]
     css += [f"--win-open: {site['win_open']:g}ms", f"--win-close: {site['win_close']:g}ms"]
+    css += [f"{k}: {v:g}ms" for k, v in site.get("anim_css", {}).items()]
     return f'<style id="kb-theme">:root {{ {"; ".join(css)}; }}</style>'
 
 
@@ -687,6 +703,8 @@ def settings_tag(site):
     t = site["timing"]
     data = {"biosMs": t["biosMs"], "splashMs": t["splashMs"], "splashHoldMs": t["splashHoldMs"],
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
+            "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
+            "sectionMs": t["sectionMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
             "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}
@@ -839,40 +857,32 @@ def page_body(p):
     reel = "\n".join("              " + box for box in p["reel"])
     seconds = max(10, round(p["reel_speed"] * max(1, len(p["reel"]))))
     box = ' class="intro-box"' if p["intro_outline"] else ""
-    tabs = shots_tabs(p, box)
     reach = []
     if p["cta_phone"]:
         tel = re.sub(r"[^\d+]", "", p["cta_phone"])
         reach.append(f'<a href="tel:{esc(tel)}"><span class="cta-label">phone</span>{esc(p["cta_phone"])}</a>')
     if p["cta_email"]:
         reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
-    contact = ("\n          <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
-    return f'''      <div class="page shots" data-page-content>
-        <section class="shots-hero">
-          {hero}
-        </section>
+    contact = ("\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
 
-        <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
-          <div class="reel-row">
-            <div class="reel-track">
-{reel}
+    # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
+    # site.js turns them into a pager (one section at a time, dots at the top right);
+    # without JavaScript they simply follow each other.
+    sections = []
+    sections.append(("shots", p["hero_title"], f'''<div class="hero-inner">
+            <div class="shots-hero">
+              {hero}
             </div>
-          </div>
-        </section>
-
-{tabs}
-
-        <section class="shots-cta">
-          <h2>{inline(p["cta_heading"])}</h2>{contact}
-          <a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>
-        </section>
-      </div>'''
-
-
-def shots_tabs(p, box):
-    """Photos page: a tabbed section under the reel (what I shoot / pricing / about me).
-    Without JavaScript the tabs aren't shown and the three parts simply follow each other."""
-    panels = []
+            <div class="reel-slot">
+              <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
+                <div class="reel-row">
+                  <div class="reel-track">
+{reel}
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>'''))
     if p["services"]:
         items = "\n".join(f'                <li>{inline(s["name"])}</li>' for s in p["services"])
         photos = []
@@ -882,21 +892,21 @@ def shots_tabs(p, box):
                 photos.append(f'                <div class="ph shoot-photo{shown}"><img src="{esc(s["photo"].url)}" alt="" loading="{"eager" if i == 0 else "lazy"}"></div>')
             else:
                 photos.append(f'                <div class="ph shoot-photo{shown}"><span>{esc(s["ref"] or s["name"])}</span></div>')
-        panels.append(("shoot", p["services_heading"], f'''<h2 class="sr-only">{inline(p["services_heading"])}</h2>
-            <div class="shoot-stage">
-              <div class="shoot-photos" aria-hidden="true">
+        sections.append(("shoot", p["services_heading"], f'''<h2 class="sr-only">{inline(p["services_heading"])}</h2>
+          <div class="shoot-stage">
+            <div class="shoot-photos" aria-hidden="true">
 {chr(10).join(photos)}
-              </div>
-              <div class="dial" aria-label="{esc(p["services_heading"])}">
-                <ul class="dial-list">
+            </div>
+            <div class="dial" aria-label="{esc(p["services_heading"])}">
+              <ul class="dial-list">
 {items}
-                </ul>
-              </div>
-            </div>'''))
+              </ul>
+            </div>
+          </div>'''))
     if p["pricing"]:
         cards = []
         for g in p["pricing"]:
-            rows = "".join(f'<div><dt>{inline(a)}</dt><dd>{inline(b)}</dd></div>' for a, b in g["items"])
+            rows = "".join(f'<div><dt>{inline(a)}</dt><dd>{inline(b)}</dd></div>' for a, b in g["items"] if a.strip() or b.strip())
             note = f'\n                <p class="price-note">{inline(g["note"])}</p>' if g["note"] else ""
             cards.append(f'''              <article class="price-card">
                 <h3>{inline(g["name"])}</h3>{note}
@@ -904,35 +914,41 @@ def shots_tabs(p, box):
               </article>''')
         intro = f'\n            <p class="price-intro">{inline(p["pricing_intro"])}</p>' if p["pricing_intro"].strip() else ""
         fine = ("\n            <ul class=\"price-notes\">" + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + "</ul>") if p["pricing_notes"] else ""
-        panels.append(("pricing", p["pricing_heading"], f'''<h2>{inline(p["pricing_heading"])}</h2>{intro}
+        sections.append(("pricing", p["pricing_heading"], f'''<div class="section-inner pricing-inner">
+            <h2>{inline(p["pricing_heading"])}</h2>{intro}
             <div class="price-grid">
 {chr(10).join(cards)}
-            </div>{fine}'''))
-    panels.append(("about", p["about_tab"], f'''{p["intro_photo"]}
-            <div>
-              <h2 id="intro-heading">{inline(p["intro_heading"])}</h2>
-              <div{box}>
-{paragraphs(p["intro_text"], "                ")}
+            </div>{fine}
+          </div>'''))
+    sections.append(("about", p["about_tab"], f'''<div class="section-inner about-inner">
+            <div class="about-me">
+              {p["intro_photo"]}
+              <div>
+                <h2 id="intro-heading">{inline(p["intro_heading"])}</h2>
+                <div{box}>
+{paragraphs(p["intro_text"], "                  ")}
+                </div>
               </div>
-            </div>'''))
-    tabs, body = [], []
-    for i, (key, label, inner) in enumerate(panels):
-        first = i == 0
-        later = "" if first else ' tabindex="-1"'
-        active = " is-active" if first else ""
-        tabs.append(f'            <button type="button" role="tab" id="tab-{key}" aria-controls="panel-{key}" '
-                    f'aria-selected="{"true" if first else "false"}"{later}>{esc(label)}</button>')
-        body.append(f'          <section class="tab-panel {key}-panel{active}" id="panel-{key}" role="tabpanel" aria-labelledby="tab-{key}">\n'
-                    f'            {inner}\n          </section>')
-    tabs, body = "\n".join(tabs), "\n".join(body)
-    return f'''        <section class="shots-tabs" data-tabs>
-          <div class="tab-list" role="tablist" aria-label="About my shoots">
-{tabs}
-          </div>
-          <div class="tab-panels">
+            </div>
+            <div class="shots-cta">
+              <h2>{inline(p["cta_heading"])}</h2>{contact}
+              <a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>
+            </div>
+          </div>'''))
+    body = "\n".join(
+        f'        <section class="snap-section {key}-section" id="section-{key}" data-title="{esc(title)}" aria-label="{esc(title)}">\n'
+        f'          {inner}\n        </section>' for key, title, inner in sections)
+    dots = "\n".join(
+        f'          <button type="button" class="pager-dot" data-go="{i}" aria-label="{esc(title)}"><span class="dot-label">{esc(title)}</span></button>'
+        for i, (key, title, inner) in enumerate(sections))
+    return f'''      <div class="page shots" data-page-content>
+        <div class="pager" data-pager>
 {body}
-          </div>
-        </section>'''
+        </div>
+        <nav class="pager-dots" aria-label="Sections">
+{dots}
+        </nav>
+      </div>'''
 
 
 def render_page(p, site, images):

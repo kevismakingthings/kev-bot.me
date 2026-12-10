@@ -39,6 +39,12 @@
 
     // ---- HOME window ----
     homeEnterMs: 500,        // HOME pixel-blur + fade + scale in, while the screen fades up from black
+    springMs: 500,           // a dragged window springing back to the center
+    reelEnterMs: 1500,       // photos page: the reel sliding in from the right edge of the screen
+    reelBurstMs: 2200,       //   its fast start easing into the normal glide
+    sectionMs: 800,          // photos page: sliding from one section to the next
+    dialRestMs: 2800,        // what-I-shoot dial: rest on each item
+    dialStepMs: 340,         //   click to the next one
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
 
     // ---- Background ----
@@ -976,8 +982,10 @@
       raf = 0;
       const dt = last ? Math.min(0.034, (now - last) / 1000) : 1 / 60;
       last = now;
-      const k = reduceMotion ? 900 : 520;     // pull strength
-      const c = reduceMotion ? 60 : 21;       // damping (60 = no bounce)
+      // pull strength and damping from the snap-back time (500ms = a quick pull with a little bounce)
+      const w = 11.4 / Math.max(0.1, SETTINGS.springMs / 1000);
+      const k = reduceMotion ? 900 : w * w;
+      const c = reduceMotion ? 60 : 0.92 * w; // (60 = no bounce)
       for (let i = 0; i < 4; i++) {           // small steps keep the spring steady
         const h = dt / 4;
         vx += (-k * x - c * vx) * h;
@@ -1047,9 +1055,10 @@
 
   // Keep Tab cycling inside a window (close button <-> links in the page)
   function trapTab(win, body) {
-    win.addEventListener("keydown", e => {
+    const onTab = e => {
       if (e.key !== "Tab") return;
-      const items = $$(FOCUSABLE, win).filter(el => el.getClientRects().length && !el.closest("[inert]"));
+      const extra = win._extraFocus ? $$(FOCUSABLE, win._extraFocus) : [];   // e.g. the photos page reel
+      const items = [...$$(FOCUSABLE, win), ...extra].filter(el => el.getClientRects().length && !el.closest("[inert]"));
       if (!items.length) return;
       const first = items[0], last = items[items.length - 1], active = document.activeElement;
       if (e.shiftKey && active === first) {
@@ -1059,7 +1068,9 @@
         e.preventDefault();
         first.focus();
       }
-    });
+    };
+    win.addEventListener("keydown", onTab);
+    win._onTab = onTab;
   }
 
   /* ---------- photos: each screen gets a copy that's just big enough ----------
@@ -1149,22 +1160,7 @@
         tile.setAttribute("aria-label", `View photo: ${label}`);
       }
     }
-    if (tracks.length && !body.dataset.viewerBound) {
-      body.dataset.viewerBound = "1";
-      const openFrom = tile => {
-        const originals = [...tile.parentElement.children].filter(t => !t.hasAttribute("aria-hidden"));
-        const i = [...tile.parentElement.children].indexOf(tile) % originals.length;   // clones map back to their original
-        viewer.open(i, true);
-      };
-      body.addEventListener("click", e => {
-        const tile = e.target.closest(".reel-track > .ph");
-        if (tile && !viewer.isOpen) openFrom(tile);
-      });
-      body.addEventListener("keydown", e => {
-        const tile = e.target.closest(".reel-track > .ph");
-        if (tile && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFrom(tile); }
-      });
-    }
+    if (tracks.length) bindReelViewer(body);
     // ...duplicate the row once so the loop is seamless, and set it gliding
     for (const track of $$(".reel-track", body)) {
       if (!track.dataset.looped) {
@@ -1178,42 +1174,76 @@
           track.append(copy);
         }
       }
-      startReel(track);
     }
-    for (const tabs of $$("[data-tabs]", body)) initTabs(tabs);
+    const win = body.closest(".sub-window"), page = win && PAGES[win.dataset.window];
+    if (page) popOutReel(page);                 // the photos page reel runs the full width of the screen
+    for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
+    for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
     for (const dial of $$(".dial", body)) startDial(dial);
   }
 
-  /* ---------- tabs (photos page: what I shoot / pricing / about me) ---------- */
-  function initTabs(root) {
-    if (root.classList.contains("is-ready")) return;
-    const tabs = $$('[role="tab"]', root);
-    const panels = tabs.map(t => root.querySelector("#" + CSS.escape(t.getAttribute("aria-controls"))));
-    if (!tabs.length || panels.some(p => !p)) return;
-    const select = (i, focus) => {
-      tabs.forEach((t, k) => {
-        const on = k === i;
-        t.setAttribute("aria-selected", String(on));
-        t.tabIndex = on ? 0 : -1;
-        panels[k].classList.toggle("is-active", on);
-        panels[k].inert = !on;
-      });
-      if (focus) tabs[i].focus({ preventScroll: true });
-      for (const d of $$(".dial", panels[i])) if (d._dial) d._dial.wake();
-      pickPhotos(panels[i]);
+  // Reel photos open the viewer (click, tap, or Enter/Space). root: the window body or the reel layer
+  function bindReelViewer(root) {
+    if (root.dataset.viewerBound) return;
+    root.dataset.viewerBound = "1";
+    const openFrom = tile => {
+      const originals = [...tile.parentElement.children].filter(t => !t.hasAttribute("aria-hidden"));
+      const i = [...tile.parentElement.children].indexOf(tile) % originals.length;   // clones map back to their original
+      viewer.open(i, true);
     };
-    tabs.forEach((t, i) => {
-      t.addEventListener("click", () => select(i, false));
-      t.addEventListener("keydown", e => {
-        const j = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
-          : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
-        if (j < 0) return;
-        e.preventDefault();
-        select(j, true);
-      });
+    root.addEventListener("click", e => {
+      const tile = e.target.closest(".reel-track > .ph");
+      if (tile && !viewer.isOpen) openFrom(tile);
     });
-    root.classList.add("is-ready");
-    select(Math.max(0, tabs.findIndex(t => t.getAttribute("aria-selected") === "true")), false);
+    root.addEventListener("keydown", e => {
+      const tile = e.target.closest(".reel-track > .ph");
+      if (tile && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFrom(tile); }
+    });
+  }
+
+  /* ---------- the photos page reel, popped out of its window ----------
+     The reel is moved into a layer above the window that spans the whole screen, so it
+     slides in from the screen's right edge and leaves past the left one, as if it came out
+     of the window. Its slot in the first section keeps the room; every frame the reel is
+     lined up with the slot and clipped to the window's height (so it moves with the
+     sections). */
+  function popOutReel(page) {
+    const slot = $(".reel-slot", page.body), reel = slot && $(".reel", slot);
+    if (!reel || page.reelLayer) return;
+    const layer = document.createElement("div");
+    layer.className = "reel-layer is-hidden";
+    layer.ownerWin = page.win;
+    windowsRoot.append(layer);
+    layer.append(reel);
+    page.reelLayer = layer;
+    page.reelSlot = slot;
+    page.win._extraFocus = layer;
+    if (page.win._onTab) layer.addEventListener("keydown", page.win._onTab);
+    layer.addEventListener("focusin", () => { if (page.pager) page.pager.goTo(0); });
+    bindReelViewer(layer);
+    fitReel(page);
+    if (page.win.classList.contains("is-open")) followReel(page);
+  }
+  // where an element sits in its window's final layout (ignores the window's open/close scaling)
+  function followReel(page) {
+    const layer = page.reelLayer;
+    if (!layer) return;
+    layer.classList.remove("is-hidden");
+    if (page.reelRaf) return;
+    const step = () => {
+      page.reelRaf = 0;
+      if (!page.win.classList.contains("is-open")) { layer.classList.add("is-hidden"); return; }
+      // where the reel's slot is on screen right now: this follows the sections sliding,
+      // the window being dragged around, and the window scaling open
+      const body = page.body, br = body.getBoundingClientRect(), k = body.offsetHeight ? br.height / body.offsetHeight : 1;
+      const top = page.reelSlot.getBoundingClientRect().top;
+      const bodyTop = br.top + body.clientTop * k, bodyBottom = bodyTop + body.clientHeight * k;
+      layer.style.setProperty("--strip-top", Math.round(top) + "px");
+      layer.style.setProperty("--clip-top", Math.max(0, bodyTop) + "px");
+      layer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
+      page.reelRaf = requestAnimationFrame(step);
+    };
+    step();
   }
 
   /* ---------- the photos behind the "what I shoot" dial ----------
@@ -1274,10 +1304,10 @@
       }
     }
     const items = [...list.children], n = items.length;
-    const panel = dial.closest(".tab-panel") || dial.parentElement;
+    const panel = dial.closest(".snap-section") || dial.parentElement;
     const photos = createShootPhotos(panel);
     const win = dial.closest(".sub-window");
-    const DWELL = 2800;                        // ms it rests on an item before clicking to the next
+    const DWELL = SETTINGS.dialRestMs;         // ms it rests on an item before clicking to the next
     const RESIST = 0.55;                       // the dial moves this much of the way you drag it
     const DETENT = 0.75;                       // how strongly it catches on each item while dragged
     const BIG = 1.22, SMALL = 0.72;            // text size in the middle vs. away from it
@@ -1293,7 +1323,7 @@
     const click = t => { const c = 1.25; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // ease out, a hair past
     function stepTo(k, now = performance.now()) {
       const dist = Math.abs(k - pos);
-      tween = { from: pos, to: k, start: now, dur: reduceMotion ? 0 : 340 + 110 * Math.min(3, dist) };
+      tween = { from: pos, to: k, start: now, dur: reduceMotion ? 0 : SETTINGS.dialStepMs * (1 + 0.32 * Math.min(3, dist)) };
       wake();
     }
     // fully on an item and stopped: now its photo wipes in
@@ -1344,9 +1374,10 @@
     }
     function frame(now) {
       raf = 0;
-      const shown = dial.isConnected && (!win || win.classList.contains("is-open")) && !dial.closest(".tab-panel:not(.is-active)");
+      const shown = dial.isConnected && (!win || win.classList.contains("is-open")) && !dial.closest(".snap-section:not(.is-current)");
       if (!shown) { last = 0; return; }        // sleeps while its window or tab is closed
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      if (!last && !tween) settledAt = now;      // just woke up (window opened, section arrived): a full rest first
       last = now;
       if (!geo || geo.h !== dial.clientHeight || geo.w !== dial.clientWidth) measure();
       if (!drag && geo.h) {
@@ -1442,11 +1473,13 @@
      A click or tap that doesn't move opens the photo as before. */
   function startReel(track) {
     if (track._reel) { track._reel.wake(); return; }
-    const row = track.parentElement, reel = track.closest(".reel") || row, win = track.closest(".sub-window");
+    const row = track.parentElement, reel = track.closest(".reel") || row;
+    const win = track.closest(".sub-window") || (track.closest(".reel-layer") || {}).ownerWin || null;
     let offset = 0, v = 0, last = 0, raf = 0, hover = false, focus = false, drag = null, swallowClick = false;
     // opening burst: a push that rises fast, then fades into the normal glide
-    const RISE = 0.32;                  // seconds to the burst's top speed
+    const RISE = Math.max(0.05, SETTINGS.reelBurstMs / 7000);   // seconds to the burst's top speed
     let introAt = -1, introPeak = 0, enterTimer = 0;
+    let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
     // one loop = the distance from the first photo to its copy (the row is doubled)
     const period = () => {
@@ -1481,7 +1514,13 @@
         offset += (v + burst) * dt;
       }
       if (p > 0) offset = ((offset % p) + p) % p;
-      track.style.transform = `translate3d(${-offset.toFixed(2)}px, 0, 0)`;
+      let enter = 0;
+      if (enterAt >= 0) {
+        const t = clamp((now - enterAt) / Math.max(1, SETTINGS.reelEnterMs), 0, 1);
+        enter = enterFrom * (1 - ease.outCubic(t));
+        if (t >= 1) enterAt = -1;
+      }
+      track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
       raf = requestAnimationFrame(frame);
     }
     function wake() {
@@ -1500,6 +1539,7 @@
       const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       if (!drag.moved) {
         if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;   // not a sideways drag (yet)
+        if (document.querySelector(".pager.is-dragging")) { drag = null; return; }   // it's turning the page
         drag.moved = true;
         try { row.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         row.classList.add("is-dragging");
@@ -1555,6 +1595,7 @@
       introPeak = distance / (RISE * Math.E);
       introAt = performance.now() + 140;
       v = 0;
+      if (track.closest(".reel-layer")) { enterAt = performance.now(); enterFrom = row.clientWidth; }   // from past the right edge
       [...track.children].forEach((tile, i) => tile.style.setProperty("--i", Math.min(i, 14)));
       reel.classList.remove("is-entering");
       void reel.offsetWidth;                   // restart the entrance animation
@@ -1605,7 +1646,7 @@
 
     function reelTiles() {
       const page = PAGES[current];
-      const track = page && page.body && $(".reel-track", page.body);
+      const track = page && $(".reel-track", page.reelLayer || page.body);
       return track ? [...track.children].filter(t => !t.hasAttribute("aria-hidden")) : [];
     }
 
@@ -1729,20 +1770,206 @@
     fitReel(page);
   }
 
-  // Photos page: shrink the reel (if needed) so the heading and the whole reel
-  // fit in the window without scrolling. Never grows past its normal size.
+  // Photos page: the reel fits in the first section under the logo (never taller than its
+  // normal size), and its slot keeps that much room while the reel floats above the window
   function fitReel(page) {
-    const body = page.body, reel = $(".reel", body);
+    const body = page.body;
+    const reel = page.reelLayer ? $(".reel", page.reelLayer) : $(".reel", body);
     if (!reel) return;
-    page.win.style.removeProperty("--reel-h");
-    const tile = $(".reel-track > .ph", body);
+    const holders = [page.win, page.reelLayer].filter(Boolean);
+    holders.forEach(h => h.style.removeProperty("--reel-h"));
+    const tile = $(".reel-track > .ph", reel);
     const full = tile ? tile.offsetHeight : 0;
     if (!full) return;
-    let above = 0;   // everything stacked above the reel inside the page
-    for (let el = reel.previousElementSibling; el; el = el.previousElementSibling) above += el.offsetHeight;
+    const hero = $(".shots-hero", body), inner = $(".hero-inner", body);
+    const pad = inner ? parseFloat(getComputedStyle(inner).paddingTop) * 2 : 0;
     const extra = reel.offsetHeight - full;   // the reel's own padding
-    const room = Math.floor(body.clientHeight - above - extra - 4);
-    page.win.style.setProperty("--reel-h", Math.max(120, Math.min(full, room)) + "px");
+    const room = Math.floor(body.clientHeight - (hero ? hero.offsetHeight : 0) - extra - pad - 8);
+    const h = Math.max(100, Math.min(full, Math.floor(room * 0.7)));   // about 70% of the room under the logo
+    holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
+    if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
+  }
+
+  /* ---------- photos page: one full-window section at a time ----------
+     The sections slide past like pages: the wheel, a drag (mouse or finger, with some
+     resistance), the keyboard or the dots move one section; let go between two and it snaps
+     to the nearer one. A section taller than the window scrolls inside itself first. */
+  function initPager(pager, body, page) {
+    if (pager._pager) return;
+    const sections = $$(":scope > .snap-section", pager);
+    const dots = $$(".pager-dot", body);
+    if (!sections.length) return;
+    pager.classList.add("is-paged");
+    body.classList.add("has-pager");
+    let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
+    const H = () => body.clientHeight || 1;
+    const RESIST = 0.55;
+    const apply = () => { pager.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; };
+    function setIndex(i) {
+      const changed = i !== index;
+      index = i;
+      sections.forEach((sec, k) => sec.classList.toggle("is-current", k === i));
+      dots.forEach((d, k) => d.setAttribute("aria-current", String(k === i)));
+      for (const d of $$(".dial", sections[i])) if (d._dial) d._dial.wake();
+      return changed;
+    }
+    function arrive(sec) {                     // the new section's content rises in
+      sec.classList.remove("is-arriving");
+      void sec.offsetWidth;
+      sec.classList.add("is-arriving");
+      clearTimeout(sec._arriveTimer);
+      sec._arriveTimer = setTimeout(() => sec.classList.remove("is-arriving"), cssMs("--section-rise", 700) + 400);
+    }
+    function goTo(i, opts = {}) {
+      i = clamp(i, 0, sections.length - 1);
+      if (setIndex(i) && !opts.instant) arrive(sections[i]);
+      const dur = reduceMotion || opts.instant ? 0 : SETTINGS.sectionMs * (opts.snapBack ? 0.55 : 1);
+      anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic };
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+    function tick(now) {
+      raf = 0;
+      if (anim) {
+        const t = anim.dur ? clamp((now - anim.start) / anim.dur, 0, 1) : 1;
+        y = anim.from + (anim.to - anim.from) * anim.ease(t);
+        if (t >= 1) { y = anim.to; anim = null; }
+      }
+      if (fling) {                              // a tall section coasting after a flick
+        const sec = sections[index], dt = Math.min(0.05, (now - fling.last) / 1000);
+        fling.last = now;
+        sec.scrollTop += fling.v * dt;
+        fling.v *= Math.exp(-dt / 0.32);
+        if (Math.abs(fling.v) < 20) fling = null;
+      }
+      apply();
+      if (anim || fling) raf = requestAnimationFrame(tick);
+    }
+    const scrollable = (sec, dir) => sec.scrollHeight > sec.clientHeight + 1 &&
+      (dir > 0 ? sec.scrollTop + sec.clientHeight < sec.scrollHeight - 1 : sec.scrollTop > 0);
+
+    // wheel / trackpad: one section per gesture (a tall section scrolls itself first)
+    function onWheel(e) {
+      if (viewer.isOpen) return;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H() : 1);
+      if (!dy || Math.abs(e.deltaX) > Math.abs(dy)) return;
+      const sec = sections[index];
+      if (!e.target.closest(".reel-layer") && sec.contains(e.target) && scrollable(sec, dy)) return;   // native scroll
+      e.preventDefault();
+      const now = performance.now();
+      if (now < wheelLock) { wheelLock = Math.max(wheelLock, now + 160); return; }   // let a gesture's tail die down
+      wheelSum += dy;
+      clearTimeout(wheelReset);
+      wheelReset = setTimeout(() => { wheelSum = 0; }, 220);
+      if (Math.abs(wheelSum) > 36) {
+        const to = clamp(index + Math.sign(wheelSum), 0, sections.length - 1);
+        wheelSum = 0;
+        if (to !== index) { goTo(to); wheelLock = now + SETTINGS.sectionMs * 0.85; }
+      }
+    }
+    body.addEventListener("wheel", onWheel, { passive: false });
+    if (page && page.reelLayer) page.reelLayer.addEventListener("wheel", onWheel, { passive: false });
+
+    // drag (mouse or finger): follows with resistance, snaps on release. A press on the
+    // popped-out reel counts too: sideways it drags the reel, up/down it turns the page.
+    let swallowClick = false;
+    const onDown = e => {
+      if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+      swallowClick = false;
+      if (e.target.closest(".dial, input, textarea, select, label, .pager-dots")) return;
+      if (e.pointerType === "mouse" && e.target.closest("a, button") && !e.target.closest(".reel")) return;   // mouse: links stay links
+      fling = null;
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, last: e.clientY, moved: false, from: y, trail: [[e.timeStamp, e.clientY]] };
+    };
+    const onMove = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y0, dx = e.clientX - drag.x0;
+      if (!drag.moved) {
+        if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return;
+        if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { drag = null; return; }   // it's dragging the reel
+        drag.moved = true;
+        anim = null;
+        drag.from = y;
+        try { pager.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
+        pager.classList.add("is-dragging");
+      }
+      let step = e.clientY - drag.last;        // this move, in screen pixels (down = positive)
+      drag.last = e.clientY;
+      const sec = sections[index];
+      // a tall section scrolls itself first, then the pager takes over
+      if (Math.abs(y - index * H()) < 0.5 && scrollable(sec, -step)) {
+        const before = sec.scrollTop;
+        sec.scrollTop -= step;
+        step += sec.scrollTop - before;        // whatever the section couldn't take
+        drag.from = y + step * RESIST;         // keep the pager where it is
+        drag.inner = true;
+      }
+      const edge = (index === 0 && step > 0 && y <= 0) || (index === sections.length - 1 && step < 0 && y >= index * H());
+      y -= step * (edge ? RESIST * 0.4 : RESIST);
+      drag.trail.push([e.timeStamp, e.clientY]);
+      if (drag.trail.length > 8) drag.trail.shift();
+      apply();
+    };
+    for (const el of [pager, page && page.reelLayer].filter(Boolean)) {
+      el.addEventListener("pointerdown", onDown);
+      el.addEventListener("pointermove", onMove);
+      // the click that ends a drag doesn't follow a link or open a photo
+      el.addEventListener("click", e => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    }
+    const release = e => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      const was = drag;
+      drag = null;
+      pager.classList.remove("is-dragging");
+      if (!was.moved) return;
+      swallowClick = true;
+      const t = was.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 100) || end;
+      const secs = (end[0] - start[0]) / 1000;
+      const v = e && e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80 ? (end[1] - start[1]) / secs : 0;   // px/s, down = positive
+      const off = y - index * H();
+      if (Math.abs(off) < 1 && was.inner && Math.abs(v) > 200) { fling = { v: -v, last: performance.now() }; if (!raf) raf = requestAnimationFrame(tick); return; }
+      let to = index;
+      if (off > H() * 0.18 || v < -650) to = index + 1;
+      else if (off < -H() * 0.18 || v > 650) to = index - 1;
+      to = clamp(to, 0, sections.length - 1);
+      goTo(to, { snapBack: to === index });
+    };
+    addEventListener("pointerup", release, true);
+    addEventListener("pointercancel", release, true);
+    pager.addEventListener("lostpointercapture", e => { if (e.target === pager) release(e); });
+
+    // keyboard
+    body.addEventListener("keydown", e => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || viewer.isOpen) return;
+      if (e.target.closest("input, textarea, select, .dial")) return;
+      const sec = sections[index];
+      const dir = { PageDown: 1, ArrowDown: 1, " ": e.shiftKey ? -1 : 1, PageUp: -1, ArrowUp: -1 }[e.key];
+      if (dir) {
+        if (scrollable(sec, dir)) { sec.scrollBy({ top: dir * sec.clientHeight * 0.8, behavior: reduceMotion ? "auto" : "smooth" }); e.preventDefault(); return; }
+        e.preventDefault();
+        goTo(index + dir);
+      } else if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        goTo(e.key === "Home" ? 0 : sections.length - 1);
+      }
+    });
+    // Tab into another section: go to it; the window body itself never scrolls
+    body.addEventListener("focusin", e => {
+      const k = sections.findIndex(sec => sec.contains(e.target));
+      if (k >= 0 && k !== index) goTo(k);
+    });
+    body.addEventListener("scroll", () => { if (body.scrollTop) body.scrollTop = 0; });
+    dots.forEach((d, k) => d.addEventListener("click", () => goTo(k)));
+
+    const api = {
+      goTo,
+      offset: () => y,
+      reset() { anim = null; fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
+      resize() { anim = null; y = index * H(); apply(); },
+    };
+    pager._pager = api;
+    if (page) page.pager = api;
+    setIndex(0);
+    apply();
   }
 
   function openPage(id) {
@@ -1762,7 +1989,9 @@
     drops.close();
     pendingFocus = null;
     win.classList.add("is-open");
-    for (const t of $$(".reel-track", win)) if (t._reel) t._reel.intro();
+    if (page.pager) page.pager.reset();      // always opens on the first section
+    if (page.reelLayer) followReel(page);
+    for (const t of $$(".reel-track", page.reelLayer || win)) if (t._reel) t._reel.intro();
     for (const d of $$(".dial", win)) if (d._dial) d._dial.wake();
     backdrop.classList.add("is-on");
     desktop.inert = true;
@@ -1771,6 +2000,7 @@
     document.title = page.docTitle || `${page.title} – kev_bot`;
     updateBodySize(page);
     pickPhotos(page.body);
+    if (page.reelLayer) pickPhotos(page.reelLayer);
     requestAnimationFrame(() => { if (current === id) page.body.focus({ preventScroll: true }); });
   }
 
@@ -1780,6 +2010,7 @@
     if (viewer.isOpen) viewer.close();
     if (page.drag) page.drag.letGo();
     page.win.classList.remove("is-open");
+    if (page.reelLayer) page.reelLayer.classList.add("is-hidden");
     backdrop.classList.remove("is-on");
     bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);
     current = null;
@@ -1864,7 +2095,13 @@
   addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (current) { updateBodySize(PAGES[current]); pickPhotos(PAGES[current].body); }
+      if (current) {
+        const page = PAGES[current];
+        updateBodySize(page);
+        if (page.pager) page.pager.resize();
+        pickPhotos(page.body);
+        if (page.reelLayer) pickPhotos(page.reelLayer);
+      }
       viewer.fit();
       if (home.ghosted && !entering) home.snapshot();
     }, 120);
