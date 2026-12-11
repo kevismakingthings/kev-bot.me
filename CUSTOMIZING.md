@@ -84,19 +84,49 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   it under "Photos not added yet". So you can set up a page first and add the photos later.
 - **Reel shape:** a reel photo is `"tall"` (3:4) or `"wide"` (3:2). Leave `shape` out and it follows the
   photo. Set it to crop a photo to the other shape.
-- **Under the photos page's reel: three tabs.**
-  - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
-    `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the tab
+- **The photos page is four full-window sections**, one under the other: the reel, what I shoot, pricing,
+  and about me. Scrolling, swiping or dragging slides to the next one and snaps it into place (a short drag
+  springs back). Each section animates as it arrives: the reel's photos pop in again; the shoot photo
+  settles from a slight zoom as the heading drops in; the price cards pop up one after another; the about
+  photo comes in from the left and its text from the right. Four dots at the top right jump to each; pointing at a dot shows the section's name.
+  The names are `hero_title`, `services_heading`, `pricing_heading` and `about_tab`. In the editor: the
+  photos page's **Section 1–4** groups.
+  - **The window is light peach.** To change the color, edit `--shots-bg` (or the `#ffe8d6` after it) in
+    `assets/style.css`, on the line that says "the photos window: light peach".
+  - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
+    the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
+    there for the other sections. Back at the top it grows back into the center. It's always above
+    everything (so are the dots). Clicking it goes back to the reel.
+  - **the reel:** its photos take up `reel_height` percent of the window's height (58), under the logo.
+    Below them, `reel_caption` ("frame -> feeling") scrolls left on a loop in big pixel letters:
+    frame → feeling → frame → feeling …. Type `->` for an arrow; it's drawn in pixels to match the letters.
+    Leave `reel_caption` empty and the reel fills the window under the logo. When the page opens the reel
+    and the scrolling text slide in together from the window's right side and ease into their glide, the
+    photos popping in one after another. As a photo leaves the window (from half of it past the
+    side), it goes blocky and loses its color; coming in, the other way round. The photos glide at the same
+    speed as the scrolling text, and pointing at the reel slows both right down. (`reel_speed`, seconds
+    per photo, only sets the speed when `reel_caption` is empty.)
+  - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,
+    the current name level in the middle and the others leaning away around the rim, with
+    `services_heading` ("what I shoot") just above it. Each entry in `services` is
+    `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the section
     once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on
-    each item, then clicks to the next, looping forever. Visitors can drag it (with some resistance). Order in the list = order on the dial. In the editor: the photos
-    page's **Tab: what I shoot** group, with a photo picker for each.
+    each item, then clicks to the next, looping forever. Visitors turn it by dragging or swiping left and
+    right (with some resistance), a sideways trackpad swipe, the left/right arrow keys, or the arrow buttons
+    at either end; dragging up or down still slides to the next section. Order in the list = order on the
+    dial, with a photo picker for each in the editor. Long names shrink to fit narrow windows.
+    **Phone photos:** add `photo_mobile = "IMG_2042.JPG"` to an entry (in the editor: the **phone** picker
+    under its name) and phones, and tablets held upright, show that photo instead. Their screens are tall,
+    so a tall photo usually fits better. Each screen only downloads the photo it shows.
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
-    rows of `["what it is", "price"]`), then `pricing_notes` as fine print. In the editor: the photos page's
-    **Tab: pricing** group.
-  - **about me:** your photo and intro (`intro_…`). The tabs' names are `services_heading`,
-    `pricing_heading` and `about_tab`.
+    rows of `["what it is", "price"]`; an empty row is left out), then `pricing_notes` as fine print.
+    The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
+    two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
+    label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
+  - **about me:** your photo and intro (`intro_…`) side by side (one above the other on a phone), with the
+    contact block below it.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
-  editor's **Contact** group) show side by side under the "interested?" heading. They're tappable on phones.
+  editor's **Section 4: contact** group) show side by side under the "interested?" heading. They're tappable on phones.
   Leave `cta_phone` empty to hide it.
 - **`alt`** describes the photo for people using screen readers. In the reel it's also the photo
   viewer's title. Clicking a reel photo opens it full size in a window shaped exactly like the photo.
@@ -116,7 +146,7 @@ blocks when the image is *small*, one image pixel per block (`logo-pixel-blocks.
 
 **Logos and icons** (the photos page `logo`, the splash `logo`, `favicon`, and any `icon` that's an image)
 also go in `originals/` and are used as they are, not resized. The photos page logo gets its empty
-see-through border trimmed off automatically, so it sits right above the reel.
+see-through border trimmed off automatically, so it sits neatly in the window's top left corner.
 
 ## Pages
 
@@ -128,10 +158,16 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Remove a page:** delete its block, or add `hidden = true` to hide it for now and keep its content
   (that's how skate and tinker are kept). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
+- **Sticker:** any page can have one: `sticker = "kevbotskate.gif"` (a GIF or PNG from `originals/`,
+  used as-is so an animated GIF stays animated). It pops out beside the page's window with a little
+  stretch and squash as the window opens, and zips back in when it closes. On phones it stands on top of
+  the window instead (the window moves down a little to make room). `sticker_size` is its size in pixels
+  on a computer, `sticker_alt` describes it for screen readers ("" = just decoration), and `sticker = ""`
+  (or no `sticker`) means none. In the editor: each page's **Sticker** group. The about page has one.
 - **Layouts** (`type`):
   - `"essay"`: a big cover photo with a heading over it, then text (the about page)
   - `"article"`: sections, each with a heading, text and an optional photo beside it (tinker, hidden for now)
-  - `"photos"`: logo, scrolling photo reel, intro, services and contact buttons (the photos page)
+  - `"photos"`: logo and photo reel, what I shoot, pricing, about me and contact, as four sections (the photos page)
   - `"message"`: one short message, like "Under Construction… 🙂" (music)
 
 ## Icons
@@ -162,6 +198,13 @@ Move the change into `site.toml`, then run `python3 tools/build.py --force` to r
 The boot screen is short: the BIOS text, then the splash logo, about 0.6 seconds each (`bios_ms`,
 `splash_ms`). On a slow connection the wait is shared evenly: the BIOS holds until about half the site
 has loaded, and the splash logo draws the rest.
+
+**Every animation's timing** is in `[timing]` (the editor's **Timing** page): the boot screen, windows
+opening, closing and springing back, menus, the grain, hover effects, the photo viewer, the reel's slide-in
+and burst, each reel photo popping in (`reel_tile_stagger_ms` is the gap between one photo and the next),
+sliding between sections, the dial's rest and click, the photo wipe, and a page's sticker popping out and
+zipping back. All in milliseconds; a bigger number is slower. Visitors who ask their device for reduced motion
+get the calm versions regardless.
 
 ## If something goes wrong
 

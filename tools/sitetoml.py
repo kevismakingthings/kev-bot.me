@@ -64,6 +64,24 @@ SECTIONS = [
         F("home_enter_ms", "ms", "HOME appearing", "after the splash: HOME pixel-fades, fades and scales in", 500),
         F("window_open_ms", "ms", "Window opening", "a page window scaling up (the dimmed background follows it)", 640),
         F("window_close_ms", "ms", "Window closing", "a page window scaling back down", 440),
+        F("window_spring_ms", "ms", "Window snap-back", "a dragged window springing back to the center", 500),
+        F("menu_open_ms", "ms", "Menus opening", "the Instagram / email drop-downs rolling open", 280),
+        F("menu_close_ms", "ms", "Menus closing", "  ...and rolling closed", 160),
+        F("grain_ms", "ms", "Grain flicker", "one cycle of the grain behind an open window", 640),
+        F("hover_ms", "ms", "Hover effects", "buttons, dots and photos reacting to the mouse", 200),
+        F("viewer_photo_ms", "ms", "Photo viewer fade", "a full-size photo fading in when it's opened or changed", 300),
+        F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the right edge of the window", 1500),
+        F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
+        F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
+        F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
+        F("section_ms", "ms", "Section scroll", "photos page: sliding from one section to the next", 800),
+        F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 700),
+        F("dial_rest_ms", "ms", "Dial rest", "what-I-shoot dial: how long it rests on each item", 2800),
+        F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
+        F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),
+        F("photo_fade_ms", "ms", "Photo fade-out", "  the old photo fading and losing its color", 900),
+        F("sticker_in_ms", "ms", "Sticker pop-out", "a page's sticker popping out beside its window", 750),
+        F("sticker_out_ms", "ms", "Sticker exit", "  ...and zipping back as the window closes", 260),
         F("typing_type_ms", "ms", "Typing: per letter", "the typed ending after the HOME heading: per letter typed", 170),
         F("typing_erase_ms", "ms", "Typing: per erased letter", "  per letter erased", 100),
         F("typing_hold_ms", "ms", "Typing: hold", "  how long a finished ending stays", 1300),
@@ -121,6 +139,17 @@ PAGE_COMMON = [
     F("type", "select", "Layout", "", "message", options=list(PAGE_TYPES)),
 ]
 
+# any page can have a sticker: a GIF or PNG that pops out beside its window when it opens
+STICKER_FIELDS = [
+    F("sticker", "graphic", "Sticker", 'a GIF or PNG that pops out beside the window when it opens ("" = none)', "",
+      blank_before=True,
+      help="Pops out beside the window (with a little squash and stretch) as the window opens, and zips back in "
+           "when it closes. Used as-is, so an animated GIF stays animated; pixel art stays crisp. On phones it "
+           "stands on top of the window."),
+    F("sticker_alt", "text", "Sticker description", 'what screen readers say for it ("" = just decoration)', ""),
+    F("sticker_size", "number", "Sticker size", "in pixels on a computer (phones show it smaller)", 192, step=8),
+]
+
 PAGE_FIELDS = {
     "essay": [
         F("cover", "photo", "Cover photo", "the photo behind the heading (gets a bigger web copy)"),
@@ -132,28 +161,39 @@ PAGE_FIELDS = {
         F("sections", "sections", "Sections", "", []),
     ],
     "photos": [
-        F("logo", "graphic", "Logo", "", help="Centered at the top. Its empty see-through border is cut off automatically. "
-                                               "No logo: the description below shows as a text heading.",
-          above_note="Top of the page: your logo, centered. Its empty see-through border is cut off\n"
-                     "automatically. Without a logo (logo = \"\"), logo_alt shows as a text heading."),
+        F("logo", "graphic", "Logo", "", help="Small, at the top left of the window, and always there while the page is open "
+                                               "(click it to go back to the top). Its empty see-through border is cut off "
+                                               "automatically. No logo: the description below shows as a text heading.",
+          above_note="Your logo: small, at the top left of the window while the page is open (click it: back to\n"
+                     "the top). Its empty see-through border is cut off automatically. Without a logo\n"
+                     "(logo = \"\"), logo_alt shows as a text heading."),
         F("logo_alt", "text", "Logo description", "what screen readers say for the logo"),
+        F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
                                                          "  photo  file name in originals/ (or a web copy already in assets/img)\n"
                                                          "  alt    what's in the photo; also the photo viewer's title\n"
                                                          "  shape  \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo"),
-        F("reel_speed", "number", "Reel speed", "seconds per photo to glide by (bigger = slower)", 17, step=1),
+        F("reel_speed", "number", "Reel speed", "seconds per photo (bigger = slower); with reel_caption set, it matches the text instead", 17, step=1),
+        F("reel_height", "number", "Reel height", "% of the window's height the reel's photos take up", 70, step=5),
+        F("reel_caption", "text", "Text under the reel", 'scrolls by under the reel on a loop; -> is an arrow ("" = none)', "",
+          help="Big text scrolling across under the reel, in the first section, repeated on a loop "
+               "(\"frame -> feeling\" runs frame -> feeling -> frame -> feeling ...). Type -> for an arrow."),
         F("intro_photo", "photo", "Intro photo", "", blank_before=True),
         F("intro_photo_alt", "text", "Intro photo description"),
         F("intro_heading", "text", "Intro heading"),
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
         F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
-        F("about_tab", "text", "About tab name", 'the tab with your intro', "about me"),
-        F("services_heading", "text", "What-I-shoot tab name", "the tab with the dial of what you shoot", "what I shoot",
-          blank_before=True, above_note="Under the reel: three tabs (what I shoot, pricing, about me)."),
+        F("about_tab", "text", "About section's name", 'the last section: your intro and contact; shown by its dot', "about me"),
+        F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
+          blank_before=True, above_note="The page is four full-window sections you scroll (or swipe) between, each snapping into\n"
+                                        "place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each."),
         F("services", "services", "What you shoot (the dial)", "", [],
-          above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.",
-          help="The dial in the what-I-shoot tab, in order. Each one's photo fills the tab while it's in the middle."),
-        F("pricing_heading", "text", "Pricing tab name", "", "pricing", blank_before=True),
+          above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
+                     "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
+          help="The dial in the what-I-shoot section, in order. Each one's photo fills the section while it's in the middle. "
+               "Each kind can have a second photo for phones (and tablets held upright), which have a tall screen: "
+               "a tall photo usually fits better there."),
+        F("pricing_heading", "text", "Pricing section's name", "", "pricing", blank_before=True),
         F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
         F("pricing", "pricing", "Price list", "", [],
           help="Each group is one card: a name, a short note, and rows of what it is and what it costs."),
@@ -391,7 +431,7 @@ def dump(data):
             if not isinstance(p, dict):
                 continue
             out.extend(["", "[[pages]]"])
-            fields = PAGE_COMMON + PAGE_FIELDS.get(p.get("type"), [])
+            fields = PAGE_COMMON + PAGE_FIELDS.get(p.get("type"), []) + STICKER_FIELDS
             emit_fields(out, p, fields)
             for k, v in p.items():
                 if isinstance(v, dict):
@@ -427,7 +467,7 @@ def dump(data):
 def schema():
     """Everything the editor needs to draw its forms."""
     return {"top": TOP, "sections": SECTIONS, "pageTypes": PAGE_TYPES, "pageCommon": PAGE_COMMON,
-            "pageFields": PAGE_FIELDS, "sectionFields": SECTION_FIELDS, "priceFields": PRICE_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
+            "pageFields": PAGE_FIELDS, "stickerFields": STICKER_FIELDS, "sectionFields": SECTION_FIELDS, "priceFields": PRICE_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
 
 
 def to_json(data):
