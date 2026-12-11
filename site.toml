@@ -128,12 +128,12 @@ services_heading = "what I shoot"         # the section with the dial; shown by 
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
 # photo_mobile (optional) is shown instead on phones, and on tablets held upright.
 services = [
+  { name = "weddings", photo = "rodrigo_shoko_sneak_peek-10.jpg", photo_mobile = "R+S_FINAL_FULL_RES-123.jpg" },
   { name = "proposals / engagements", photo = "chrisbea-0006.jpg" },
-  { name = "family events", photo = "cathy_mom_bday_kevshot_054.jpg" },
-  { name = "portraits", photo = "DSC_1291_edited.jpg" },
-  { name = "weddings", photo = "rodrigo_shoko_sneak_peek-10.jpg" },
-  { name = "pet shoots", photo = "konka.jpg" },
-  { name = "maternity shoots", photo = "jaxonedits_0021.jpg" },
+  { name = "family events", photo = "bebfam1.jpg", photo_mobile = "dsc-1256-edited.jpg" },
+  { name = "portraits", photo = "babyshower1.jpg", photo_mobile = "img-20260403-145349-117-2.jpg" },
+  { name = "pet shoots", photo = "konka.jpg", photo_mobile = "konka2.jpg" },
+  { name = "maternity shoots", photo = "jaxonedits_0021.jpg", photo_mobile = "jaxon1.jpg" },
 ]
 
 pricing_heading = "pricing"
@@ -312,7 +312,7 @@ menu_close_ms = 160         #   ...and rolling closed
 grain_ms = 640              # one cycle of the grain behind an open window
 hover_ms = 200              # buttons, dots and photos reacting to the mouse
 viewer_photo_ms = 300       # a full-size photo fading in when it's opened or changed
-reel_enter_ms = 1500        # photos page: the reel sliding in from the right edge of the screen
+reel_enter_ms = 1500        # photos page: the reel sliding in from the right edge of the window
 reel_burst_ms = 2200        #   its fast start easing into the normal glide
 reel_tile_ms = 600          #   each photo scaling + sliding in
 reel_tile_stagger_ms = 150  #   delay between one photo and the next
