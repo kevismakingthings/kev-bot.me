@@ -105,13 +105,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     text from its right) and ease into their glide, the photos popping in one after another. As a photo leaves the window (from half of it past the
     side), it goes blocky and loses its color; coming in, the other way round. The photos move at the same
     speed as the scrolling text. Pointing at the reel slows it to a stop (`reel_hover_speed`: % of its speed
-    under the mouse, 0 = stop); the text keeps going.
-    **The spotlight:** pointing at a reel photo darkens everything around it, even outside the window, darkest
-    farthest away, with a smooth fade in and out. Where it gets dark, the scrolling text turns white, not by
-    fading its color but in a pixel dither: more white dots the darker it is. `spotlight` is how dark it gets
-    (% , 0 = off), `spotlight_reach` how far the light spreads (in photo sizes), `dither_size` the size of the
-    dots in pixels, and `spotlight_ms` (under Timing) how long the fade takes. In the editor: the photos page's
-    **Section 1** group, and **Timing**. (`reel_speed`, seconds
+    under the mouse, 0 = stop); the text keeps going. (`reel_speed`, seconds
     per photo, only sets the speed when `reel_caption` is empty.)
   - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,
     the current name level in the middle and the others leaning away around the rim, with
