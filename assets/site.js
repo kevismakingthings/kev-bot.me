@@ -1630,7 +1630,7 @@
     // opening burst: a push that rises fast, then fades into the normal glide
     const RISE = Math.max(0.05, SETTINGS.reelBurstMs / 7000);   // seconds to the burst's top speed
     let introAt = -1, introPeak = 0, enterTimer = 0;
-    const DIR = -1;                     // which way it glides: -1 = to the right (the photos come in from the left)
+    const DIR = 1;                      // which way it glides: 1 = to the left (the photos come in from the right), -1 = to the right
     let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
     // At the window's sides (the popped-out reel only), photos get smaller, blockier and
@@ -2052,8 +2052,9 @@
   }
 
   /* ---------- the scrolling text under the photos page reel ----------
-     reel_caption on a loop ("frame -> feeling -> frame -> feeling ..."), gliding left. When the
-     window opens it slides in from the right and speeds up into its glide, along with the reel. */
+     reel_caption on a loop ("frame -> feeling -> frame -> feeling ..."), gliding right (the reel
+     glides left). When the window opens it slides in from the left and speeds up into its glide,
+     along with the reel. */
   const HOVER_SLOW = 0.15;                     // photos page: the reel and its text slow to this while the reel is pointed at
   const ARROW_SVG = '<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false"><path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg>';
   function startTicker(caption, page) {
@@ -2067,6 +2068,7 @@
     caption.classList.add("is-ticker");
     const win = page.win;
     let offset = 0, v = 0, last = 0, raf = 0, period = 0, enterAt = -1, enterFrom = 0, startAt = 0;
+    const DIR = 1;                             // which way it glides: 1 = to the right (the other way from the reel), -1 = to the left
     function fill() {                          // enough copies to cover the strip, plus one to wrap
       for (const el of [...track.children].slice(2)) el.remove();
       const copy = () => { const u = unit.cloneNode(true); u.setAttribute("aria-hidden", "true"); for (const sr of $$(".sr-only", u)) sr.remove(); return u; };
@@ -2091,12 +2093,13 @@
       offset += v * dt;
       if (period > 0) offset %= period;
       let enter = 0;
-      if (enterAt >= 0) {                      // sliding in from the right, with the reel
+      if (enterAt >= 0) {                      // sliding in from the side it glides away from, with the reel
         const k = clamp((now - enterAt) / Math.max(1, SETTINGS.reelEnterMs), 0, 1);
         enter = enterFrom * (1 - ease.outCubic(k));
         if (k >= 1) enterAt = -1;
       }
-      track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
+      const x = DIR > 0 ? offset - period : -offset;   // (gliding right, the spare copy waits off the left edge)
+      track.style.transform = `translate3d(${(enter + x).toFixed(2)}px, 0, 0)`;
       raf = requestAnimationFrame(frame);
     }
     const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
@@ -2104,7 +2107,7 @@
       offset = 0;
       v = 0;
       startAt = performance.now() + 140;
-      if (!reduceMotion) { enterAt = performance.now(); enterFrom = caption.clientWidth; }
+      if (!reduceMotion) { enterAt = performance.now(); enterFrom = -DIR * caption.clientWidth; }
       wake();
     }
     caption._ticker = { fill, wake, intro };
