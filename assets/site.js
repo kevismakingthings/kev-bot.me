@@ -1169,6 +1169,13 @@
     for (const track of $$(".reel-track", body)) {
       if (!track.dataset.looped) {
         track.dataset.looped = "1";
+        // The reel glides right, so the next photo always arrives from the left, and
+        // browsers never start a lazy image that sits off to the left: load them all now
+        // (copies below share the download), the first few first.
+        [...track.querySelectorAll("img")].forEach((img, i) => {
+          img.loading = "eager";
+          if (i < 4) img.fetchPriority = "high";
+        });
         for (const el of [...track.children]) {
           const copy = el.cloneNode(true);
           copy.setAttribute("aria-hidden", "true");
