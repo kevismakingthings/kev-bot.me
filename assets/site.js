@@ -45,6 +45,7 @@
     sectionMs: 800,          // photos page: sliding from one section to the next
     dialRestMs: 2800,        // what-I-shoot dial: rest on each item
     dialStepMs: 340,         //   click to the next one
+    spotlightMs: 450,        // photos page: the screen darkening around the reel photo under the mouse
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
 
     // ---- Background ----
@@ -1189,6 +1190,7 @@
     for (const dial of $$(".dial", body)) startDial(dial);
     if (page) {
       popOutOverlay(page);                      // the photos page logo + dots, above the reel
+      startSpotlight(page);                     // the mouse on a reel photo: everything else darkens
       updateBodySize(page);                     // (a phone window makes room for a sticker standing on it)
       if (page.win.classList.contains("is-open")) followLayers(page);
     }
@@ -1630,7 +1632,8 @@
     // opening burst: a push that rises fast, then fades into the normal glide
     const RISE = Math.max(0.05, SETTINGS.reelBurstMs / 7000);   // seconds to the burst's top speed
     let introAt = -1, introPeak = 0, enterTimer = 0;
-    const DIR = -1;                     // which way it glides: -1 = to the right (the photos come in from the left)
+    const DIR = -1;
+    const hoverSpeed = (parseFloat(reel.dataset.hoverSpeed) || 0) / 100;   // site.toml reel_hover_speed                     // which way it glides: -1 = to the right (the photos come in from the left)
     let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
     // At the window's sides (the popped-out reel only), photos get smaller, blockier and
@@ -1710,7 +1713,7 @@
         const still = focus || reduceMotion || (win && win.classList.contains("is-viewing"));
         const g = edgeFx && win && win._glide;   // photos page: the same speed as the scrolling text
         const glide = g && g.speed > 0 ? g.speed : p / loopSeconds();
-        const target = still ? 0 : DIR * glide * (hover ? HOVER_SLOW : 1);   // pointing at it slows it right down
+        const target = still ? 0 : DIR * glide * (hover ? hoverSpeed : 1);   // the mouse on it slows it (to a stop by default)
         v = target + (v - target) * Math.exp(-dt / (reduceMotion ? 0.12 : 0.35));   // coast, then ease into the glide
         if (Math.abs(v - target) < 2) v = target;                                      // ...and settle exactly
         let burst = 0;
@@ -1783,7 +1786,7 @@
       if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); }
     }, true);
     row.addEventListener("dragstart", e => e.preventDefault());   // no ghost-image drag of a photo
-    const setHover = on => { hover = on; if (edgeFx && win) (win._glide = win._glide || {}).slow = on; };   // (the text slows with it)
+    const setHover = on => { hover = on; };
     reel.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") setHover(true); });
     reel.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") setHover(false); });
     reel.addEventListener("focusin", e => {
@@ -2051,10 +2054,114 @@
     caption.style.setProperty("--caption-size", size.toFixed(1) + "px");
   }
 
+  /* ---------- the reel spotlight ----------
+     The mouse on a reel photo darkens everything around it (the whole screen, darkest farthest
+     away), fading in and out. Where it's dark, the scrolling text turns white: not by blending
+     its color, but in a dither, more white dots the darker it is. A white copy of the text sits
+     above the shade, shown through a mask of those dots. */
+  const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+    3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map(b => (b + 0.5) / 64);
+  function startSpotlight(page) {
+    const reel = page.reelLayer && $(".reel", page.reelLayer);
+    if (!reel || page.spot) return;
+    const dark = clamp((parseFloat(reel.dataset.spotlight) || 0) / 100, 0, 1);
+    if (!dark) return;
+    const reach = parseFloat(reel.dataset.spotlightReach) || 1.5, dot = Math.max(1, parseFloat(reel.dataset.dither) || 3);
+    const Q0 = 1.45, Q1 = Q0 + reach * 2;        // (in half-photo sizes) clear up to just past the photo's corners, darkest from Q1 out
+    const layer = document.createElement("div");
+    layer.className = "spot-layer";
+    layer.setAttribute("aria-hidden", "true");
+    const shade = document.createElement("div"), textBox = document.createElement("div");
+    shade.className = "spot-shade";
+    textBox.className = "spot-text";
+    layer.append(shade, textBox);
+    windowsRoot.append(layer);
+    const caption = $(".reel-caption", page.body);
+    const cv = document.createElement("canvas"), g = cv.getContext("2d");
+    let tile = null, e = 0, raf = 0, last = 0, cx = 0, cy = 0, hx = 1, hy = 1, maskKey = "", copyKey = "";
+    const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+    const darkAt = (x, y) => smooth(((Math.hypot((x - cx) / hx, (y - cy) / hy)) - Q0) / (Q1 - Q0));   // 0 (clear) .. 1 (darkest)
+
+    reel.addEventListener("pointerover", ev => {
+      if (ev.pointerType !== "mouse") return;
+      const t = ev.target.closest(".reel-track > .ph");
+      if (t) { tile = t; wake(); }
+    });
+    reel.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") { tile = null; wake(); } });
+    function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+
+    function frame(now) {
+      raf = 0;
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      const open = page.win.classList.contains("is-open") && !page.win.classList.contains("is-viewing");
+      const on = !!(tile && open && tile.isConnected);
+      const dur = reduceMotion ? 0 : SETTINGS.spotlightMs / 1000;
+      e = dur ? clamp(e + (on ? dt : -dt) / dur, 0, 1) : (on ? 1 : 0);
+      if (on) {                                 // follows the photo (it may still be coasting to a stop)
+        const r = tile.getBoundingClientRect();
+        const k = e > 0.02 && dt ? 1 - Math.exp(-dt / 0.09) : 1;
+        cx += (r.left + r.width / 2 - cx) * k; cy += (r.top + r.height / 2 - cy) * k;
+        hx += (r.width / 2 - hx) * k; hy += (r.height / 2 - hy) * k;
+      }
+      const ee = smooth(e);
+      layer.classList.toggle("is-on", ee > 0);
+      if (ee > 0) {
+        const stops = [];
+        for (let i = 0; i <= 8; i++) { const q = Q0 + (Q1 - Q0) * i / 8; stops.push(`rgba(0,0,0,${(dark * smooth(i / 8)).toFixed(3)}) ${(q * 100).toFixed(1)}%`); }
+        shade.style.background = `radial-gradient(ellipse ${hx.toFixed(1)}px ${hy.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px, ${stops.join(", ")})`;
+        shade.style.opacity = ee.toFixed(3);
+        ditherText(ee);
+      } else if (caption) caption._mirror = null;
+      if (on || e > 0) raf = requestAnimationFrame(frame);
+    }
+
+    // the white copy of the text, lined up over the real one, shown through the dither
+    function ditherText(ee) {
+      if (!caption || !caption._ticker) return;
+      const r = caption.getBoundingClientRect();
+      const W = Math.round(r.width), H = Math.round(r.height);
+      if (!W || !H || Math.abs(r.width - caption.offsetWidth) > 1) { textBox.hidden = true; return; }   // (scaled while opening)
+      textBox.hidden = false;
+      const track = caption._ticker.track;
+      const ck = track.children.length + "|" + caption.style.getPropertyValue("--caption-size") + "|" + W;
+      if (ck !== copyKey) {                     // (re)make the copy: same text, same size
+        copyKey = ck;
+        const copy = caption.cloneNode(true);
+        copy.classList.add("is-copy");
+        copy.removeAttribute("id");
+        for (const sr of $$(".sr-only", copy)) sr.remove();
+        textBox.replaceChildren(copy);
+        caption._mirror = $(".ticker-track", copy);
+      }
+      if (!caption._mirror) caption._mirror = $(".ticker-track", textBox);
+      Object.assign(textBox.style, { left: r.left + "px", top: r.top + "px", width: W + "px", height: H + "px" });
+      textBox.style.setProperty("--caption-size", caption.style.getPropertyValue("--caption-size"));
+      caption._mirror.style.transform = caption._ticker.track.style.transform;
+      // the dots: white where the shade is darker than the dither's threshold there (screen-aligned grid)
+      const key = `${ee.toFixed(3)}|${cx.toFixed(1)}|${cy.toFixed(1)}|${hx.toFixed(1)}|${hy.toFixed(1)}|${r.left.toFixed(1)}|${r.top.toFixed(1)}|${W}|${H}`;
+      if (key === maskKey) return;
+      maskKey = key;
+      cv.width = W; cv.height = H;
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = "#000";
+      const x0 = Math.floor(r.left / dot) * dot, y0 = Math.floor(r.top / dot) * dot;
+      for (let y = y0; y < r.top + H; y += dot) {
+        const row = ((y / dot) & 7) * 8;
+        for (let x = x0; x < r.left + W; x += dot) {
+          if (ee * darkAt(x + dot / 2, y + dot / 2) > BAYER[row + ((x / dot) & 7)]) g.fillRect(x - r.left, y - r.top, dot, dot);
+        }
+      }
+      const url = `url(${cv.toDataURL()})`;
+      textBox.style.webkitMaskImage = url;
+      textBox.style.maskImage = url;
+    }
+    page.spot = { layer };
+  }
+
   /* ---------- the scrolling text under the photos page reel ----------
      reel_caption on a loop ("frame -> feeling -> frame -> feeling ..."), gliding left. When the
      window opens it slides in from the right and speeds up into its glide, along with the reel. */
-  const HOVER_SLOW = 0.15;                     // photos page: the reel and its text slow to this while the reel is pointed at
   const ARROW_SVG = '<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false"><path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg>';
   function startTicker(caption, page) {
     const unit = caption.querySelector(".ticker-unit");
@@ -2086,8 +2193,8 @@
       const cruise = reduceMotion ? 0 : size * 0.75;                 // px per second; the reel glides at this speed too
       const g = win._glide = win._glide || {};
       g.speed = size * 0.75;
-      const target = now < startAt ? 0 : cruise * (g.slow ? HOVER_SLOW : 1);
-      v = target + (v - target) * Math.exp(-dt / 0.35);               // eases into its glide (and slows with the reel)
+      const target = now < startAt ? 0 : cruise;
+      v = target + (v - target) * Math.exp(-dt / 0.35);               // eases into its glide
       offset += v * dt;
       if (period > 0) offset %= period;
       let enter = 0;
@@ -2097,6 +2204,7 @@
         if (k >= 1) enterAt = -1;
       }
       track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
+      if (caption._mirror) caption._mirror.style.transform = track.style.transform;   // (the spotlight's white copy)
       raf = requestAnimationFrame(frame);
     }
     const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
@@ -2107,7 +2215,7 @@
       if (!reduceMotion) { enterAt = performance.now(); enterFrom = caption.clientWidth; }
       wake();
     }
-    caption._ticker = { fill, wake, intro };
+    caption._ticker = { fill, wake, intro, track };
     fill();
     if (win.classList.contains("is-open")) intro(); else wake();
   }

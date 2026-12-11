@@ -440,6 +440,7 @@ THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", 
               "link", "font_ui", "font_title", "font_pixel", "font_dial", "font_bios"]
 PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed", "reel_height", "reel_caption",
+                     "reel_hover_speed", "spotlight", "spotlight_reach", "dither_size",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
@@ -510,6 +511,7 @@ def read_site(data, images, notes):
         "springMs": ms("window_spring_ms", 500), "reelEnterMs": ms("reel_enter_ms", 1500),
         "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 800),
         "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
+        "spotlightMs": ms("spotlight_ms", 450),
     })
     s["anim_css"] = {
         "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 150),
@@ -640,6 +642,12 @@ def read_page(sec, images, notes, site):
         p["reel_speed"] = sec.get("reel_speed", 17, "number")
         p["reel_height"] = min(100, max(30, sec.get("reel_height", 70, "number")))   # % of the window's height
         p["reel_caption"] = sec.get("reel_caption", "")
+        # the mouse on a reel photo: the reel slows (0 = stops), the screen darkens around that photo,
+        # and where it's dark the text under the reel turns white in a dither
+        p["reel_hover_speed"] = min(100, max(0, sec.get("reel_hover_speed", 0, "number")))
+        p["spotlight"] = min(100, max(0, sec.get("spotlight", 70, "number")))
+        p["spotlight_reach"] = min(20, max(0.5, sec.get("spotlight_reach", 1.5, "number")))
+        p["dither_size"] = min(12, max(1, round(sec.get("dither_size", 3, "number"))))
         ref = sec.get("intro_photo", "")
         p["intro_photo"] = photo_box(images.photo(ref, where), ref or "your photo", "intro-photo", sec.get("intro_photo_alt", ""))
         p["intro_heading"] = sec.get("intro_heading", "")
@@ -724,6 +732,7 @@ def settings_tag(site):
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
             "sectionMs": t["sectionMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
+            "spotlightMs": t["spotlightMs"],
             "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}
@@ -909,7 +918,7 @@ def page_content(p):
               {hero}
             </div>
             <div class="reel-slot">
-              <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
+              <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s" data-hover-speed="{p["reel_hover_speed"]:g}" data-spotlight="{p["spotlight"]:g}" data-spotlight-reach="{p["spotlight_reach"]:g}" data-dither="{p["dither_size"]:g}">
                 <div class="reel-row">
                   <div class="reel-track">
 {reel}

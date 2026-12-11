@@ -74,6 +74,7 @@ SECTIONS = [
         F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
         F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
         F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
+        F("spotlight_ms", "ms", "Reel spotlight fade", "  the screen darkening around the reel photo under the mouse, and back", 450),
         F("section_ms", "ms", "Section scroll", "photos page: sliding from one section to the next", 800),
         F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 700),
         F("dial_rest_ms", "ms", "Dial rest", "what-I-shoot dial: how long it rests on each item", 2800),
@@ -178,6 +179,12 @@ PAGE_FIELDS = {
         F("reel_caption", "text", "Text under the reel", 'scrolls by under the reel on a loop; -> is an arrow ("" = none)', "",
           help="Big text scrolling across under the reel, in the first section, repeated on a loop "
                "(\"frame -> feeling\" runs frame -> feeling -> frame -> feeling ...). Type -> for an arrow."),
+        F("reel_hover_speed", "number", "Reel speed under the mouse", "% of its speed while the mouse is on the reel (0 = it slows to a stop)", 0, step=5),
+        F("spotlight", "number", "Spotlight darkness", "% the screen darkens around the reel photo under the mouse (0 = off)", 70, step=5,
+          help="Pointing at a reel photo darkens everything around it, darkest farthest away. Where it gets dark, "
+               "the text under the reel turns white in a pixel dither. The fade's speed is spotlight_ms under Timing."),
+        F("spotlight_reach", "number", "Spotlight size", "how far the light spreads around that photo, in photo sizes", 1.5, step=0.5),
+        F("dither_size", "number", "Text dither dots", "size in pixels of the dots that turn the text white in the dark", 3, step=1),
         F("intro_photo", "photo", "Intro photo", "", blank_before=True),
         F("intro_photo_alt", "text", "Intro photo description"),
         F("intro_heading", "text", "Intro heading"),
