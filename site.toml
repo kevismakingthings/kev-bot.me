@@ -167,8 +167,8 @@ cta_subject = "Booking a shoot"
   name = "weddings"
   note = "Priced by hours of coverage."
   items = [
-    ["6 hours of coverage", "from $1300"],
-    ["8 hours of coverage", "from $1600"],
+    ["6 hours of coverage", "from $1200"],
+    ["8 hours of coverage", "from $1500"],
     ["", ""],
   ]
 
