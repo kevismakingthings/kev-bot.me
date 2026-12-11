@@ -1706,8 +1706,10 @@
       last = now;
       const p = period();
       if (!drag && p > 0) {
-        const still = hover || focus || reduceMotion || (win && win.classList.contains("is-viewing"));
-        const target = still ? 0 : p / loopSeconds();
+        const still = focus || reduceMotion || (win && win.classList.contains("is-viewing"));
+        const g = edgeFx && win && win._glide;   // photos page: the same speed as the scrolling text
+        const glide = g && g.speed > 0 ? g.speed : p / loopSeconds();
+        const target = still ? 0 : glide * (hover ? HOVER_SLOW : 1);   // pointing at it slows it right down
         v = target + (v - target) * Math.exp(-dt / (reduceMotion ? 0.12 : 0.35));   // coast, then ease into the glide
         if (Math.abs(v - target) < 2) v = target;                                      // ...and settle exactly
         let burst = 0;
@@ -1780,8 +1782,9 @@
       if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); }
     }, true);
     row.addEventListener("dragstart", e => e.preventDefault());   // no ghost-image drag of a photo
-    reel.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hover = true; });
-    reel.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hover = false; });
+    const setHover = on => { hover = on; if (edgeFx && win) (win._glide = win._glide || {}).slow = on; };   // (the text slows with it)
+    reel.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") setHover(true); });
+    reel.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") setHover(false); });
     reel.addEventListener("focusin", e => {
       row.scrollLeft = 0;                      // focus may scroll the row itself; the reel moves instead
       // only keyboard focus holds the reel and brings a photo into view (not a click or a closed viewer)
@@ -2045,6 +2048,7 @@
   /* ---------- the scrolling text under the photos page reel ----------
      reel_caption on a loop ("frame -> feeling -> frame -> feeling ..."), gliding left. When the
      window opens it slides in from the right and speeds up into its glide, along with the reel. */
+  const HOVER_SLOW = 0.15;                     // photos page: the reel and its text slow to this while the reel is pointed at
   const ARROW_SVG = '<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false"><path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg>';
   function startTicker(caption, page) {
     const unit = caption.querySelector(".ticker-unit");
@@ -2073,9 +2077,11 @@
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       const size = parseFloat(caption.style.getPropertyValue("--caption-size")) || 48;
-      const cruise = reduceMotion ? 0 : size * 0.75;                 // px per second
-      const t = (now - startAt) / 1000;
-      v = cruise * (1 - Math.exp(-Math.max(0, t) / 0.55));            // eases up to its glide
+      const cruise = reduceMotion ? 0 : size * 0.75;                 // px per second; the reel glides at this speed too
+      const g = win._glide = win._glide || {};
+      g.speed = size * 0.75;
+      const target = now < startAt ? 0 : cruise * (g.slow ? HOVER_SLOW : 1);
+      v = target + (v - target) * Math.exp(-dt / 0.35);               // eases into its glide (and slows with the reel)
       offset += v * dt;
       if (period > 0) offset %= period;
       let enter = 0;
@@ -2090,6 +2096,7 @@
     const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
     function intro() {
       offset = 0;
+      v = 0;
       startAt = performance.now() + 140;
       if (!reduceMotion) { enterAt = performance.now(); enterFrom = caption.clientWidth; }
       wake();
@@ -2112,7 +2119,7 @@
     body.classList.add("has-pager");
     let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
     const H = () => body.clientHeight || 1;
-    const RESIST = 0.55;
+    const RESIST = 0.85;                       // a drag moves the sections this much of the way (a little resistance)
     const apply = () => { pager.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; };
     function setIndex(i) {
       const changed = i !== index;
@@ -2171,7 +2178,7 @@
       wheelSum += dy;
       clearTimeout(wheelReset);
       wheelReset = setTimeout(() => { wheelSum = 0; }, 220);
-      if (Math.abs(wheelSum) > 36) {
+      if (Math.abs(wheelSum) > 24) {
         const to = clamp(index + Math.sign(wheelSum), 0, sections.length - 1);
         wheelSum = 0;
         if (to !== index) { goTo(to); wheelLock = now + SETTINGS.sectionMs * 0.85; }
@@ -2241,8 +2248,8 @@
       const off = y - index * H();
       if (Math.abs(off) < 1 && was.inner && Math.abs(v) > 200) { fling = { v: -v, last: performance.now() }; if (!raf) raf = requestAnimationFrame(tick); return; }
       let to = index;
-      if (off > H() * 0.18 || v < -650) to = index + 1;
-      else if (off < -H() * 0.18 || v > 650) to = index - 1;
+      if (off > H() * 0.14 || v < -500) to = index + 1;
+      else if (off < -H() * 0.14 || v > 500) to = index - 1;
       to = clamp(to, 0, sections.length - 1);
       goTo(to, { snapBack: to === index });
     };

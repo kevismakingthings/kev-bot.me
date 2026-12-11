@@ -109,7 +109,7 @@ reel = [
   { photo = "austin1.jpg", alt = "austin1", shape = "tall" },
   { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
-reel_speed = 24                           # seconds per photo to glide by (bigger = slower)
+reel_speed = 24                           # seconds per photo (bigger = slower); with reel_caption set, it matches the text instead
 reel_height = 58                          # % of the window's height the reel's photos take up
 reel_caption = "frame -> feeling"         # scrolls by under the reel on a loop; -> is an arrow ("" = none)
 

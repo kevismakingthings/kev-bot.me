@@ -103,8 +103,9 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     Leave `reel_caption` empty and the reel fills the window under the logo. When the page opens the reel
     and the scrolling text slide in together from the window's right side and ease into their glide, the
     photos popping in one after another. As a photo leaves the window (from half of it past the
-    side), it shrinks, goes blocky and loses its color; coming in, the other way round. `reel_speed` is how
-    many seconds each photo takes to glide by: bigger is slower.
+    side), it goes blocky and loses its color; coming in, the other way round. The photos glide at the same
+    speed as the scrolling text, and pointing at the reel slows both right down. (`reel_speed`, seconds
+    per photo, only sets the speed when `reel_caption` is empty.)
   - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,
     the current name level in the middle and the others leaning away around the rim, with
     `services_heading` ("what I shoot") just above it. Each entry in `services` is

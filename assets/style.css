@@ -957,15 +957,10 @@ html:not(.js) #bios { display: none; }
 .ticker-track { display: flex; align-items: baseline; flex: none; will-change: transform; }
 .ticker-unit, .ticker-sep { flex: none; white-space: pre; }   /* (the arrow between repeats is spaced like the one inside) */
 .px-arrow { display: inline-block; width: calc(.5em * 9 / 7); height: .5em; vertical-align: .08em; fill: currentColor; shape-rendering: crispEdges; }
-/* at the window's sides, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose their
+/* at the window's sides, photos go blocky (a tiny copy blown up: .ph-pix) and lose their
    color as they leave or come in; site.js sets --edge from 0 (half out) to 1 (gone) */
 .reel-layer .reel-track > .ph { max-width: var(--reel-max-w, none); }   /* (phones: a wide photo is cropped to fit the window) */
-.reel-layer .reel-track > .ph.at-edge {
-  transform: scale(calc(1 - var(--edge, 0) * .4));
-  filter: saturate(calc(1 - var(--edge, 0) * .9));
-  transition: none;
-}
-@media (hover: hover) { .reel-layer .reel-track > .ph.at-edge:hover { transform: scale(calc((1 - var(--edge, 0) * .4) * 1.03)); } }
+.reel-layer .reel-track > .ph.at-edge { filter: saturate(calc(1 - var(--edge, 0) * .9)); }
 .ph-pix {
   position: absolute;
   inset: 0;
