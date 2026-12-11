@@ -2105,7 +2105,6 @@
     let img = null;
     let tile = null, e = 0, raf = 0, last = 0, cx = 0, cy = 0, hx = 1, hy = 1, maskKey = "", copyKey = "";
     const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-    const darkAt = (x, y) => smooth(((Math.hypot((x - cx) / hx, (y - cy) / hy)) - Q0) / (Q1 - Q0));   // 0 (clear) .. 1 (darkest)
 
     // (a real mouse move: not the reel sliding in under a pointer that's resting there)
     reel.addEventListener("pointermove", ev => {
@@ -2174,11 +2173,14 @@
       const x0 = Math.floor(r.left / dot), y0 = Math.floor(r.top / dot);
       const cols = Math.ceil((r.left + W) / dot) - x0, rows = Math.ceil((r.top + H) / dot) - y0;
       if (cv.width !== cols || cv.height !== rows) { cv.width = cols; cv.height = rows; img = g.createImageData(cols, rows); }
-      const d = img.data;
-      for (let j = 0; j < rows; j++) {
-        const y = (y0 + j) * dot + dot / 2, brow = ((y0 + j) & 7) * 8;
+      const d = img.data, ihx = 1 / hx, ihy = 1 / hy, span = 1 / (Q1 - Q0);
+      for (let j = 0; j < rows; j++) {          // (darkAt, inlined: this runs for every dot)
+        const dy = ((y0 + j) * dot + dot / 2 - cy) * ihy, dy2 = dy * dy, brow = ((y0 + j) & 7) * 8;
         for (let i = 0; i < cols; i++) {
-          d[(j * cols + i) * 4 + 3] = ee * darkAt((x0 + i) * dot + dot / 2, y) > BAYER[brow + ((x0 + i) & 7)] ? 255 : 0;
+          const dx = ((x0 + i) * dot + dot / 2 - cx) * ihx;
+          let t = (Math.sqrt(dx * dx + dy2) - Q0) * span;
+          t = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+          d[(j * cols + i) * 4 + 3] = ee * t > BAYER[brow + ((x0 + i) & 7)] ? 255 : 0;
         }
       }
       g.putImageData(img, 0, 0);

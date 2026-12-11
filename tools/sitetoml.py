@@ -70,7 +70,7 @@ SECTIONS = [
         F("grain_ms", "ms", "Grain flicker", "one cycle of the grain behind an open window", 640),
         F("hover_ms", "ms", "Hover effects", "buttons, dots and photos reacting to the mouse", 200),
         F("viewer_photo_ms", "ms", "Photo viewer fade", "a full-size photo fading in when it's opened or changed", 300),
-        F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the right edge of the window", 1500),
+        F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the left edge of the window", 1500),
         F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
         F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
         F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
