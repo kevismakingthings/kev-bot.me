@@ -110,8 +110,8 @@ reel = [
   { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
 reel_speed = 24                           # seconds per photo to glide by (bigger = slower)
-reel_height = 70                          # % of the window's height the reel's photos take up
-reel_caption = "from frame -> feeling"    # fills the space under the reel ("" = none: the reel fills the window)
+reel_height = 58                          # % of the window's height the reel's photos take up
+reel_caption = "frame -> feeling"         # scrolls by under the reel on a loop; -> is an arrow ("" = none)
 
 intro_photo = "kev.jpg"
 intro_photo_alt = "kev"
@@ -312,7 +312,7 @@ menu_close_ms = 160         #   ...and rolling closed
 grain_ms = 640              # one cycle of the grain behind an open window
 hover_ms = 200              # buttons, dots and photos reacting to the mouse
 viewer_photo_ms = 300       # a full-size photo fading in when it's opened or changed
-reel_enter_ms = 1500        # photos page: the reel sliding in from the right edge of the screen
+reel_enter_ms = 1500        # photos page: the reel sliding in from the right edge of the window
 reel_burst_ms = 2200        #   its fast start easing into the normal glide
 reel_tile_ms = 600          #   each photo scaling + sliding in
 reel_tile_stagger_ms = 150  #   delay between one photo and the next

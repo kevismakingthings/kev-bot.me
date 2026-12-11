@@ -86,15 +86,23 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   photo. Set it to crop a photo to the other shape.
 - **The photos page is four full-window sections**, one under the other: the reel, what I shoot, pricing,
   and about me. Scrolling, swiping or dragging slides to the next one and snaps it into place (a short drag
-  springs back). Four dots at the top right jump to each; pointing at a dot shows the section's name.
+  springs back). Each section animates as it arrives: the reel's photos pop in again; the shoot photo
+  settles from a slight zoom as the heading drops in; the price cards pop up one after another; the about
+  photo comes in from the left and its text from the right. Four dots at the top right jump to each; pointing at a dot shows the section's name.
   The names are `hero_title`, `services_heading`, `pricing_heading` and `about_tab`. In the editor: the
   photos page's **Section 1–4** groups.
-  - **your logo** sits small at the top left of the window the whole time the page is open, above
-    everything (the dots stay above everything too). Clicking it goes back to the reel.
-  - **the reel:** its photos take up `reel_height` percent of the window's height (70), with
-    `reel_caption` ("from frame -> feeling") as big as fits in the space under it. Leave `reel_caption`
-    empty and the reel fills the window. When the page opens the reel slides in from the window's right
-    side, its photos popping in one after another. As a photo leaves the window (from half of it past the
+  - **The window is light peach.** To change the color, edit `--shots-bg` (or the `#ffe8d6` after it) in
+    `assets/style.css`, on the line that says "the photos window: light peach".
+  - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
+    the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
+    there for the other sections. Back at the top it grows back into the center. It's always above
+    everything (so are the dots). Clicking it goes back to the reel.
+  - **the reel:** its photos take up `reel_height` percent of the window's height (58), under the logo.
+    Below them, `reel_caption` ("frame -> feeling") scrolls left on a loop in big pixel letters:
+    frame → feeling → frame → feeling …. Type `->` for an arrow; it's drawn in pixels to match the letters.
+    Leave `reel_caption` empty and the reel fills the window under the logo. When the page opens the reel
+    and the scrolling text slide in together from the window's right side and ease into their glide, the
+    photos popping in one after another. As a photo leaves the window (from half of it past the
     side), it shrinks, goes blocky and loses its color; coming in, the other way round. `reel_speed` is how
     many seconds each photo takes to glide by: bigger is slower.
   - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,
@@ -103,7 +111,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the section
     once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on
     each item, then clicks to the next, looping forever. Visitors turn it by dragging or swiping left and
-    right (with some resistance), a sideways trackpad swipe, the left/right arrow keys, or the ‹ › buttons
+    right (with some resistance), a sideways trackpad swipe, the left/right arrow keys, or the arrow buttons
     at either end; dragging up or down still slides to the next section. Order in the list = order on the
     dial, with a photo picker for each in the editor. Long names shrink to fit narrow windows.
     **Phone photos:** add `photo_mobile = "IMG_2042.JPG"` to an entry (in the editor: the **phone** picker

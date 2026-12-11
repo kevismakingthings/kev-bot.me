@@ -823,6 +823,7 @@ html:not(.js) #bios { display: none; }
    slide past one at a time; dots at the top right jump between them. Without JavaScript
    the sections simply follow each other. */
 .page.shots { position: relative; }
+.sub-window.has-full-reel .win-body { background: var(--shots-bg, #ffe8d6); }   /* the photos window: light peach */
 .win-body.has-pager { overflow: hidden; }
 .pager.is-paged { will-change: transform; }
 .pager.is-paged > .snap-section {
@@ -845,6 +846,32 @@ html:not(.js) #bios { display: none; }
 .pager.is-paged > .snap-section.is-arriving .section-inner > :nth-child(3) { animation-delay: 140ms; }
 .pager.is-paged > .snap-section.is-arriving .section-inner > :nth-child(4) { animation-delay: 210ms; }
 @keyframes section-rise { from { opacity: 0; translate: 0 44px; } to { opacity: 1; translate: 0 0; } }
+/* ...each in its own way: the scrolling text slides in from the right; the shoot photo settles
+   from a slight zoom while the heading drops in and the arrows slide in from the sides; the
+   price cards pop up one after another; the about photo comes from the left and its text from
+   the right */
+.pager.is-paged > .snap-section.is-arriving .reel-caption { animation-name: section-slide-left; }
+.pager.is-paged > .snap-section.is-arriving .shoot-photos { animation: section-settle 1s cubic-bezier(.16, 1, .3, 1) both; }
+.pager.is-paged > .snap-section.is-arriving .dial-heading { animation: section-drop var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 120ms both; }
+.pager.is-paged > .snap-section.is-arriving .dial { animation-delay: 60ms; }
+.pager.is-paged > .snap-section.is-arriving .dial-turn.is-prev { animation: dial-turn-in-r var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 200ms both; }
+.pager.is-paged > .snap-section.is-arriving .dial-turn.is-next { animation: dial-turn-in-l var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 200ms both; }
+.pager.is-paged > .snap-section.is-arriving .section-inner > .price-grid { animation: none; }
+.pager.is-paged > .snap-section.is-arriving .price-card { animation: card-pop .6s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(120ms + var(--n, 0) * 90ms); }
+.price-card:nth-child(2) { --n: 1; } .price-card:nth-child(3) { --n: 2; } .price-card:nth-child(4) { --n: 3; }
+.price-card:nth-child(5) { --n: 4; } .price-card:nth-child(6) { --n: 5; }
+.pager.is-paged > .snap-section.is-arriving .section-inner > .price-notes { animation-delay: 520ms; }
+.pager.is-paged > .snap-section.is-arriving .section-inner > .about-me { animation: none; }
+.pager.is-paged > .snap-section.is-arriving .about-me > :first-child { animation: section-slide-right .8s cubic-bezier(.16, 1, .3, 1) both; }
+.pager.is-paged > .snap-section.is-arriving .about-me > :last-child { animation: section-slide-left .8s cubic-bezier(.16, 1, .3, 1) 90ms both; }
+.pager.is-paged > .snap-section.is-arriving .section-inner > .shots-cta { animation-delay: 240ms; }
+@keyframes section-slide-left { from { opacity: 0; translate: 48px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes section-slide-right { from { opacity: 0; translate: -48px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes section-drop { from { opacity: 0; translate: 0 -24px; } to { opacity: 1; translate: 0 0; } }
+@keyframes section-settle { from { opacity: .4; scale: 1.08; } to { opacity: 1; scale: 1; } }
+@keyframes dial-turn-in-l { from { opacity: 0; translate: 40px -50%; } to { opacity: .8; translate: 0 -50%; } }   /* (the arrows are centered with translate) */
+@keyframes dial-turn-in-r { from { opacity: 0; translate: -40px -50%; } to { opacity: .8; translate: 0 -50%; } }
+@keyframes card-pop { from { opacity: 0; translate: 0 28px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
 
 /* the dots: one per section, top right */
 .pager-dots { display: none; }
@@ -913,7 +940,7 @@ html:not(.js) #bios { display: none; }
   padding: 0;
   pointer-events: auto;
 }
-.has-full-reel .hero-inner { padding: 0; justify-content: flex-start; }
+.has-full-reel .hero-inner { padding: var(--logo-room, 0px) 0 0; justify-content: flex-start; }   /* (the logo floats in the room at the top) */
 /* the text under the reel (reel_caption), as big as fits the space left below it */
 .reel-caption { margin: .5rem 0 0; padding: 0 20px; text-align: center; font: 400 clamp(28px, 7vw, 72px)/1 var(--font-pixel); color: var(--ink); }
 .has-full-reel .reel-caption {
@@ -922,8 +949,14 @@ html:not(.js) #bios { display: none; }
   align-items: center;
   justify-content: center;
   margin: 0;
+  font-size: var(--caption-size, 48px);   /* site.js fits it to the strip */
+  white-space: nowrap;
 }
-.has-full-reel .reel-caption span { display: inline-block; font-size: var(--caption-size, 48px); white-space: nowrap; }   /* site.js fits it to the space */
+/* site.js runs it as a loop gliding left: "frame -> feeling -> frame -> feeling ..." */
+.reel-caption.is-ticker { justify-content: flex-start; overflow: hidden; padding: 0; }
+.ticker-track { display: flex; align-items: baseline; flex: none; will-change: transform; }
+.ticker-unit, .ticker-sep { flex: none; white-space: pre; }   /* (the arrow between repeats is spaced like the one inside) */
+.px-arrow { display: inline-block; width: calc(.5em * 9 / 7); height: .5em; vertical-align: .08em; fill: currentColor; shape-rendering: crispEdges; }
 /* at the window's sides, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose their
    color as they leave or come in; site.js sets --edge from 0 (half out) to 1 (gone) */
 .reel-layer .reel-track > .ph { max-width: var(--reel-max-w, none); }   /* (phones: a wide photo is cropped to fit the window) */
@@ -958,11 +991,21 @@ html:not(.js) #bios { display: none; }
 }
 .win-overlay.is-hidden { opacity: 0; visibility: hidden; transition: opacity calc(var(--win-close, .44s) * .5) linear, visibility 0s linear calc(var(--win-close, .44s) * .5); }
 .overlay-logo { position: absolute; left: 14px; top: 12px; pointer-events: auto; }
+/* site.js: on the first section the logo is big and centered above the reel (--p: 0); sliding
+   to the next section it shrinks into the top left corner (--p: 1), and back again */
+.has-home-logo .overlay-logo {
+  left: calc((1 - var(--p, 1)) * 50% + var(--p, 1) * 14px);
+  top: calc((1 - var(--p, 1)) * var(--logo-top, 12px) + var(--p, 1) * 12px);
+  translate: calc((var(--p, 1) - 1) * 50%) 0;
+  scale: calc(1 - (1 - var(--logo-small, 1)) * var(--p, 1));
+  transform-origin: 0 0;
+}
 .overlay-logo .shots-logo { margin: 0; line-height: 0; cursor: pointer; }
-.overlay-logo .shots-logo img { height: clamp(30px, 6vh, 48px); width: auto; filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 0 5px rgba(255, 255, 255, .55)) drop-shadow(0 2px 5px rgba(0, 0, 0, .3)); }   /* a light halo: readable on dark photos too */
+.overlay-logo .shots-logo img { height: var(--logo-h, clamp(30px, 6vh, 48px)); width: auto; filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 0 5px rgba(255, 255, 255, .55)) drop-shadow(0 2px 5px rgba(0, 0, 0, .3)); }   /* a light halo: readable on dark photos too */
 .overlay-logo h1:not(.shots-logo) {          /* no logo image: its description, as text */
   margin: 0;
   font: 400 clamp(22px, 4.2vh, 34px)/1 var(--font-pixel);
+  font-size: calc(var(--logo-h, 48px) * .7);
   color: #fff;
   text-shadow: 0 2px 4px rgba(0, 0, 0, .45);
   cursor: pointer;
@@ -1074,11 +1117,13 @@ html:not(.js) #bios { display: none; }
   border-radius: 50%;
   background: rgba(10, 14, 4, .35);
   color: #fff;
-  font: 400 30px/1 var(--font-dial);
+  line-height: 0;
   cursor: pointer;
   opacity: .8;
   transition: opacity var(--hover, .2s), background var(--hover, .2s), transform var(--hover, .2s) cubic-bezier(.22, 1, .36, 1);
 }
+.dial-turn .px-arrow { width: 18px; height: 14px; vertical-align: 0; }
+.dial-turn.is-prev .px-arrow { scale: -1 1; }
 .dial-turn.is-prev { left: 12px; }
 .dial-turn.is-next { right: 12px; }
 @media (hover: hover) { .dial-turn:hover { opacity: 1; background: rgba(10, 14, 4, .6); transform: scale(1.1); } }

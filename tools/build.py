@@ -135,6 +135,16 @@ BOLD_RE = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", re.S)
 ITALIC_RE = re.compile(r"(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])", re.S)
 
 
+# a right arrow drawn in pixels (matches the pixel font); screen readers hear "to"
+PIXEL_ARROW = ('<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false">'
+               '<path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg><span class="sr-only">to</span>')
+
+
+def pixel_arrows(s):
+    """Turn "->" (already escaped as -&gt;) into drawn arrows."""
+    return re.sub(r"\s*-&gt;\s*", " " + PIXEL_ARROW + " ", s)
+
+
 def inline(text):
     """Escape text for HTML; **bold**, *italic*, [text](link) and line breaks work."""
     def link(m):
@@ -891,7 +901,8 @@ def page_content(p):
     # site.js turns them into a pager (one section at a time, dots at the top right);
     # without JavaScript they simply follow each other.
     sections = []
-    caption = (f'\n            <p class="reel-caption"><span>{inline(p["reel_caption"])}</span></p>'
+    # "->" in it becomes a drawn pixel arrow; site.js repeats it on a loop: a -> b -> a -> b ...
+    caption = (f'\n            <p class="reel-caption"><span class="ticker-unit">{pixel_arrows(inline(p["reel_caption"]))}</span></p>'
                if p["reel_caption"].strip() else "")
     sections.append(("shots", p["hero_title"], f'''<div class="hero-inner" style="--reel-share: {p["reel_height"] / 100:g}">
             <div class="shots-hero">

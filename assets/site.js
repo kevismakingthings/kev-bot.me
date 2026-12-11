@@ -1185,6 +1185,7 @@
     }
     for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
     for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
+    if (page) for (const cap of $$(".reel-caption", body)) startTicker(cap, page);
     for (const dial of $$(".dial", body)) startDial(dial);
     if (page) {
       popOutOverlay(page);                      // the photos page logo + dots, above the reel
@@ -1316,6 +1317,11 @@
         overlay.style.width = body.clientWidth + "px";
         overlay.style.height = body.clientHeight + "px";
         overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
+        if (page.pager) {                       // the logo: centered on the first section, top left on the others
+          const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
+          const p = (t * t * (3 - 2 * t)).toFixed(4);
+          if (overlay._p !== p) { overlay._p = p; overlay.style.setProperty("--p", p); }
+        }
       }
       if (stickerLayer && page.stickerOn) placeSticker(page);
       page.reelRaf = requestAnimationFrame(step);
@@ -1513,13 +1519,13 @@
       if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
     }
     const turnTo = d => stepTo(Math.round(tween ? tween.to : pos) + d);
-    // ‹ › at the sides: a hint that it turns (on phones the neighbours are off the edges), and
+    // arrows at the sides: a hint that it turns (on phones the neighbours are off the edges), and
     // a click turns it one step. The keyboard uses the arrow keys on the dial instead.
-    if (stage) for (const [d, txt, label] of [[-1, "‹", "Previous"], [1, "›", "Next"]]) {
+    if (stage) for (const [d, label] of [[-1, "Previous"], [1, "Next"]]) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = `dial-turn ${d < 0 ? "is-prev" : "is-next"}`;
-      b.textContent = txt;
+      b.innerHTML = ARROW_SVG;
       b.tabIndex = -1;
       b.setAttribute("aria-hidden", "true");
       b.title = label;
@@ -1809,7 +1815,21 @@
       wake();
     }
 
-    track._reel = { wake, intro };
+    // back on the first section: the photos in view pop in again, left to right (no launch)
+    function pop() {
+      if (reduceMotion) return;
+      const room = row.getBoundingClientRect();
+      let n = 0;
+      [...track.children].map(el => [el, el.getBoundingClientRect()]).sort((a, b) => a[1].left - b[1].left)
+        .forEach(([el, r]) => el.style.setProperty("--i", r.right > room.left && r.left < room.right ? Math.min(n++, 14) : 0));
+      reel.classList.remove("is-entering");
+      void reel.offsetWidth;
+      reel.classList.add("is-entering");
+      clearTimeout(enterTimer);
+      enterTimer = setTimeout(() => reel.classList.remove("is-entering"), 140 + 14 * 65 + 800);
+    }
+
+    track._reel = { wake, intro, pop };
     if (awake()) intro(); else wake();
   }
 
@@ -1974,13 +1994,14 @@
     fitReel(page);
   }
 
-  // Photos page: the reel's photos take up reel_height of the window's height (all of it when
-  // there's no text under the reel); the logo and dots float above them. Its slot in the
-  // first section keeps that much room while the reel floats above the window.
+  // Photos page, first section: the logo big and centered at the top, the reel's photos below it
+  // (reel_height of the window's height; the rest of it when there's no text under the reel),
+  // then the scrolling text. The reel's slot keeps its room while the reel floats above the window.
   function fitReel(page) {
     const body = page.body;
     const reel = page.reelLayer ? $(".reel", page.reelLayer) : $(".reel", body);
     if (!reel) return;
+    const logoRoom = fitLogo(page);
     const holders = [page.win, page.reelLayer].filter(Boolean);
     holders.forEach(h => h.style.removeProperty("--reel-h"));
     const tile = $(".reel-track > .ph", reel);
@@ -1988,22 +2009,94 @@
     const extra = reel.offsetHeight - tile.offsetHeight;   // the reel's own padding
     const inner = $(".hero-inner", body), caption = $(".reel-caption", body);
     const share = caption && inner ? parseFloat(getComputedStyle(inner).getPropertyValue("--reel-share")) || 0.7 : 1;
-    const h = Math.max(100, Math.floor(body.clientHeight * share - extra));
+    const h = Math.max(100, Math.floor(Math.min(body.clientHeight * share, body.clientHeight - logoRoom) - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
-    if (caption && page.reelSlot) fitCaption(caption, body.clientHeight - h - extra);
+    if (caption && page.reelSlot) {
+      fitCaption(caption, body.clientHeight - logoRoom - h - extra);
+      if (caption._ticker) caption._ticker.fill();
+    }
   }
-  // the text under the reel: as big as fits the space below it (measured at 100px, then scaled)
+  // The logo: big and centered above the reel in the first section; small in the top left
+  // corner in the others (followLayers moves it between the two as the sections slide).
+  // Returns the room it takes at the top of the first section.
+  function fitLogo(page) {
+    const ov = page.overlay, inner = $(".hero-inner", page.body);
+    if (!ov || !page.reelSlot || !inner) return 0;
+    const H = page.body.clientHeight;
+    const big = Math.round(clamp(H * 0.15, 40, 120));
+    const small = clamp(innerHeight * 0.06, 30, 48);
+    const pad = Math.round(clamp(H * 0.028, 8, 22));
+    ov.style.setProperty("--logo-h", big + "px");
+    ov.style.setProperty("--logo-top", pad + "px");
+    ov.style.setProperty("--logo-small", (small / big).toFixed(4));
+    ov.classList.add("has-home-logo");
+    const room = big + pad * 2;
+    inner.style.setProperty("--logo-room", room + "px");
+    return room;
+  }
+  // the scrolling text under the reel: as big as fits the strip left below it
   function fitCaption(caption, room) {
-    const span = caption.firstElementChild;
-    if (!span) return;
-    span.style.setProperty("--caption-size", "100px");
-    const w = span.offsetWidth, cs = getComputedStyle(caption);   // (layout size: the window may be scaled while it opens)
-    const width = caption.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    if (!w || width <= 0) { span.style.removeProperty("--caption-size"); return; }
-    const size = Math.max(14, Math.min(100 * width * 0.94 / w, room * 0.62, 220));
-    span.style.setProperty("--caption-size", size.toFixed(1) + "px");
+    const size = clamp(room * 0.52, 16, 170);
+    caption.style.setProperty("--caption-size", size.toFixed(1) + "px");
+  }
+
+  /* ---------- the scrolling text under the photos page reel ----------
+     reel_caption on a loop ("frame -> feeling -> frame -> feeling ..."), gliding left. When the
+     window opens it slides in from the right and speeds up into its glide, along with the reel. */
+  const ARROW_SVG = '<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false"><path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg>';
+  function startTicker(caption, page) {
+    const unit = caption.querySelector(".ticker-unit");
+    if (!unit || caption._ticker) return;
+    const track = document.createElement("span");
+    track.className = "ticker-track";
+    const sep = () => Object.assign(document.createElement("span"), { className: "ticker-sep", innerHTML: " " + ARROW_SVG + " " });
+    caption.insertBefore(track, unit);
+    track.append(unit, sep());
+    caption.classList.add("is-ticker");
+    const win = page.win;
+    let offset = 0, v = 0, last = 0, raf = 0, period = 0, enterAt = -1, enterFrom = 0, startAt = 0;
+    function fill() {                          // enough copies to cover the strip, plus one to wrap
+      for (const el of [...track.children].slice(2)) el.remove();
+      const copy = () => { const u = unit.cloneNode(true); u.setAttribute("aria-hidden", "true"); for (const sr of $$(".sr-only", u)) sr.remove(); return u; };
+      track.append(copy(), sep());
+      period = track.children[2].offsetLeft - unit.offsetLeft;
+      if (period <= 0) return;
+      const n = Math.ceil(caption.clientWidth / period) + 1;
+      for (let i = 1; i < n; i++) track.append(copy(), sep());
+      offset %= period;
+    }
+    function frame(now) {
+      raf = 0;
+      if (!caption.isConnected || !win.classList.contains("is-open")) { last = 0; return; }
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      const size = parseFloat(caption.style.getPropertyValue("--caption-size")) || 48;
+      const cruise = reduceMotion ? 0 : size * 0.75;                 // px per second
+      const t = (now - startAt) / 1000;
+      v = cruise * (1 - Math.exp(-Math.max(0, t) / 0.55));            // eases up to its glide
+      offset += v * dt;
+      if (period > 0) offset %= period;
+      let enter = 0;
+      if (enterAt >= 0) {                      // sliding in from the right, with the reel
+        const k = clamp((now - enterAt) / Math.max(1, SETTINGS.reelEnterMs), 0, 1);
+        enter = enterFrom * (1 - ease.outCubic(k));
+        if (k >= 1) enterAt = -1;
+      }
+      track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
+      raf = requestAnimationFrame(frame);
+    }
+    const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
+    function intro() {
+      offset = 0;
+      startAt = performance.now() + 140;
+      if (!reduceMotion) { enterAt = performance.now(); enterFrom = caption.clientWidth; }
+      wake();
+    }
+    caption._ticker = { fill, wake, intro };
+    fill();
+    if (win.classList.contains("is-open")) intro(); else wake();
   }
 
   /* ---------- photos page: one full-window section at a time ----------
@@ -2029,7 +2122,9 @@
       for (const d of $$(".dial", sections[i])) if (d._dial) d._dial.wake();
       return changed;
     }
-    function arrive(sec) {                     // the new section's content rises in
+    function arrive(sec) {                     // the new section's content comes in (style.css: is-arriving)
+      if (page && page.reelLayer && page.reelSlot && sec.contains(page.reelSlot))
+        for (const t of $$(".reel-track", page.reelLayer)) if (t._reel) t._reel.pop();
       sec.classList.remove("is-arriving");
       void sec.offsetWidth;
       sec.classList.add("is-arriving");
@@ -2210,6 +2305,7 @@
     if (page.pager) page.pager.reset();      // always opens on the first section
     followLayers(page);
     for (const t of $$(".reel-track", page.reelLayer || win)) if (t._reel) t._reel.intro();
+    for (const c of $$(".reel-caption", win)) if (c._ticker) c._ticker.intro();
     for (const d of $$(".dial", win)) if (d._dial) d._dial.wake();
     backdrop.classList.add("is-on");
     desktop.inert = true;

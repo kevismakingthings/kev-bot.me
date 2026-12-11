@@ -175,8 +175,9 @@ PAGE_FIELDS = {
                                                          "  shape  \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo"),
         F("reel_speed", "number", "Reel speed", "seconds per photo to glide by (bigger = slower)", 17, step=1),
         F("reel_height", "number", "Reel height", "% of the window's height the reel's photos take up", 70, step=5),
-        F("reel_caption", "text", "Text under the reel", 'fills the space under the reel ("" = none: the reel fills the window)', "",
-          help="Big text filling the space under the reel, in the first section."),
+        F("reel_caption", "text", "Text under the reel", 'scrolls by under the reel on a loop; -> is an arrow ("" = none)', "",
+          help="Big text scrolling across under the reel, in the first section, repeated on a loop "
+               "(\"frame -> feeling\" runs frame -> feeling -> frame -> feeling ...). Type -> for an arrow."),
         F("intro_photo", "photo", "Intro photo", "", blank_before=True),
         F("intro_photo_alt", "text", "Intro photo description"),
         F("intro_heading", "text", "Intro heading"),
