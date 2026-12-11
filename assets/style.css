@@ -928,7 +928,7 @@ html:not(.js) #bios { display: none; }
   inset: 0;
   z-index: 35;
   pointer-events: none;
-  clip-path: inset(var(--clip-top, 0px) var(--clip-right, 0px) var(--clip-bottom, 0px) var(--clip-left, 0px));
+  /* site.js clips it to the window's inside (clip-path) and lines the reel up with its slot (transform) */
   transition: opacity .2s linear;
 }
 .reel-layer.is-hidden { opacity: 0; visibility: hidden; transition: opacity calc(var(--win-close, .44s) * .5) linear, visibility 0s linear calc(var(--win-close, .44s) * .5); }
@@ -936,7 +936,8 @@ html:not(.js) #bios { display: none; }
   position: absolute;
   left: 0;
   right: 0;
-  top: var(--strip-top, 0px);
+  top: 0;
+  will-change: transform;
   padding: 0;
   pointer-events: auto;
 }
@@ -1012,7 +1013,7 @@ html:not(.js) #bios { display: none; }
 .spot-layer { position: fixed; inset: 0; z-index: 36; pointer-events: none; visibility: hidden; }
 .spot-layer.is-on { visibility: visible; }
 .spot-shade { position: absolute; inset: 0; }
-.spot-text { position: absolute; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.spot-text { position: absolute; overflow: hidden; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; image-rendering: pixelated; }   /* (the mask: one pixel per dither dot, blown up with hard edges) */
 .spot-text .reel-caption { display: flex; align-items: center; height: 100%; margin: 0; padding: 0; overflow: hidden; white-space: nowrap; font-size: var(--caption-size, 48px); color: #fff; }
 
 /* a page's sticker (an animated GIF), lifted out of the window by site.js: it pops out beside

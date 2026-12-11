@@ -1298,7 +1298,12 @@
     for (const l of [reelLayer, overlay]) if (l) l.classList.remove("is-hidden");
     if (stickerLayer) { placeSticker(page); setSticker(page, true); }
     if (page.reelRaf) return;
-    const step = () => {
+    // (Every frame: all the measuring first, then only plain properties — transform, clip-path,
+    // size — and only when they change. Inherited CSS variables here would restyle every photo
+    // in the reel each frame.)
+    const reelEl = reelLayer && $(".reel", reelLayer);
+    const put = (el, prop, val) => { if (el._put === undefined) el._put = {}; if (el._put[prop] !== val) { el._put[prop] = val; el.style[prop] = val; } };
+    const step = now => {
       page.reelRaf = 0;
       if (!page.win.classList.contains("is-open")) {
         for (const l of [reelLayer, overlay]) if (l) l.classList.add("is-hidden");
@@ -1307,21 +1312,21 @@
       }
       const body = page.body, br = body.getBoundingClientRect(), k = body.offsetHeight ? br.height / body.offsetHeight : 1;
       const bodyTop = br.top + body.clientTop * k, bodyLeft = br.left + body.clientLeft * k;
+      const bw = body.clientWidth, bh = body.clientHeight;
+      const top = reelLayer ? page.reelSlot.getBoundingClientRect().top : 0;
+      page.win._bodyBox = { now, l: br.left, r: br.right };   // (the reel's edge effect uses this frame's box)
       if (reelLayer) {
-        const top = page.reelSlot.getBoundingClientRect().top, bodyBottom = bodyTop + body.clientHeight * k;
-        reelLayer.style.setProperty("--strip-top", top.toFixed(2) + "px");
-        reelLayer.style.setProperty("--clip-top", Math.max(0, bodyTop) + "px");
-        reelLayer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
-        reelLayer.style.setProperty("--clip-left", Math.max(0, bodyLeft) + "px");
-        reelLayer.style.setProperty("--clip-right", Math.max(0, innerWidth - (bodyLeft + body.clientWidth * k)) + "px");
+        const bodyBottom = bodyTop + bh * k;
+        put(reelLayer, "clipPath", `inset(${Math.max(0, bodyTop).toFixed(1)}px ${Math.max(0, innerWidth - (bodyLeft + bw * k)).toFixed(1)}px ${Math.max(0, innerHeight - bodyBottom).toFixed(1)}px ${Math.max(0, bodyLeft).toFixed(1)}px)`);
+        put(reelEl, "transform", `translate3d(0, ${top.toFixed(2)}px, 0)`);
       }
       if (overlay) {                            // exactly over the window's inside (scaled with it while it opens)
-        overlay.style.width = body.clientWidth + "px";
-        overlay.style.height = body.clientHeight + "px";
-        overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
+        put(overlay, "width", bw + "px");
+        put(overlay, "height", bh + "px");
+        put(overlay, "transform", `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`);
         if (page.pager) {                       // the logo: centered on the first section, top left on the others
-          const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
-          const p = (t * t * (3 - 2 * t)).toFixed(4);
+          const t = clamp(page.pager.offset() / (bh * 0.75 || 1), 0, 1);
+          const p = (t * t * (3 - 2 * t)).toFixed(3);
           if (overlay._p !== p) { overlay._p = p; overlay.style.setProperty("--p", p); }
         }
       }
@@ -1645,10 +1650,10 @@
     function measureTiles(p) {
       tiles = [...track.children].map(el => { el._block = 0; return { el, x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight, e: -1 }; });
       rowLeft = row.getBoundingClientRect().left;
-      tilesKey = `${p}|${track.children.length}|${innerWidth}`;
+      tilesKey = `${p}|${track.children.length}|${innerWidth}|${reel._fit || 0}`;
     }
     function edges(shift, p, wl, wr) {
-      if (!tiles || tilesKey !== `${p}|${track.children.length}|${innerWidth}`) measureTiles(p);
+      if (!tiles || tilesKey !== `${p}|${track.children.length}|${innerWidth}|${reel._fit || 0}`) measureTiles(p);
       const mid = (wl + wr) / 2;
       for (const t of tiles) {
         const cx = rowLeft + t.x + shift + t.w / 2;
@@ -1693,13 +1698,21 @@
     }
 
     // one loop = the distance from the first photo to its copy (the row is doubled)
+    // (measured once, again only when the photos' size changes: fitReel bumps reel._fit)
+    let periodKey = "", periodVal = 0;
     const period = () => {
       const kids = track.children, half = kids.length / 2;
-      return half >= 1 && kids[half] ? kids[half].offsetLeft - kids[0].offsetLeft : 0;
+      const key = `${kids.length}|${reel._fit || 0}|${innerWidth}`;
+      if (key !== periodKey || !periodVal) {
+        periodKey = key;
+        periodVal = half >= 1 && kids[half] ? kids[half].offsetLeft - kids[0].offsetLeft : 0;
+      }
+      return periodVal;
     };
+    let loopSecs = 0;
     const loopSeconds = () => {
-      const s = parseFloat(getComputedStyle(reel).getPropertyValue("--reel-time"));
-      return s > 0 ? s : 240;
+      if (!loopSecs) { const s = parseFloat(getComputedStyle(reel).getPropertyValue("--reel-time")); loopSecs = s > 0 ? s : 240; }
+      return loopSecs;
     };
     const awake = () => !win || win.classList.contains("is-open");
 
@@ -1734,7 +1747,11 @@
         if (t >= 1) enterAt = -1;
       }
       let wl = 0, wr = 0;
-      if (edgeFx && p > 0 && winBody) { const r = winBody.getBoundingClientRect(); wl = r.left; wr = r.right; }
+      if (edgeFx && p > 0 && winBody) {
+        const bb = win._bodyBox;
+        if (bb && now - bb.now < 50) { wl = bb.l; wr = bb.r; }   // followLayers' measure (this frame or the last): no second layout
+        else { const r = winBody.getBoundingClientRect(); wl = r.left; wr = r.right; }
+      }
       track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
       if (wr > wl) edges(enter - offset, p, wl, wr);
       raf = requestAnimationFrame(frame);
@@ -2002,7 +2019,8 @@
 
   function updateBodySize(page) {
     if (!page.body) return;
-    page.win.style.setProperty("--body-h", page.body.clientHeight + "px");
+    const bh = page.body.clientHeight + "px";
+    if (page.win._bodyH !== bh) { page.win._bodyH = bh; page.win.style.setProperty("--body-h", bh); }
     fitReel(page);
   }
 
@@ -2015,16 +2033,19 @@
     if (!reel) return;
     const logoRoom = fitLogo(page);
     const holders = [page.win, page.reelLayer].filter(Boolean);
-    holders.forEach(h => h.style.removeProperty("--reel-h"));
     const tile = $(".reel-track > .ph", reel);
     if (!tile || !tile.offsetHeight) return;
     const extra = reel.offsetHeight - tile.offsetHeight;   // the reel's own padding
     const inner = $(".hero-inner", body), caption = $(".reel-caption", body);
     const share = caption && inner ? parseFloat(getComputedStyle(inner).getPropertyValue("--reel-share")) || 0.7 : 1;
     const h = Math.max(100, Math.floor(Math.min(body.clientHeight * share, body.clientHeight - logoRoom) - extra));
-    holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
-    if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
-    if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
+    const maxW = Math.max(160, body.clientWidth - 40);   // no photo wider than the window
+    if (reel._h !== h || reel._maxW !== maxW) {          // (only when it changes: these restyle every photo)
+      reel._h = h; reel._maxW = maxW; reel._fit = (reel._fit || 0) + 1;
+      holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
+      if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", maxW + "px");
+      if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
+    }
     if (caption && page.reelSlot) {
       fitCaption(caption, body.clientHeight - logoRoom - h - extra);
       if (caption._ticker) caption._ticker.fill();
@@ -2040,18 +2061,21 @@
     const big = Math.round(clamp(H * 0.15, 40, 120));
     const small = clamp(innerHeight * 0.06, 30, 48);
     const pad = Math.round(clamp(H * 0.028, 8, 22));
-    ov.style.setProperty("--logo-h", big + "px");
-    ov.style.setProperty("--logo-top", pad + "px");
-    ov.style.setProperty("--logo-small", (small / big).toFixed(4));
-    ov.classList.add("has-home-logo");
-    const room = big + pad * 2;
-    inner.style.setProperty("--logo-room", room + "px");
+    const room = big + pad * 2, key = `${big}|${pad}|${small}`;
+    if (ov._logoKey !== key) {
+      ov._logoKey = key;
+      ov.style.setProperty("--logo-h", big + "px");
+      ov.style.setProperty("--logo-top", pad + "px");
+      ov.style.setProperty("--logo-small", (small / big).toFixed(4));
+      ov.classList.add("has-home-logo");
+      inner.style.setProperty("--logo-room", room + "px");
+    }
     return room;
   }
   // the scrolling text under the reel: as big as fits the strip left below it
   function fitCaption(caption, room) {
-    const size = clamp(room * 0.52, 16, 170);
-    caption.style.setProperty("--caption-size", size.toFixed(1) + "px");
+    const size = clamp(room * 0.52, 16, 170).toFixed(1) + "px";
+    if (caption.style.getPropertyValue("--caption-size") !== size) caption.style.setProperty("--caption-size", size);
   }
 
   /* ---------- the reel spotlight ----------
@@ -2078,14 +2102,16 @@
     windowsRoot.append(layer);
     const caption = $(".reel-caption", page.body);
     const cv = document.createElement("canvas"), g = cv.getContext("2d");
+    let img = null;
     let tile = null, e = 0, raf = 0, last = 0, cx = 0, cy = 0, hx = 1, hy = 1, maskKey = "", copyKey = "";
     const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
     const darkAt = (x, y) => smooth(((Math.hypot((x - cx) / hx, (y - cy) / hy)) - Q0) / (Q1 - Q0));   // 0 (clear) .. 1 (darkest)
 
-    reel.addEventListener("pointerover", ev => {
+    // (a real mouse move: not the reel sliding in under a pointer that's resting there)
+    reel.addEventListener("pointermove", ev => {
       if (ev.pointerType !== "mouse") return;
       const t = ev.target.closest(".reel-track > .ph");
-      if (t) { tile = t; wake(); }
+      if (t && t !== tile) { tile = t; wake(); }
     });
     reel.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") { tile = null; wake(); } });
     function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
@@ -2138,23 +2164,27 @@
       Object.assign(textBox.style, { left: r.left + "px", top: r.top + "px", width: W + "px", height: H + "px" });
       textBox.style.setProperty("--caption-size", caption.style.getPropertyValue("--caption-size"));
       caption._mirror.style.transform = caption._ticker.track.style.transform;
-      // the dots: white where the shade is darker than the dither's threshold there (screen-aligned grid)
-      const key = `${ee.toFixed(3)}|${cx.toFixed(1)}|${cy.toFixed(1)}|${hx.toFixed(1)}|${hy.toFixed(1)}|${r.left.toFixed(1)}|${r.top.toFixed(1)}|${W}|${H}`;
+      // the dots: white where the shade is darker than the dither's threshold there, on a grid
+      // fixed to the screen. One canvas pixel per dot (blown up with hard edges by the mask), and
+      // redrawn only when the dots could change: 64 dither levels, a quarter-dot of movement.
+      const q = dot / 4;
+      const key = `${Math.round(ee * 64)}|${Math.round(cx / q)}|${Math.round(cy / q)}|${Math.round(hx / q)}|${Math.round(hy / q)}|${Math.round(r.left)}|${Math.round(r.top)}|${W}|${H}`;
       if (key === maskKey) return;
       maskKey = key;
-      cv.width = W; cv.height = H;
-      g.clearRect(0, 0, W, H);
-      g.fillStyle = "#000";
-      const x0 = Math.floor(r.left / dot) * dot, y0 = Math.floor(r.top / dot) * dot;
-      for (let y = y0; y < r.top + H; y += dot) {
-        const row = ((y / dot) & 7) * 8;
-        for (let x = x0; x < r.left + W; x += dot) {
-          if (ee * darkAt(x + dot / 2, y + dot / 2) > BAYER[row + ((x / dot) & 7)]) g.fillRect(x - r.left, y - r.top, dot, dot);
+      const x0 = Math.floor(r.left / dot), y0 = Math.floor(r.top / dot);
+      const cols = Math.ceil((r.left + W) / dot) - x0, rows = Math.ceil((r.top + H) / dot) - y0;
+      if (cv.width !== cols || cv.height !== rows) { cv.width = cols; cv.height = rows; img = g.createImageData(cols, rows); }
+      const d = img.data;
+      for (let j = 0; j < rows; j++) {
+        const y = (y0 + j) * dot + dot / 2, brow = ((y0 + j) & 7) * 8;
+        for (let i = 0; i < cols; i++) {
+          d[(j * cols + i) * 4 + 3] = ee * darkAt((x0 + i) * dot + dot / 2, y) > BAYER[brow + ((x0 + i) & 7)] ? 255 : 0;
         }
       }
+      g.putImageData(img, 0, 0);
       const url = `url(${cv.toDataURL()})`;
-      textBox.style.webkitMaskImage = url;
-      textBox.style.maskImage = url;
+      const size = `${cols * dot}px ${rows * dot}px`, pos = `${x0 * dot - r.left}px ${y0 * dot - r.top}px`;
+      for (const [k, v] of [["maskImage", url], ["maskSize", size], ["maskPosition", pos], ["webkitMaskImage", url], ["webkitMaskSize", size], ["webkitMaskPosition", pos]]) textBox.style[k] = v;
     }
     page.spot = { layer };
   }
@@ -2174,7 +2204,11 @@
     caption.classList.add("is-ticker");
     const win = page.win;
     let offset = 0, v = 0, last = 0, raf = 0, period = 0, enterAt = -1, enterFrom = 0, startAt = 0;
+    let fillKey = "";
     function fill() {                          // enough copies to cover the strip, plus one to wrap
+      const key = caption.style.getPropertyValue("--caption-size") + "|" + caption.clientWidth + "|" + unit.offsetWidth;   // (size, room, font loaded)
+      if (key === fillKey && period > 0) return;
+      fillKey = key;
       for (const el of [...track.children].slice(2)) el.remove();
       const copy = () => { const u = unit.cloneNode(true); u.setAttribute("aria-hidden", "true"); for (const sr of $$(".sr-only", u)) sr.remove(); return u; };
       track.append(copy(), sep());
