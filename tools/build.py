@@ -920,8 +920,8 @@ def page_content(p):
                 photos.append(f'                <div class="ph shoot-photo{shown}"><img src="{esc((s["photo"] or s["mobile"]).url)}" alt="" loading="{load}"></div>')
             else:
                 photos.append(f'                <div class="ph shoot-photo{shown}"><span>{esc(s["ref"] or s["name"])}</span></div>')
-        sections.append(("shoot", p["services_heading"], f'''<h2 class="sr-only">{inline(p["services_heading"])}</h2>
-          <div class="shoot-stage">
+        sections.append(("shoot", p["services_heading"], f'''<div class="shoot-stage">
+            <h2 class="dial-heading">{inline(p["services_heading"])}</h2>
             <div class="shoot-photos" aria-hidden="true">
 {chr(10).join(photos)}
             </div>
@@ -944,7 +944,7 @@ def page_content(p):
         fine = ("\n            <ul class=\"price-notes\">" + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + "</ul>") if p["pricing_notes"] else ""
         sections.append(("pricing", p["pricing_heading"], f'''<div class="section-inner pricing-inner">
             <h2>{inline(p["pricing_heading"])}</h2>{intro}
-            <div class="price-grid">
+            <div class="price-grid" style="--cards: {len(cards)}">
 {chr(10).join(cards)}
             </div>{fine}
           </div>'''))

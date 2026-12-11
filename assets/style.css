@@ -926,6 +926,7 @@ html:not(.js) #bios { display: none; }
 .has-full-reel .reel-caption span { display: inline-block; font-size: var(--caption-size, 48px); white-space: nowrap; }   /* site.js fits it to the space */
 /* at the window's sides, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose their
    color as they leave or come in; site.js sets --edge from 0 (half out) to 1 (gone) */
+.reel-layer .reel-track > .ph { max-width: var(--reel-max-w, none); }   /* (phones: a wide photo is cropped to fit the window) */
 .reel-layer .reel-track > .ph.at-edge {
   transform: scale(calc(1 - var(--edge, 0) * .4));
   filter: saturate(calc(1 - var(--edge, 0) * .9));
@@ -1012,9 +1013,10 @@ html:not(.js) #bios { display: none; }
   100% { opacity: 0; transform: translate(0, 45%) scale(.3, 1.3); }
 }
 
-/* what I shoot: a big photo filling the width of the window, with the dial over it. The
-   dial's circle is centered on the window's right edge; the item in the middle is largest,
-   and its photo wipes in from the top-left corner (site.js). */
+/* what I shoot: a big photo filling the window, with the dial along the bottom: a big wheel
+   centered below the bottom edge, its names standing on the rim. The name in the middle is
+   largest, and its photo wipes in from the top-left corner (site.js). Drag it (or swipe)
+   left and right to turn it. */
 .shoot-stage {
   position: relative;
   height: clamp(380px, 64vh, 620px);
@@ -1050,13 +1052,53 @@ html:not(.js) #bios { display: none; }
 }
 @keyframes photo-reveal { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes photo-leave { to { opacity: .55; filter: saturate(.2); } }
-/* darker toward the right, where the dial's text sits */
+/* darker toward the bottom, where the dial's names sit */
 .shoot-stage::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: linear-gradient(90deg, rgba(10, 14, 4, 0) 45%, rgba(10, 14, 4, .42) 74%, rgba(10, 14, 4, .6));
+  background: linear-gradient(180deg, rgba(10, 14, 4, 0) 48%, rgba(10, 14, 4, .38) 74%, rgba(10, 14, 4, .62));
+  pointer-events: none;
+}
+/* ‹ › at the sides of the dial: a click turns it one step */
+.dial-turn {
+  position: absolute;
+  z-index: 5;
+  top: var(--dial-mid, 80%);
+  translate: 0 -50%;
+  width: 40px;
+  height: 40px;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 14, 4, .35);
+  color: #fff;
+  font: 400 30px/1 var(--font-dial);
+  cursor: pointer;
+  opacity: .8;
+  transition: opacity var(--hover, .2s), background var(--hover, .2s), transform var(--hover, .2s) cubic-bezier(.22, 1, .36, 1);
+}
+.dial-turn.is-prev { left: 12px; }
+.dial-turn.is-next { right: 12px; }
+@media (hover: hover) { .dial-turn:hover { opacity: 1; background: rgba(10, 14, 4, .6); transform: scale(1.1); } }
+.dial-turn:active { transform: scale(.92); }
+
+/* the section's name, small, above the middle of the dial */
+.dial-heading { margin: 0; padding: 16px 24px 0; font-size: clamp(22px, 3vw, 32px); }
+.has-live-dial .dial-heading {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: var(--dial-top, 70%);
+  translate: -50% -100%;
+  padding: 0;
+  font: 400 clamp(15px, 1.5vw, 19px)/1 var(--font-pixel);
+  letter-spacing: .12em;
+  text-transform: lowercase;
+  color: rgba(255, 255, 255, .78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+  white-space: nowrap;
   pointer-events: none;
 }
 .dial {
@@ -1065,24 +1107,23 @@ html:not(.js) #bios { display: none; }
   z-index: 4;
   overflow: hidden;
   outline: none;
-  touch-action: none;
+  touch-action: pinch-zoom;       /* sideways drags turn it; up/down ones turn the page (site.js) */
   cursor: grab;
   -webkit-user-select: none;
   user-select: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent);
 }
 .dial.is-dragging { cursor: grabbing; }
 .dial:focus-visible { box-shadow: inset 0 0 0 3px #fff; }
-/* the dial's rim: a big circle centered on the right edge (site.js sizes it) */
+/* the dial's rim: a big circle centered below the bottom edge (site.js sizes it) */
 .dial::before {
   content: "";
   position: absolute;
-  left: var(--rim-x, 50%);
-  top: 50%;
-  width: var(--rim-d, 600px);
-  height: var(--rim-d, 600px);
-  translate: 0 -50%;
+  left: var(--rim-x, 0px);
+  top: var(--rim-y, 80%);
+  width: var(--rim-d, 1600px);
+  height: var(--rim-d, 1600px);
   border: 2px dashed rgba(255, 255, 255, .45);
   border-radius: 50%;
   pointer-events: none;
@@ -1096,7 +1137,7 @@ html:not(.js) #bios { display: none; }
   text-shadow: 0 2px 10px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .6);
   white-space: nowrap;
 }
-.dial-list li::before {             /* a tick on the rim */
+.dial-list li::before {             /* a tick: beside the name in a plain list, on the rim under it on the dial */
   content: "";
   display: inline-block;
   width: .3em;
@@ -1109,10 +1150,14 @@ html:not(.js) #bios { display: none; }
   position: absolute;
   left: 0;
   top: 0;
-  transform-origin: 0 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 0 0;
   will-change: transform, opacity;
   cursor: pointer;
 }
+.dial.is-live .dial-list li::before { order: 1; margin: .5em 0 -.15em; }   /* under the name, sitting on the rim */
 .dial-list li.is-current::before { background: #d8f0a0; }
 /* without JavaScript: the photos stay hidden and the list is a plain list */
 .dial:not(.is-live) { position: relative; inset: auto; -webkit-mask-image: none; mask-image: none; cursor: auto; padding: 24px; }
@@ -1121,8 +1166,12 @@ html:not(.js) #bios { display: none; }
 
 /* pricing: one card per kind of shoot */
 .price-intro { max-width: 44rem; margin: 0 0 1.5rem; color: #444; font-size: 15px; line-height: 1.6; }
+/* all the cards in one row in a wide window, two by two in a narrower one, one under another on phones */
 .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 14px; align-items: start; }
+@container win (min-width: 481px) { .price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container win (min-width: 900px) { .price-grid { grid-template-columns: repeat(min(var(--cards, 3), 4), minmax(0, 1fr)); } }
 .price-card {
+  container-type: inline-size;
   padding: 16px 18px 12px;
   border: 1px solid #b9b8ad;
   border-top: 4px solid var(--select);
@@ -1135,8 +1184,22 @@ html:not(.js) #bios { display: none; }
 .price-rows div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px dotted #c9c7bb; }
 .price-rows dt { font-size: 15px; }
 .price-rows dd { margin: 0; font: 700 16px/1.2 var(--font-title); color: var(--select); white-space: nowrap; }
+@container (max-width: 14.5rem) {        /* a narrow card: each price under its label */
+  .price-rows div { flex-direction: column; align-items: flex-start; gap: 2px; }
+}
 .price-notes { margin: 1.5rem 0 0; padding-left: 1.2em; color: #555; font-size: 14px; line-height: 1.55; }
 .price-notes li + li { margin-top: 4px; }
+@media (max-height: 820px) {          /* short screens (laptops): tighter, so the whole price list fits */
+  .pricing-inner h2 { font-size: 28px; margin-bottom: .35rem; }
+  .price-intro { margin: 0 0 .8rem; }
+  .price-card { padding: 12px 14px 8px; }
+  .price-card h3 { font-size: 19px; }
+  .price-note { margin-bottom: 6px; font-size: 13px; }
+  .price-rows div { padding: 5px 0; }
+  .price-rows dt { font-size: 14px; }
+  .price-rows dd { font-size: 15px; }
+  .price-notes { margin-top: .9rem; font-size: 13px; line-height: 1.45; }
+}
 
 .pricing-inner {
   display: flex;
@@ -1194,6 +1257,10 @@ html:not(.js) #bios { display: none; }
 }
 .cta-contact a:hover, .cta-contact a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .cta-contact .cta-label { font: 400 11px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+@media (max-height: 820px) {          /* short screens (laptops): about me and the contact strip fit without scrolling */
+  .about-me { padding-top: 1rem; padding-bottom: 1rem; }
+  .shots-cta { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+}
 
 /* ---------- tinker ---------- */
 .article { max-width: 62rem; margin: 0 auto; padding: 30px clamp(18px, 3vw, 44px) 40px; }
@@ -1234,10 +1301,12 @@ html:not(.js) #bios { display: none; }
   .about-cover .ph { padding-top: 12%; }
   .split { grid-template-columns: 1fr; }
   .split .ph { max-width: 22rem; }
+  .shoot-stage { height: clamp(320px, 58vh, 460px); }
+}
+@container win (max-width: 560px) {      /* about me: the photo above the intro */
   .about-me { grid-template-columns: 1fr; justify-items: center; text-align: left; }
   .intro-photo { max-width: 18rem; }
   .pager.is-paged .about-me .intro-photo { width: min(60%, calc(var(--body-h, 600px) * .3)); }
-  .shoot-stage { height: clamp(320px, 58vh, 460px); }
 }
 @container win (max-width: 480px) {
   .pricing-inner, .about-me { padding-left: 16px; padding-right: 40px; }

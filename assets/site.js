@@ -1407,6 +1407,7 @@
     }
     const items = [...list.children], n = items.length;
     const panel = dial.closest(".snap-section") || dial.parentElement;
+    const stage = dial.closest(".shoot-stage");
     const photos = createShootPhotos(panel);
     const win = dial.closest(".sub-window");
     const DWELL = SETTINGS.dialRestMs;         // ms it rests on an item before clicking to the next
@@ -1436,19 +1437,30 @@
       photos.show(current % n0);
     }
     dial.classList.add("is-live");
+    if (stage) stage.classList.add("has-live-dial");
     dial.tabIndex = 0;
     dial.setAttribute("aria-roledescription", "dial");
 
-    // the circle is centered on the right edge; its radius leaves room for the longest
-    // name (at its biggest) between the rim and that edge
+    // a big wheel centered below the bottom of the section: its top shows as a gentle arc
+    // near the bottom, with the names standing on it. Neighbours are far enough apart that
+    // the middle name (at its biggest) and the next one (smaller) never touch.
+    const NEXT = SMALL + (BIG - SMALL) * Math.exp(-1 / 0.45);   // the size one step away
     function measure() {
       const w = dial.clientWidth, h = dial.clientHeight;
-      const widest = Math.max(...items.map(li => li.offsetWidth));
-      const r = Math.min(w - 16, Math.max(h * 0.36, widest * BIG + 30));   // as small as the names allow: hugging the right edge
-      const step = Math.min(Math.PI / n, (h * 0.27) / r);   // about a quarter of the height apart
-      geo = { w, h, r, step, cx: w, cy: h / 2, spacing: r * step };
-      dial.style.setProperty("--rim-x", w - r + 6 + "px");
-      dial.style.setProperty("--rim-d", 2 * (r - 6) + "px");
+      const fit = Math.min(1, (w * 0.72) / (Math.max(...items.map(li => li.offsetWidth)) * BIG));   // the longest name fits (clear of the faded sides), at its biggest
+      const widest = Math.max(...items.map(li => li.offsetWidth)) * fit;
+      const tall = Math.max(...items.map(li => li.offsetHeight)) * fit;
+      const spacing = widest * (BIG + NEXT) / 2 + 28;
+      const r = Math.max(w * 1.15, spacing * 3.2, 520);
+      const top = h - clamp(h * 0.12, 40, 96);  // where the middle name stands
+      geo = { w, h, r, step: spacing / r, cx: w / 2, cy: top + r, spacing, fit };
+      dial.style.setProperty("--rim-x", (w / 2 - r).toFixed(1) + "px");
+      dial.style.setProperty("--rim-y", top.toFixed(1) + "px");
+      dial.style.setProperty("--rim-d", (2 * r).toFixed(1) + "px");
+      if (stage) {
+        stage.style.setProperty("--dial-top", Math.round(top - tall * BIG - 18) + "px");   // the heading above it
+        stage.style.setProperty("--dial-mid", Math.round(top + 10) + "px");    // the arrows: at the rim's height, below the names
+      }
     }
     function setCurrent(i) {
       current = i;
@@ -1456,19 +1468,19 @@
       // (its photo waits until the dial stops on it: see settle)
     }
     function place() {
-      const { r, step, cx, cy } = geo;
+      const { r, step, cx, cy, fit } = geo;
       let best = 0, bestD = Infinity;
       items.forEach((li, i) => {
         let d = i - pos;
         d -= n * Math.round(d / n);             // -n/2 … n/2: the way round that's closer
         if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = i; }
         const th = d * step;
-        if (Math.abs(th) > Math.PI / 2) { li.style.visibility = "hidden"; return; }
+        if (Math.abs(th) > 1.25) { li.style.visibility = "hidden"; return; }
         li.style.visibility = "";
-        const x = cx - r * Math.cos(th), y = cy + r * Math.sin(th);
-        // level text, biggest in the middle and smaller further away
-        const s = SMALL + (BIG - SMALL) * Math.exp(-(d * d) / 0.45);
-        li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%) scale(${s.toFixed(3)})`;
+        const x = cx + r * Math.sin(th), y = cy - r * Math.cos(th);
+        // standing on the rim, leaning with it; biggest in the middle and smaller further away
+        const s = (SMALL + (BIG - SMALL) * Math.exp(-(d * d) / 0.45)) * fit;
+        li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${th.toFixed(4)}rad) scale(${s.toFixed(3)}) translate(-50%, -100%)`;
         const edge = Math.abs(d) / (n / 2);    // fades out before the loop's seam
         li.style.opacity = Math.max(0, Math.min(1, 1.25 - Math.pow(edge, 1.5) * 1.4) * (0.55 + 0.45 * Math.exp(-(d * d) / 0.45))).toFixed(3);
       });
@@ -1501,29 +1513,47 @@
       if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
     }
     const turnTo = d => stepTo(Math.round(tween ? tween.to : pos) + d);
+    // ‹ › at the sides: a hint that it turns (on phones the neighbours are off the edges), and
+    // a click turns it one step. The keyboard uses the arrow keys on the dial instead.
+    if (stage) for (const [d, txt, label] of [[-1, "‹", "Previous"], [1, "›", "Next"]]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `dial-turn ${d < 0 ? "is-prev" : "is-next"}`;
+      b.textContent = txt;
+      b.tabIndex = -1;
+      b.setAttribute("aria-hidden", "true");
+      b.title = label;
+      b.addEventListener("click", () => turnTo(d));
+      stage.append(b);
+    }
 
     dial.addEventListener("pointerdown", e => {
       if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
       swallow = false;
       tween = null;                             // grabbing the dial stops it where it is
-      drag = { id: e.pointerId, y0: e.clientY, from: unnotch(pos), raw: unnotch(pos), moved: false, trail: [[e.timeStamp, e.clientY]] };
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, from: unnotch(pos), raw: unnotch(pos), moved: false, trail: [[e.timeStamp, e.clientX]] };
       wake();
     });
     dial.addEventListener("pointermove", e => {
       if (!drag || e.pointerId !== drag.id || !geo) return;
-      const dy = e.clientY - drag.y0;
+      const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
       if (!drag.moved) {
-        if (Math.abs(dy) < 6) return;
+        if (Math.abs(dy) >= 8 && Math.abs(dy) > Math.abs(dx)) { drag = null; stepTo(Math.round(pos)); return; }   // up/down: that's the pager's
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+        if (document.querySelector(".pager.is-dragging")) { drag = null; return; }   // it's turning the page
         drag.moved = true;
         try { dial.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         dial.classList.add("is-dragging");
       }
-      drag.raw = drag.from - dy / geo.spacing * RESIST;   // drag up: the list moves up (with some resistance)
+      drag.raw = drag.from - dx / perItem() * RESIST;     // drag left: the wheel turns left (with some resistance)
       pos = notch(drag.raw);                    // ...catching on each item as it passes
-      drag.trail.push([e.timeStamp, e.clientY]);
+      drag.trail.push([e.timeStamp, e.clientX]);
       if (drag.trail.length > 8) drag.trail.shift();
       wake();
     });
+    // how far a drag goes for one item: the gap between items, but on a narrow window (where the
+    // next item sits off-screen) no more than ~40% of its width, so a thumb-sized swipe turns it
+    function perItem() { return Math.min(geo.spacing, geo.w * 0.4); }
     const release = e => {
       if (!drag || e.pointerId !== drag.id) return;
       const was = drag;
@@ -1532,7 +1562,7 @@
         // a flick carries it on a little (at most a couple of items), then it clicks onto one
         const t = was.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 100) || end;
         const secs = (end[0] - start[0]) / 1000;
-        const v = e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80 ? -(end[1] - start[1]) / secs / geo.spacing * RESIST : 0;
+        const v = e.type === "pointerup" && secs > 0 && e.timeStamp - end[0] < 80 ? -(end[1] - start[1]) / secs / perItem() * RESIST : 0;
         stepTo(Math.round(was.raw + clamp(v * 0.2, -2.4, 2.4)));
         swallow = true;                         // the click after a drag doesn't pick an item
         dial.classList.remove("is-dragging");
@@ -1551,11 +1581,24 @@
       stepTo(Math.round(pos) + d);
     });
     dial.addEventListener("keydown", e => {
-      const d = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+      const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];   // (up/down are the pager's)
       if (!d) return;
       e.preventDefault();
       turnTo(d);
     });
+    // a sideways trackpad swipe (or shift + wheel) turns it one item per gesture
+    let wheelSum = 0, wheelLock = 0, wheelReset = 0;
+    dial.addEventListener("wheel", e => {
+      const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (!dx || Math.abs(dx) < Math.abs(e.shiftKey ? 0 : e.deltaY)) return;   // up/down: the pager's
+      e.preventDefault();
+      const now = performance.now();
+      if (now < wheelLock) { wheelLock = Math.max(wheelLock, now + 120); return; }
+      wheelSum += dx;
+      clearTimeout(wheelReset);
+      wheelReset = setTimeout(() => { wheelSum = 0; }, 200);
+      if (Math.abs(wheelSum) > 30) { turnTo(Math.sign(wheelSum)); wheelSum = 0; wheelLock = now + SETTINGS.dialStepMs; }
+    }, { passive: false });
     dial.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hover = true; });
     dial.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { hover = false; } });
     // only keyboard focus holds it still (not the focus a click or drag leaves behind)
@@ -1947,6 +1990,7 @@
     const share = caption && inner ? parseFloat(getComputedStyle(inner).getPropertyValue("--reel-share")) || 0.7 : 1;
     const h = Math.max(100, Math.floor(body.clientHeight * share - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
+    if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
     if (caption && page.reelSlot) fitCaption(caption, body.clientHeight - h - extra);
   }
@@ -2042,12 +2086,13 @@
     if (page && page.reelLayer) page.reelLayer.addEventListener("wheel", onWheel, { passive: false });
 
     // drag (mouse or finger): follows with resistance, snaps on release. A press on the
-    // popped-out reel counts too: sideways it drags the reel, up/down it turns the page.
+    // popped-out reel or the dial counts too: sideways it drags the reel or turns the dial,
+    // up/down it turns the page.
     let swallowClick = false;
     const onDown = e => {
       if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
       swallowClick = false;
-      if (e.target.closest(".dial, input, textarea, select, label, .pager-dots")) return;
+      if (e.target.closest("input, textarea, select, label, .pager-dots")) return;
       if (e.pointerType === "mouse" && e.target.closest("a, button") && !e.target.closest(".reel")) return;   // mouse: links stay links
       fling = null;
       drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, last: e.clientY, moved: false, from: y, trail: [[e.timeStamp, e.clientY]] };
@@ -2058,6 +2103,7 @@
       if (!drag.moved) {
         if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return;
         if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { drag = null; return; }   // it's dragging the reel
+        if (pager.querySelector(".dial.is-dragging")) { drag = null; return; }   // ...or turning the dial
         drag.moved = true;
         anim = null;
         drag.from = y;

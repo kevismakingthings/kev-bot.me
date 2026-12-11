@@ -97,17 +97,25 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     side, its photos popping in one after another. As a photo leaves the window (from half of it past the
     side), it shrinks, goes blocky and loses its color; coming in, the other way round. `reel_speed` is how
     many seconds each photo takes to glide by: bigger is slower.
-  - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
+  - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,
+    the current name level in the middle and the others leaning away around the rim, with
+    `services_heading` ("what I shoot") just above it. Each entry in `services` is
     `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the section
     once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on
-    each item, then clicks to the next, looping forever. Visitors can drag it (with some resistance). Order
-    in the list = order on the dial, with a photo picker for each in the editor.
+    each item, then clicks to the next, looping forever. Visitors turn it by dragging or swiping left and
+    right (with some resistance), a sideways trackpad swipe, the left/right arrow keys, or the ‹ › buttons
+    at either end; dragging up or down still slides to the next section. Order in the list = order on the
+    dial, with a photo picker for each in the editor. Long names shrink to fit narrow windows.
     **Phone photos:** add `photo_mobile = "IMG_2042.JPG"` to an entry (in the editor: the **phone** picker
     under its name) and phones, and tablets held upright, show that photo instead. Their screens are tall,
     so a tall photo usually fits better. Each screen only downloads the photo it shows.
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
     rows of `["what it is", "price"]`; an empty row is left out), then `pricing_notes` as fine print.
-  - **about me:** your photo and intro (`intro_…`), with the contact block below it.
+    The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
+    two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
+    label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
+  - **about me:** your photo and intro (`intro_…`) side by side (one above the other on a phone), with the
+    contact block below it.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
   editor's **Section 4: contact** group) show side by side under the "interested?" heading. They're tappable on phones.
   Leave `cta_phone` empty to hide it.
