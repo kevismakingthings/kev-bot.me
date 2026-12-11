@@ -89,11 +89,13 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   springs back). Four dots at the top right jump to each; pointing at a dot shows the section's name.
   The names are `hero_title`, `services_heading`, `pricing_heading` and `about_tab`. In the editor: the
   photos page's **Section 1–4** groups.
-  - **your logo** sits small at the top left of the screen the whole time the page is open (on phones the
-    window moves down a little to make room). Clicking it goes back to the reel.
-  - **the reel:** when the page opens it slides in from the right edge of the whole screen, its photos
-    popping in one after another, and glides on past the window's sides. Near the screen's edges the
-    photos shade toward black, shrink, go blocky and lose their color as they leave (or come in).
+  - **your logo** sits small at the top left of the window the whole time the page is open, above
+    everything (the dots stay above everything too). Clicking it goes back to the reel.
+  - **the reel:** its photos fill the window's whole height. When the page opens it slides in from the
+    right edge of the whole screen, its photos popping in one after another, and glides on past the
+    window's sides. Once more than half of a photo is out of the window, it shrinks, goes blocky and loses
+    its color the further out it gets (leaving, or still coming in). `reel_speed` is how many seconds each
+    photo takes to glide by: bigger is slower.
   - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
     `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the section
     once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on
@@ -105,10 +107,6 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
     rows of `["what it is", "price"]`; an empty row is left out), then `pricing_notes` as fine print.
   - **about me:** your photo and intro (`intro_…`), with the contact block below it.
-    `about_sticker` (a GIF or PNG, used as-is so an animated GIF stays animated) pops out beside the window
-    with a little stretch and squash when this section arrives, and zips back when you leave it or close
-    the window. On phones it stands on top of the window instead. `about_sticker_size` is its size in
-    pixels on a computer; `about_sticker = ""` turns it off.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
   editor's **Section 4: contact** group) show side by side under the "interested?" heading. They're tappable on phones.
   Leave `cta_phone` empty to hide it.
@@ -130,7 +128,7 @@ blocks when the image is *small*, one image pixel per block (`logo-pixel-blocks.
 
 **Logos and icons** (the photos page `logo`, the splash `logo`, `favicon`, and any `icon` that's an image)
 also go in `originals/` and are used as they are, not resized. The photos page logo gets its empty
-see-through border trimmed off automatically, so it sits neatly in the top left corner.
+see-through border trimmed off automatically, so it sits neatly in the window's top left corner.
 
 ## Pages
 
@@ -142,6 +140,12 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Remove a page:** delete its block, or add `hidden = true` to hide it for now and keep its content
   (that's how skate and tinker are kept). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
+- **Sticker:** any page can have one: `sticker = "kevbotskate.gif"` (a GIF or PNG from `originals/`,
+  used as-is so an animated GIF stays animated). It pops out beside the page's window with a little
+  stretch and squash as the window opens, and zips back in when it closes. On phones it stands on top of
+  the window instead (the window moves down a little to make room). `sticker_size` is its size in pixels
+  on a computer, `sticker_alt` describes it for screen readers ("" = just decoration), and `sticker = ""`
+  (or no `sticker`) means none. In the editor: each page's **Sticker** group. The about page has one.
 - **Layouts** (`type`):
   - `"essay"`: a big cover photo with a heading over it, then text (the about page)
   - `"article"`: sections, each with a heading, text and an optional photo beside it (tinker, hidden for now)
@@ -180,7 +184,7 @@ has loaded, and the splash logo draws the rest.
 **Every animation's timing** is in `[timing]` (the editor's **Timing** page): the boot screen, windows
 opening, closing and springing back, menus, the grain, hover effects, the photo viewer, the reel's slide-in
 and burst, each reel photo popping in (`reel_tile_stagger_ms` is the gap between one photo and the next),
-sliding between sections, the dial's rest and click, the photo wipe, and the about-me sticker popping out and
+sliding between sections, the dial's rest and click, the photo wipe, and a page's sticker popping out and
 zipping back. All in milliseconds; a bigger number is slower. Visitors who ask their device for reduced motion
 get the calm versions regardless.
 

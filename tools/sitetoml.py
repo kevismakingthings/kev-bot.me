@@ -80,8 +80,8 @@ SECTIONS = [
         F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
         F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),
         F("photo_fade_ms", "ms", "Photo fade-out", "  the old photo fading and losing its color", 900),
-        F("sticker_in_ms", "ms", "Sticker pop-out", "photos page: the about-me sticker popping out beside the window", 750),
-        F("sticker_out_ms", "ms", "Sticker exit", "  ...and zipping back when you leave", 260),
+        F("sticker_in_ms", "ms", "Sticker pop-out", "a page's sticker popping out beside its window", 750),
+        F("sticker_out_ms", "ms", "Sticker exit", "  ...and zipping back as the window closes", 260),
         F("typing_type_ms", "ms", "Typing: per letter", "the typed ending after the HOME heading: per letter typed", 170),
         F("typing_erase_ms", "ms", "Typing: per erased letter", "  per letter erased", 100),
         F("typing_hold_ms", "ms", "Typing: hold", "  how long a finished ending stays", 1300),
@@ -139,6 +139,17 @@ PAGE_COMMON = [
     F("type", "select", "Layout", "", "message", options=list(PAGE_TYPES)),
 ]
 
+# any page can have a sticker: a GIF or PNG that pops out beside its window when it opens
+STICKER_FIELDS = [
+    F("sticker", "graphic", "Sticker", 'a GIF or PNG that pops out beside the window when it opens ("" = none)', "",
+      blank_before=True,
+      help="Pops out beside the window (with a little squash and stretch) as the window opens, and zips back in "
+           "when it closes. Used as-is, so an animated GIF stays animated; pixel art stays crisp. On phones it "
+           "stands on top of the window."),
+    F("sticker_alt", "text", "Sticker description", 'what screen readers say for it ("" = just decoration)', ""),
+    F("sticker_size", "number", "Sticker size", "in pixels on a computer (phones show it smaller)", 192, step=8),
+]
+
 PAGE_FIELDS = {
     "essay": [
         F("cover", "photo", "Cover photo", "the photo behind the heading (gets a bigger web copy)"),
@@ -150,10 +161,10 @@ PAGE_FIELDS = {
         F("sections", "sections", "Sections", "", []),
     ],
     "photos": [
-        F("logo", "graphic", "Logo", "", help="Small, at the top left of the screen, and always there while the page is open "
+        F("logo", "graphic", "Logo", "", help="Small, at the top left of the window, and always there while the page is open "
                                                "(click it to go back to the top). Its empty see-through border is cut off "
                                                "automatically. No logo: the description below shows as a text heading.",
-          above_note="Your logo: small, at the top left of the screen while the page is open (click it: back to\n"
+          above_note="Your logo: small, at the top left of the window while the page is open (click it: back to\n"
                      "the top). Its empty see-through border is cut off automatically. Without a logo\n"
                      "(logo = \"\"), logo_alt shows as a text heading."),
         F("logo_alt", "text", "Logo description", "what screen readers say for the logo"),
@@ -169,11 +180,6 @@ PAGE_FIELDS = {
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
         F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
         F("about_tab", "text", "About section's name", 'the last section: your intro and contact; shown by its dot', "about me"),
-        F("about_sticker", "graphic", "About-me sticker", 'a GIF or PNG that pops out beside the window in the about-me section ("" = none)', "",
-          help="Pops out beside the window (with a little squash and stretch) when the about-me section arrives, and "
-               "zips back when you leave. Used as-is, so an animated GIF stays animated; pixel art stays crisp."),
-        F("about_sticker_alt", "text", "Sticker description", 'what screen readers say for it ("" = just decoration)', ""),
-        F("about_sticker_size", "number", "Sticker size", "in pixels on a computer (phones show it smaller)", 192, step=8),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
           blank_before=True, above_note="The page is four full-window sections you scroll (or swipe) between, each snapping into\n"
                                         "place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each."),
@@ -421,7 +427,7 @@ def dump(data):
             if not isinstance(p, dict):
                 continue
             out.extend(["", "[[pages]]"])
-            fields = PAGE_COMMON + PAGE_FIELDS.get(p.get("type"), [])
+            fields = PAGE_COMMON + PAGE_FIELDS.get(p.get("type"), []) + STICKER_FIELDS
             emit_fields(out, p, fields)
             for k, v in p.items():
                 if isinstance(v, dict):
@@ -457,7 +463,7 @@ def dump(data):
 def schema():
     """Everything the editor needs to draw its forms."""
     return {"top": TOP, "sections": SECTIONS, "pageTypes": PAGE_TYPES, "pageCommon": PAGE_COMMON,
-            "pageFields": PAGE_FIELDS, "sectionFields": SECTION_FIELDS, "priceFields": PRICE_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
+            "pageFields": PAGE_FIELDS, "stickerFields": STICKER_FIELDS, "sectionFields": SECTION_FIELDS, "priceFields": PRICE_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
 
 
 def to_json(data):

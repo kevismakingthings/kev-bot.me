@@ -82,7 +82,7 @@ tab_title = "kev_bot's shots! photography"
 icon = "camera"
 old_names = ["photos", "gallery"]
 type = "photos"
-# Your logo: small, at the top left of the screen while the page is open (click it: back to
+# Your logo: small, at the top left of the window while the page is open (click it: back to
 # the top). Its empty see-through border is cut off automatically. Without a logo
 # (logo = ""), logo_alt shows as a text heading.
 logo = "kbsp_logo.png"
@@ -109,7 +109,7 @@ reel = [
   { photo = "austin1.jpg", alt = "austin1", shape = "tall" },
   { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
-reel_speed = 10                           # seconds per photo to glide by (bigger = slower)
+reel_speed = 24                           # seconds per photo to glide by (bigger = slower)
 
 intro_photo = "kev.jpg"
 intro_photo_alt = "kev"
@@ -119,9 +119,6 @@ I bought my first camera in 2025, and what pulls me towards this craft is the jo
 """
 intro_outline = true                      # dashed outline around the intro text (true / false)
 about_tab = "about me"                    # the last section: your intro and contact; shown by its dot
-about_sticker = "kev-run.gif"             # a GIF or PNG that pops out beside the window in the about-me section ("" = none)
-about_sticker_alt = ""                    # what screen readers say for it ("" = just decoration)
-about_sticker_size = 192                  # in pixels on a computer (phones show it smaller)
 
 # The page is four full-window sections you scroll (or swipe) between, each snapping into
 # place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each.
@@ -226,6 +223,8 @@ Even still, I really don’t know the answer to this. It’s a scary question, b
 I take a deep breath, close my eyes, and walk the first step.
 """
 
+sticker = "kevbotskate.gif"               # a GIF or PNG that pops out beside the window when it opens ("" = none)
+
 [[pages]]
 id = "skate"
 label = "skate"
@@ -321,8 +320,8 @@ dial_rest_ms = 2800         # what-I-shoot dial: how long it rests on each item
 dial_step_ms = 340          #   clicking to the next item
 photo_wipe_ms = 900         #   the new photo wiping in from the top-left
 photo_fade_ms = 900         #   the old photo fading and losing its color
-sticker_in_ms = 750         # photos page: the about-me sticker popping out beside the window
-sticker_out_ms = 260        #   ...and zipping back when you leave
+sticker_in_ms = 750         # a page's sticker popping out beside its window
+sticker_out_ms = 260        #   ...and zipping back as the window closes
 typing_type_ms = 170        # the typed ending after the HOME heading: per letter typed
 typing_erase_ms = 100       #   per letter erased
 typing_hold_ms = 1300       #   how long a finished ending stays

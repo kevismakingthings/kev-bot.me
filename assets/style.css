@@ -848,7 +848,7 @@ html:not(.js) #bios { display: none; }
 
 /* the dots: one per section, top right */
 .pager-dots { display: none; }
-.pager.is-paged ~ .pager-dots {
+.pager.is-paged ~ .pager-dots, .win-overlay .pager-dots {
   position: absolute;
   top: 16px;
   right: 16px;
@@ -895,7 +895,7 @@ html:not(.js) #bios { display: none; }
 .reel-slot { min-height: var(--slot-h, auto); }
 
 /* the reel, lifted out of its window by site.js so it runs the full width of the screen
-   (popping out of the window), fading out at the screen's edges */
+   (popping out of the window); its photos fill the window's height */
 .reel-layer {
   position: fixed;
   inset: 0;
@@ -910,19 +910,12 @@ html:not(.js) #bios { display: none; }
   left: 0;
   right: 0;
   top: var(--strip-top, 0px);
+  padding: 0;
   pointer-events: auto;
 }
-.reel-layer .reel::after {            /* the screen's edges, where photos come in and go out, shade a little toward black */
-  content: "";
-  position: absolute;
-  inset: 4px 0;           /* just the photo strip, not the gap above and below it */
-  pointer-events: none;
-  background: linear-gradient(90deg, rgba(0, 0, 0, .62), rgba(0, 0, 0, .3) 4%, rgba(0, 0, 0, 0) 13%,
-                                     rgba(0, 0, 0, 0) 87%, rgba(0, 0, 0, .3) 96%, rgba(0, 0, 0, .62));
-}
-
-/* near the screen's edges, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose
-   their color as they leave or come in; site.js sets --edge from 0 (normal) to 1 (at the edge) */
+.has-full-reel .hero-inner { padding: 0; }
+/* outside the window, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose their
+   color as they leave or come in; site.js sets --edge from 0 (in the window) to 1 (off the screen) */
 .reel-layer .reel-track > .ph.at-edge {
   transform: scale(calc(1 - var(--edge, 0) * .4));
   filter: saturate(calc(1 - var(--edge, 0) * .9));
@@ -940,34 +933,34 @@ html:not(.js) #bios { display: none; }
 }
 .ph-pix.is-on { visibility: visible; }
 
-/* the photos page logo, lifted out of the window by site.js: small, at the top left of the
-   screen while the page is open. Clicking it goes back to the first section. */
-.logo-layer {
+/* the photos page logo (top left) and section dots (top right), lifted by site.js into a layer
+   that sits exactly over the window's inside, above the reel. Clicking the logo goes back to
+   the first section. */
+.win-overlay {
   position: fixed;
   z-index: 36;
-  left: 16px;
-  top: var(--logo-top, 14px);
-  transition: opacity var(--win-open, .64s) cubic-bezier(.33, 1, .68, 1), translate var(--win-open, .64s) cubic-bezier(.16, 1, .3, 1), visibility 0s;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: opacity .2s linear;
 }
-.logo-layer.is-hidden {
-  opacity: 0;
-  translate: -12px 0;
-  visibility: hidden;
-  transition: opacity calc(var(--win-close, .44s) * .6) linear, translate calc(var(--win-close, .44s) * .6) ease-in, visibility 0s linear calc(var(--win-close, .44s) * .6);
-}
-.logo-layer .shots-logo { margin: 0; line-height: 0; cursor: pointer; }
-.logo-layer .shots-logo img { height: var(--logo-h, 56px); width: auto; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .22)); }
-.logo-layer h1:not(.shots-logo) {          /* no logo image: its description, as text */
+.win-overlay.is-hidden { opacity: 0; visibility: hidden; transition: opacity calc(var(--win-close, .44s) * .5) linear, visibility 0s linear calc(var(--win-close, .44s) * .5); }
+.overlay-logo { position: absolute; left: 14px; top: 12px; pointer-events: auto; }
+.overlay-logo .shots-logo { margin: 0; line-height: 0; cursor: pointer; }
+.overlay-logo .shots-logo img { height: clamp(30px, 6vh, 48px); width: auto; filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)) drop-shadow(0 0 5px rgba(255, 255, 255, .55)) drop-shadow(0 2px 5px rgba(0, 0, 0, .3)); }   /* a light halo: readable on dark photos too */
+.overlay-logo h1:not(.shots-logo) {          /* no logo image: its description, as text */
   margin: 0;
-  font: 400 calc(var(--logo-h, 56px) * .7)/1 var(--font-pixel);
+  font: 400 clamp(22px, 4.2vh, 34px)/1 var(--font-pixel);
   color: #fff;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, .35);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .45);
   cursor: pointer;
 }
+.win-overlay .pager-dots { pointer-events: auto; }
 
-/* the about-me sticker (an animated GIF), lifted out of the window by site.js: it pops out
-   beside the window with a stretch and a squash, and zips back when you leave */
-.about-sticker { display: block; width: min(var(--sticker-size, 192px), 40vw); height: auto; margin: 8px auto 0; image-rendering: pixelated; }
+/* a page's sticker (an animated GIF), lifted out of the window by site.js: it pops out beside
+   the window with a stretch and a squash as the window opens, and zips back as it closes */
+.page-sticker { display: block; width: min(var(--sticker-size, 192px), 40vw); height: auto; margin: 8px auto 0; image-rendering: pixelated; }
 .sticker-layer {
   position: fixed;
   z-index: 36;
@@ -978,11 +971,11 @@ html:not(.js) #bios { display: none; }
   visibility: hidden;
 }
 .sticker-layer.is-in, .sticker-layer.is-out { visibility: visible; }
-.sticker-layer .about-sticker { width: var(--s, 192px); margin: 0; transform-origin: 50% 92%; opacity: 0; }
-.sticker-layer.is-in .about-sticker { animation: sticker-in var(--sticker-in, .75s) both; }
-.sticker-layer.is-in.is-above .about-sticker { animation-name: sticker-in-up; }
-.sticker-layer.is-out .about-sticker { animation: sticker-out var(--sticker-out, .26s) both; }
-.sticker-layer.is-out.is-above .about-sticker { animation-name: sticker-out-down; }
+.sticker-layer .page-sticker { width: var(--s, 192px); margin: 0; transform-origin: 50% 92%; opacity: 0; }
+.sticker-layer.is-in .page-sticker { animation: sticker-in var(--sticker-in, .75s) calc(var(--win-open, .64s) * .4) both; }   /* once the window is mostly open */
+.sticker-layer.is-in.is-above .page-sticker { animation-name: sticker-in-up; }
+.sticker-layer.is-out .page-sticker { animation: sticker-out var(--sticker-out, .26s) both; }
+.sticker-layer.is-out.is-above .page-sticker { animation-name: sticker-out-down; }
 @keyframes sticker-in {                     /* out of the window to the right: stretched in flight, squashed on landing */
   0%   { opacity: 0; transform: translate(-48%, 16%) scale(.25); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
   38%  { opacity: 1; transform: translate(5%, -9%) scale(.8, 1.24); animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
@@ -1145,6 +1138,10 @@ html:not(.js) #bios { display: none; }
   padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
 }
 
+/* room under the logo floating at the window's top left */
+.has-full-reel .pricing-inner { padding-top: calc(clamp(30px, 6vh, 48px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
+@media (max-width: 640px) { .has-full-reel .about-inner { padding-top: calc(clamp(30px, 6vh, 48px) + 12px); } }   /* (phones: the intro photo sits under it) */
+
 /* about me: your photo and intro, then the contact strip */
 .about-inner { display: flex; flex-direction: column; min-height: 100%; }
 .about-me {
@@ -1235,7 +1232,7 @@ html:not(.js) #bios { display: none; }
 @container win (max-width: 480px) {
   .pricing-inner, .about-me { padding-left: 16px; padding-right: 40px; }
   .dial-list li { font-size: 20px; }
-  .pager.is-paged ~ .pager-dots { top: 10px; right: 10px; gap: 10px; }
+  .pager.is-paged ~ .pager-dots, .win-overlay .pager-dots { top: 10px; right: 10px; gap: 10px; }
   .pager-dot { width: 12px; height: 12px; }
 }
 
@@ -1251,10 +1248,10 @@ html:not(.js) #bios { display: none; }
     height: calc(100vh - 48px);
     height: calc(100dvh - 48px);
   }
-  .sub-window.has-screen-logo {       /* room above it for the logo at the top left */
-    top: 44px;
-    height: calc(100vh - 72px);
-    height: calc(100dvh - 72px);
+  .sub-window.has-sticker {           /* room above it for its sticker to stand on it */
+    top: 64px;
+    height: calc(100vh - 88px);
+    height: calc(100dvh - 88px);
   }
   #bios { padding: 16px; font-size: 17px; }
   .bios-top { flex-direction: column-reverse; gap: 14px; }
@@ -1313,8 +1310,8 @@ html:not(.js) #bios { display: none; }
   .shoot-photo.is-entering, .shoot-photo.is-leaving { animation: none; }
   .pager.is-paged > .snap-section.is-arriving * { animation: none !important; }
   .reel.is-entering .reel-track > .ph { animation: none; }
-  .sticker-layer.is-in .about-sticker, .sticker-layer.is-in.is-above .about-sticker { animation: sticker-fade .2s linear both; }
-  .sticker-layer.is-out .about-sticker, .sticker-layer.is-out.is-above .about-sticker { animation: sticker-fade .15s linear reverse both; }
+  .sticker-layer.is-in .page-sticker, .sticker-layer.is-in.is-above .page-sticker { animation: sticker-fade .2s linear both; }
+  .sticker-layer.is-out .page-sticker, .sticker-layer.is-out.is-above .page-sticker { animation: sticker-fade .15s linear reverse both; }
   .cursor, .b-caret { animation: none; }
   .sub-window, .sub-window.is-open, .viewer-window, .viewer-window.is-open { transform: none; }
   .viewer-window { transition: opacity .15s linear, visibility 0s linear .15s; }

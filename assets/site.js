@@ -1057,7 +1057,7 @@
   function trapTab(win, body) {
     const onTab = e => {
       if (e.key !== "Tab") return;
-      const extra = win._extraFocus ? $$(FOCUSABLE, win._extraFocus) : [];   // e.g. the photos page reel
+      const extra = (win._extraFocus || []).flatMap(l => $$(FOCUSABLE, l));   // e.g. the photos page reel
       const items = [...$$(FOCUSABLE, win), ...extra].filter(el => el.getClientRects().length && !el.closest("[inert]"));
       if (!items.length) return;
       const first = items[0], last = items[items.length - 1], active = document.activeElement;
@@ -1181,14 +1181,16 @@
     const win = body.closest(".sub-window"), page = win && PAGES[win.dataset.window];
     if (page) {
       popOutReel(page);                         // the photos page reel runs the full width of the screen
-      popOutLogo(page);                         // its logo: small, top left of the screen
-      popOutSticker(page);                      // and the about-me sticker, beside the window
-      updateBodySize(page);                     // (making room for the logo can change the window's size)
-      if (page.win.classList.contains("is-open")) followLayers(page);
+      popOutSticker(page);                      // a page's sticker pops out beside its window
     }
     for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
     for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
     for (const dial of $$(".dial", body)) startDial(dial);
+    if (page) {
+      popOutOverlay(page);                      // the photos page logo + dots, above the reel
+      updateBodySize(page);                     // (a phone window makes room for a sticker standing on it)
+      if (page.win.classList.contains("is-open")) followLayers(page);
+    }
   }
 
   // Reel photos open the viewer (click, tap, or Enter/Space). root: the window body or the reel layer
@@ -1226,33 +1228,44 @@
     layer.append(reel);
     page.reelLayer = layer;
     page.reelSlot = slot;
-    page.win._extraFocus = layer;
+    page.win.classList.add("has-full-reel");
+    (page.win._extraFocus = page.win._extraFocus || []).push(layer);
     if (page.win._onTab) layer.addEventListener("keydown", page.win._onTab);
     layer.addEventListener("focusin", () => { if (page.pager) page.pager.goTo(0); });
     bindReelViewer(layer);
     fitReel(page);
   }
 
-  // Photos page: the logo sits small at the top left of the screen, always there while the
-  // page is open (clicking it goes back to the first section)
-  function popOutLogo(page) {
+  // Photos page: the logo (top left) and the section dots (top right) sit in a layer over the
+  // window's inside, so they stay above the reel (which floats over the window). The layer
+  // follows the window: dragged, sliding sections, scaling open. Clicking the logo goes back
+  // to the first section.
+  function popOutOverlay(page) {
     const hero = $(".shots-hero", page.body), logo = hero && $("h1", hero);
-    if (!logo || page.logoLayer) return;
+    const dots = $(".pager-dots", page.body);
+    if ((!logo && !dots) || page.overlay) return;
     const layer = document.createElement("div");
-    layer.className = "logo-layer is-hidden";
+    layer.className = "win-overlay is-hidden";
     windowsRoot.append(layer);
-    layer.append(logo);
-    hero.hidden = true;
-    page.logoLayer = layer;
-    page.win.classList.add("has-screen-logo");   // (on phones the window makes room for it)
-    logo.title = "Back to the top";
-    logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
+    if (logo) {
+      const box = document.createElement("div");
+      box.className = "overlay-logo";
+      box.append(logo);
+      layer.append(box);
+      hero.hidden = true;
+      logo.title = "Back to the top";
+      logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
+    }
+    if (dots) layer.append(dots);
+    page.overlay = layer;
+    (page.win._extraFocus = page.win._extraFocus || []).push(layer);
+    if (page.win._onTab) layer.addEventListener("keydown", page.win._onTab);
   }
 
-  // Photos page: a sticker (an animated GIF) that pops out beside the window while the
-  // about-me section is showing, and zips back when you leave
+  // A page's sticker (an animated GIF): pops out beside the window as it opens, and zips back
+  // in as it closes
   function popOutSticker(page) {
-    const img = $(".about-sticker", page.body);
+    const img = $(".page-sticker", page.body);
     if (!img || page.stickerLayer) return;
     const layer = document.createElement("div");
     layer.className = "sticker-layer";
@@ -1260,8 +1273,8 @@
     windowsRoot.append(layer);
     layer.append(img);
     page.stickerLayer = layer;
-    page.stickerSection = page.body.querySelector(".about-section");
     page.stickerOn = false;
+    page.win.classList.add("has-sticker");     // (on phones the window makes room above it)
     img.addEventListener("animationend", () => { if (!page.stickerOn) layer.classList.remove("is-out"); });   // gone: hidden again
   }
   function setSticker(page, on) {
@@ -1273,70 +1286,56 @@
     layer.classList.add(on ? "is-in" : "is-out");
   }
 
-  // The layers lifted out of the photos window (reel, logo, sticker) follow it every frame:
-  // the sections sliding, the window being dragged around, and the window scaling open
+  // The layers lifted out of a window (the reel, the logo + dots, the sticker) follow it
+  // every frame: the sections sliding, the window being dragged around, and it scaling open
   function followLayers(page) {
-    const { reelLayer, logoLayer, stickerLayer } = page;
-    if (!reelLayer && !logoLayer && !stickerLayer) return;
-    for (const l of [reelLayer, logoLayer]) if (l) l.classList.remove("is-hidden");
+    const { reelLayer, overlay, stickerLayer } = page;
+    if (!reelLayer && !overlay && !stickerLayer) return;
+    for (const l of [reelLayer, overlay]) if (l) l.classList.remove("is-hidden");
+    if (stickerLayer) { placeSticker(page); setSticker(page, true); }
     if (page.reelRaf) return;
     const step = () => {
       page.reelRaf = 0;
       if (!page.win.classList.contains("is-open")) {
-        for (const l of [reelLayer, logoLayer]) if (l) l.classList.add("is-hidden");
+        for (const l of [reelLayer, overlay]) if (l) l.classList.add("is-hidden");
         setSticker(page, false);
         return;
       }
       const body = page.body, br = body.getBoundingClientRect(), k = body.offsetHeight ? br.height / body.offsetHeight : 1;
+      const bodyTop = br.top + body.clientTop * k, bodyLeft = br.left + body.clientLeft * k;
       if (reelLayer) {
-        const top = page.reelSlot.getBoundingClientRect().top;
-        const bodyTop = br.top + body.clientTop * k, bodyBottom = bodyTop + body.clientHeight * k;
-        reelLayer.style.setProperty("--strip-top", Math.round(top) + "px");
+        const top = page.reelSlot.getBoundingClientRect().top, bodyBottom = bodyTop + body.clientHeight * k;
+        reelLayer.style.setProperty("--strip-top", top.toFixed(2) + "px");
         reelLayer.style.setProperty("--clip-top", Math.max(0, bodyTop) + "px");
         reelLayer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
       }
-      if (logoLayer) placeLogo(page);
-      if (stickerLayer) {
-        const pager = page.pager, secs = pager ? [...page.body.querySelectorAll(".pager > .snap-section")] : [];
-        const at = secs.indexOf(page.stickerSection), H = body.clientHeight || 1;
-        const there = at < 0 || (pager && page.stickerSection.classList.contains("is-current") && Math.abs(pager.offset() - at * H) < H * 0.3);
-        setSticker(page, !!there && !page.win.classList.contains("is-viewing"));
-        if (page.stickerOn) placeSticker(page);
+      if (overlay) {                            // exactly over the window's inside (scaled with it while it opens)
+        overlay.style.width = body.clientWidth + "px";
+        overlay.style.height = body.clientHeight + "px";
+        overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
       }
+      if (stickerLayer && page.stickerOn) placeSticker(page);
       page.reelRaf = requestAnimationFrame(step);
     };
     step();
   }
-  // the logo goes in the band above the window (or beside it, if that's roomier); it uses
-  // the window's resting place, so it stays put while the window is dragged or scales open
-  function placeLogo(page) {
-    const layer = page.logoLayer, img = $("img", layer), gap = 10;
-    const aspect = img && img.naturalWidth ? img.naturalWidth / img.naturalHeight : 2.2;
-    const winTop = page.win.offsetTop, winLeft = page.win.offsetLeft;
-    let h = Math.min(64, winTop - 2 * gap), top;
-    const hSide = Math.min(64, (winLeft - 2 * gap) / aspect);
-    if (h >= 26) top = Math.round((winTop - h) / 2);
-    else if (hSide >= 26) { h = hSide; top = gap; }
-    else { h = 26; top = 6; }
-    if (layer._h !== h || layer._top !== top) {
-      layer._h = h; layer._top = top;
-      layer.style.setProperty("--logo-h", Math.round(h) + "px");
-      layer.style.setProperty("--logo-top", top + "px");
-    }
-  }
   // beside the window's right edge, feet near its bottom; with no room there (phones), it
-  // stands on top of the window instead, left of the close button
+  // stands on top of the window instead, left of the close button. Uses the window's resting
+  // size (not its scaled size while it opens), plus any drag.
   function placeSticker(page) {
-    const layer = page.stickerLayer, img = layer.firstElementChild;
+    const layer = page.stickerLayer, img = layer.firstElementChild, win = page.win;
     const want = parseFloat(getComputedStyle(img).getPropertyValue("--sticker-size")) || 192;
-    const S = Math.round(Math.min(want, Math.max(88, innerWidth * 0.3)));
-    const r = page.win.getBoundingClientRect();
-    let x, y, above = false;
+    const r0 = win.getBoundingClientRect();
+    const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+    const r = { left: cx - win.offsetWidth / 2, right: cx + win.offsetWidth / 2, top: cy - win.offsetHeight / 2, bottom: cy + win.offsetHeight / 2 };
+    let S, x, y, above = false;
+    S = Math.round(Math.min(want, Math.max(96, innerWidth * 0.3)));
     if (innerWidth - r.right >= S * 0.45) {
-      x = Math.min(r.right - S * 0.2, innerWidth - S * 0.92);
+      x = Math.min(r.right - S * 0.2, innerWidth - S - 6);
       y = r.bottom - S * 0.94 - 14;
     } else {
       above = true;
+      S = Math.round(Math.min(want, 104));
       x = r.right - 56 - S * 0.78;
       y = r.top - S * 0.94 + Math.min(30, S * 0.3);
     }
@@ -1581,21 +1580,26 @@
     let introAt = -1, introPeak = 0, enterTimer = 0;
     let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
-    // At the screen's edges (the popped-out reel only), photos get smaller, blockier and
-    // greyer the closer they are to leaving (or just entering) the screen.
+    // Outside the window (the popped-out reel only), photos get smaller, blockier and greyer
+    // the further out they are: once more than half of one is out of the window (leaving, or
+    // still coming in), until it's off the screen.
     const edgeFx = !!track.closest(".reel-layer");
+    const winBody = win && $(".win-body", win);
     let tiles = null, tilesKey = "", rowLeft = 0;
     function measureTiles(p) {
       tiles = [...track.children].map(el => { el._block = 0; return { el, x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight, e: -1 }; });
       rowLeft = row.getBoundingClientRect().left;
       tilesKey = `${p}|${track.children.length}|${innerWidth}`;
     }
-    function edges(shift, p) {
+    function edges(shift, p, wl, wr) {
       if (!tiles || tilesKey !== `${p}|${track.children.length}|${innerWidth}`) measureTiles(p);
-      const vw = innerWidth, zone = clamp(vw * 0.2, 110, 340);
+      const vw = innerWidth, ww = wr - wl, mid = (wl + wr) / 2;
       for (const t of tiles) {
         const cx = rowLeft + t.x + shift + t.w / 2;
-        let e = clamp(1 - Math.min(cx, vw - cx) / Math.max(zone, t.w * 0.75), 0, 1);   // (a photo wider than the zone starts sooner)
+        // from its middle crossing the window's edge (more than half of it out) to its last bit
+        // leaving the screen
+        const out = cx < mid ? (wl - cx) / (wl + t.w / 2) : (cx - wr) / (vw - wr + t.w / 2);
+        let e = clamp(out * 1.25, 0, 1);
         e = e * e * (3 - 2 * e);                // smooth in and out
         if (Math.abs(e - t.e) < 0.004 && (e > 0 || t.e === 0) && !t.waiting) continue;
         t.e = e;
@@ -1672,8 +1676,10 @@
         enter = enterFrom * (1 - ease.outCubic(t));
         if (t >= 1) enterAt = -1;
       }
+      let wl = 0, wr = 0;
+      if (edgeFx && p > 0 && winBody) { const r = winBody.getBoundingClientRect(); wl = r.left; wr = r.right; }
       track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
-      if (edgeFx && p > 0) edges(enter - offset, p);
+      if (wr > wl) edges(enter - offset, p, wl, wr);
       raf = requestAnimationFrame(frame);
     }
     function wake() {
@@ -1923,8 +1929,9 @@
     fitReel(page);
   }
 
-  // Photos page: the reel fits in the first section under the logo (never taller than its
-  // normal size), and its slot keeps that much room while the reel floats above the window
+  // Photos page: the reel's photos fill the window's whole height (the logo and dots float
+  // above them); its slot in the first section keeps that much room while the reel floats
+  // above the window
   function fitReel(page) {
     const body = page.body;
     const reel = page.reelLayer ? $(".reel", page.reelLayer) : $(".reel", body);
@@ -1932,14 +1939,9 @@
     const holders = [page.win, page.reelLayer].filter(Boolean);
     holders.forEach(h => h.style.removeProperty("--reel-h"));
     const tile = $(".reel-track > .ph", reel);
-    const full = tile ? tile.offsetHeight : 0;
-    if (!full) return;
-    const hero = $(".shots-hero", body), inner = $(".hero-inner", body);
-    const pad = inner ? parseFloat(getComputedStyle(inner).paddingTop) * 2 : 0;
-    const extra = reel.offsetHeight - full;   // the reel's own padding
-    const room = Math.floor(body.clientHeight - (hero ? hero.offsetHeight : 0) - extra - pad - 8);
-    const share = hero && hero.offsetHeight ? 0.7 : 0.52;   // about 70% of the room under the logo (half the section without it)
-    const h = Math.max(100, Math.min(full, Math.floor(room * share)));
+    if (!tile || !tile.offsetHeight) return;
+    const extra = reel.offsetHeight - tile.offsetHeight;   // the reel's own padding
+    const h = Math.max(100, Math.floor(body.clientHeight - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
   }
@@ -2164,7 +2166,7 @@
     if (viewer.isOpen) viewer.close();
     if (page.drag) page.drag.letGo();
     page.win.classList.remove("is-open");
-    for (const l of [page.reelLayer, page.logoLayer]) if (l) l.classList.add("is-hidden");
+    for (const l of [page.reelLayer, page.overlay]) if (l) l.classList.add("is-hidden");
     setSticker(page, false);                 // a snappy exit as the window closes
     backdrop.classList.remove("is-on");
     bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);

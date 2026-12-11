@@ -649,8 +649,8 @@
       const tf = section("timing").fields, pick = keys => tf.filter(f => keys.some(k => f.key.startsWith(k)));
       main.append(
         group("Boot", pick(["bios_", "splash_", "home_enter"]), ["timing"]),
-        group("Windows & menus", pick(["window_", "menu_", "grain", "hover", "viewer_"]), ["timing"]),
-        group("Photos page: reel, sections, dial", pick(["reel_", "section_", "dial_", "photo_", "sticker_"]), ["timing"]),
+        group("Windows & menus", pick(["window_", "menu_", "grain", "hover", "viewer_", "sticker_"]), ["timing"]),
+        group("Photos page: reel, sections, dial", pick(["reel_", "section_", "dial_", "photo_"]), ["timing"]),
         group("Typing on HOME", pick(["typing_"]), ["timing"]),
         el("p", { class: "lede", text: "The reel's loop speed is on the photos page (Reel speed). The photo viewer opens and closes like a window. Background speeds are under Background." }));
     }
@@ -691,12 +691,13 @@
           group("Section 1: logo and photo reel", by(["hero_title", "logo", "logo_alt", "reel", "reel_speed"]), base),
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
-          group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "about_sticker", "about_sticker_alt", "about_sticker_size"]), base),
+          group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
           group("Section 4: contact, at the bottom", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base));
       } else {
         main.append(group("Content", fields, base));
       }
     }
+    if (S.schema.stickerFields) main.append(group("Sticker: pops out beside the window", S.schema.stickerFields, base));
   }
 
   // HOME's bulleted list = the pages, in order. Reorder, show or hide them here.

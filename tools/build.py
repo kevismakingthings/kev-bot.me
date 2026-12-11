@@ -432,7 +432,7 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "hero_title", "about_sticker", "about_sticker_alt", "about_sticker_size", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
+                     "about_tab", "hero_title", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
 
 
 def read_site(data, images, notes):
@@ -584,6 +584,10 @@ def read_page(sec, images, notes, site):
     for old in p["old_names"]:
         if not ID_RE.fullmatch(old) or old in RESERVED:
             notes.error(f'{where}: old name "{old}" can only use lowercase letters, numbers and dashes.')
+    sticker = sec.get("sticker", "")              # any page: a GIF or PNG that pops out beside its window
+    p["sticker"] = images.graphic(sticker, where) if sticker else None   # used as-is (an animated GIF stays animated)
+    p["sticker_alt"] = sec.get("sticker_alt", "")
+    p["sticker_size"] = sec.get("sticker_size", 192, "number")
     kind = p["type"]
     if kind == "essay":
         ref = sec.get("cover", "")
@@ -646,10 +650,6 @@ def read_page(sec, images, notes, site):
             p["services"].append({"name": name, "photo": img, "ref": ref, "mobile": mimg})
             sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
-        sticker = sec.get("about_sticker", "")
-        p["about_sticker"] = images.graphic(sticker, where) if sticker else None   # used as-is (an animated GIF stays animated)
-        p["about_sticker_alt"] = sec.get("about_sticker_alt", "")
-        p["about_sticker_size"] = sec.get("about_sticker_size", 192, "number")
         p["hero_title"] = sec.get("hero_title", "shots")
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
@@ -824,6 +824,19 @@ def render_index(site, images):
 
 
 def page_body(p):
+    """The inside of a page's window: its content, then its sticker (site.js lifts that out
+    of the window, beside it)."""
+    st = p.get("sticker")
+    if not st:
+        return page_content(p)
+    size = f' width="{st.w}" height="{st.h}"' if st.w else ""
+    img = (f'  <img class="page-sticker" src="{esc(st.url)}" alt="{esc(p["sticker_alt"])}"{size}'
+           f' style="--sticker-size: {p["sticker_size"]:g}px">\n      ')
+    head, tail = page_content(p).rsplit("</div>", 1)   # inside the content (that's what the window loads)
+    return head + img + "</div>" + tail
+
+
+def page_content(p):
     """The inside of a page's window, by page type."""
     t = p["type"]
     if t == "essay":
@@ -871,12 +884,6 @@ def page_body(p):
     if p["cta_email"]:
         reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
     contact = ("\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
-    sticker = ""
-    if p["about_sticker"]:                      # site.js lifts it out of the window, beside it
-        st = p["about_sticker"]
-        size = f' width="{st.w}" height="{st.h}"' if st.w else ""
-        sticker = (f'\n            <img class="about-sticker" src="{esc(st.url)}" alt="{esc(p["about_sticker_alt"])}"{size}'
-                   f' style="--sticker-size: {p["about_sticker_size"]:g}px">')
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -950,7 +957,7 @@ def page_body(p):
             <div class="shots-cta">
               <h2>{inline(p["cta_heading"])}</h2>{contact}
               <a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>
-            </div>{sticker}
+            </div>
           </div>'''))
     body = "\n".join(
         f'        <section class="snap-section {key}-section" id="section-{key}" data-title="{esc(title)}" aria-label="{esc(title)}">\n'
