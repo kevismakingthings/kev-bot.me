@@ -70,7 +70,7 @@ SECTIONS = [
         F("grain_ms", "ms", "Grain flicker", "one cycle of the grain behind an open window", 640),
         F("hover_ms", "ms", "Hover effects", "buttons, dots and photos reacting to the mouse", 200),
         F("viewer_photo_ms", "ms", "Photo viewer fade", "a full-size photo fading in when it's opened or changed", 300),
-        F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the right edge of the screen", 1500),
+        F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the right edge of the window", 1500),
         F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
         F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
         F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
@@ -174,6 +174,9 @@ PAGE_FIELDS = {
                                                          "  alt    what's in the photo; also the photo viewer's title\n"
                                                          "  shape  \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo"),
         F("reel_speed", "number", "Reel speed", "seconds per photo to glide by (bigger = slower)", 17, step=1),
+        F("reel_height", "number", "Reel height", "% of the window's height the reel's photos take up", 70, step=5),
+        F("reel_caption", "text", "Text under the reel", 'fills the space under the reel ("" = none: the reel fills the window)', "",
+          help="Big text filling the space under the reel, in the first section."),
         F("intro_photo", "photo", "Intro photo", "", blank_before=True),
         F("intro_photo_alt", "text", "Intro photo description"),
         F("intro_heading", "text", "Intro heading"),

@@ -1234,6 +1234,7 @@
     layer.addEventListener("focusin", () => { if (page.pager) page.pager.goTo(0); });
     bindReelViewer(layer);
     fitReel(page);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitReel(page));   // (the text under it, in its font)
   }
 
   // Photos page: the logo (top left) and the section dots (top right) sit in a layer over the
@@ -1308,6 +1309,8 @@
         reelLayer.style.setProperty("--strip-top", top.toFixed(2) + "px");
         reelLayer.style.setProperty("--clip-top", Math.max(0, bodyTop) + "px");
         reelLayer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
+        reelLayer.style.setProperty("--clip-left", Math.max(0, bodyLeft) + "px");
+        reelLayer.style.setProperty("--clip-right", Math.max(0, innerWidth - (bodyLeft + body.clientWidth * k)) + "px");
       }
       if (overlay) {                            // exactly over the window's inside (scaled with it while it opens)
         overlay.style.width = body.clientWidth + "px";
@@ -1580,9 +1583,9 @@
     let introAt = -1, introPeak = 0, enterTimer = 0;
     let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
-    // Outside the window (the popped-out reel only), photos get smaller, blockier and greyer
-    // the further out they are: once more than half of one is out of the window (leaving, or
-    // still coming in), until it's off the screen.
+    // At the window's sides (the popped-out reel only), photos get smaller, blockier and
+    // greyer as they leave: from half of one being past the side until it's gone (and the
+    // other way round as they come in).
     const edgeFx = !!track.closest(".reel-layer");
     const winBody = win && $(".win-body", win);
     let tiles = null, tilesKey = "", rowLeft = 0;
@@ -1593,13 +1596,12 @@
     }
     function edges(shift, p, wl, wr) {
       if (!tiles || tilesKey !== `${p}|${track.children.length}|${innerWidth}`) measureTiles(p);
-      const vw = innerWidth, ww = wr - wl, mid = (wl + wr) / 2;
+      const mid = (wl + wr) / 2;
       for (const t of tiles) {
         const cx = rowLeft + t.x + shift + t.w / 2;
-        // from its middle crossing the window's edge (more than half of it out) to its last bit
-        // leaving the screen
-        const out = cx < mid ? (wl - cx) / (wl + t.w / 2) : (cx - wr) / (vw - wr + t.w / 2);
-        let e = clamp(out * 1.25, 0, 1);
+        // from its middle crossing the window's side to its far edge reaching it
+        const out = cx < mid ? (wl - cx) / (t.w / 2) : (cx - wr) / (t.w / 2);
+        let e = clamp(out, 0, 1);
         e = e * e * (3 - 2 * e);                // smooth in and out
         if (Math.abs(e - t.e) < 0.004 && (e > 0 || t.e === 0) && !t.waiting) continue;
         t.e = e;
@@ -1929,9 +1931,9 @@
     fitReel(page);
   }
 
-  // Photos page: the reel's photos fill the window's whole height (the logo and dots float
-  // above them); its slot in the first section keeps that much room while the reel floats
-  // above the window
+  // Photos page: the reel's photos take up reel_height of the window's height (all of it when
+  // there's no text under the reel); the logo and dots float above them. Its slot in the
+  // first section keeps that much room while the reel floats above the window.
   function fitReel(page) {
     const body = page.body;
     const reel = page.reelLayer ? $(".reel", page.reelLayer) : $(".reel", body);
@@ -1941,9 +1943,23 @@
     const tile = $(".reel-track > .ph", reel);
     if (!tile || !tile.offsetHeight) return;
     const extra = reel.offsetHeight - tile.offsetHeight;   // the reel's own padding
-    const h = Math.max(100, Math.floor(body.clientHeight - extra));
+    const inner = $(".hero-inner", body), caption = $(".reel-caption", body);
+    const share = caption && inner ? parseFloat(getComputedStyle(inner).getPropertyValue("--reel-share")) || 0.7 : 1;
+    const h = Math.max(100, Math.floor(body.clientHeight * share - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
+    if (caption && page.reelSlot) fitCaption(caption, body.clientHeight - h - extra);
+  }
+  // the text under the reel: as big as fits the space below it (measured at 100px, then scaled)
+  function fitCaption(caption, room) {
+    const span = caption.firstElementChild;
+    if (!span) return;
+    span.style.setProperty("--caption-size", "100px");
+    const w = span.offsetWidth, cs = getComputedStyle(caption);   // (layout size: the window may be scaled while it opens)
+    const width = caption.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (!w || width <= 0) { span.style.removeProperty("--caption-size"); return; }
+    const size = Math.max(14, Math.min(100 * width * 0.94 / w, room * 0.62, 220));
+    span.style.setProperty("--caption-size", size.toFixed(1) + "px");
   }
 
   /* ---------- photos page: one full-window section at a time ----------

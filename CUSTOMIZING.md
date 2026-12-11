@@ -91,11 +91,12 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   photos page's **Section 1–4** groups.
   - **your logo** sits small at the top left of the window the whole time the page is open, above
     everything (the dots stay above everything too). Clicking it goes back to the reel.
-  - **the reel:** its photos fill the window's whole height. When the page opens it slides in from the
-    right edge of the whole screen, its photos popping in one after another, and glides on past the
-    window's sides. Once more than half of a photo is out of the window, it shrinks, goes blocky and loses
-    its color the further out it gets (leaving, or still coming in). `reel_speed` is how many seconds each
-    photo takes to glide by: bigger is slower.
+  - **the reel:** its photos take up `reel_height` percent of the window's height (70), with
+    `reel_caption` ("from frame -> feeling") as big as fits in the space under it. Leave `reel_caption`
+    empty and the reel fills the window. When the page opens the reel slides in from the window's right
+    side, its photos popping in one after another. As a photo leaves the window (from half of it past the
+    side), it shrinks, goes blocky and loses its color; coming in, the other way round. `reel_speed` is how
+    many seconds each photo takes to glide by: bigger is slower.
   - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
     `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the section
     once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on

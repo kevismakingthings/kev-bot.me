@@ -894,14 +894,14 @@ html:not(.js) #bios { display: none; }
 .hero-inner .shots-hero { padding-top: 0; }
 .reel-slot { min-height: var(--slot-h, auto); }
 
-/* the reel, lifted out of its window by site.js so it runs the full width of the screen
-   (popping out of the window); its photos fill the window's height */
+/* the reel, lifted out of its window by site.js into a layer above it (so the window's
+   logo and dots can sit over it), clipped to the window's inside */
 .reel-layer {
   position: fixed;
   inset: 0;
   z-index: 35;
   pointer-events: none;
-  clip-path: inset(var(--clip-top, 0px) 0 var(--clip-bottom, 0px) 0);
+  clip-path: inset(var(--clip-top, 0px) var(--clip-right, 0px) var(--clip-bottom, 0px) var(--clip-left, 0px));
   transition: opacity .2s linear;
 }
 .reel-layer.is-hidden { opacity: 0; visibility: hidden; transition: opacity calc(var(--win-close, .44s) * .5) linear, visibility 0s linear calc(var(--win-close, .44s) * .5); }
@@ -913,9 +913,19 @@ html:not(.js) #bios { display: none; }
   padding: 0;
   pointer-events: auto;
 }
-.has-full-reel .hero-inner { padding: 0; }
-/* outside the window, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose their
-   color as they leave or come in; site.js sets --edge from 0 (in the window) to 1 (off the screen) */
+.has-full-reel .hero-inner { padding: 0; justify-content: flex-start; }
+/* the text under the reel (reel_caption), as big as fits the space left below it */
+.reel-caption { margin: .5rem 0 0; padding: 0 20px; text-align: center; font: 400 clamp(28px, 7vw, 72px)/1 var(--font-pixel); color: var(--ink); }
+.has-full-reel .reel-caption {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.has-full-reel .reel-caption span { display: inline-block; font-size: var(--caption-size, 48px); white-space: nowrap; }   /* site.js fits it to the space */
+/* at the window's sides, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose their
+   color as they leave or come in; site.js sets --edge from 0 (half out) to 1 (gone) */
 .reel-layer .reel-track > .ph.at-edge {
   transform: scale(calc(1 - var(--edge, 0) * .4));
   filter: saturate(calc(1 - var(--edge, 0) * .9));

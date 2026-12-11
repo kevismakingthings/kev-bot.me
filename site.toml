@@ -110,6 +110,8 @@ reel = [
   { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
 reel_speed = 24                           # seconds per photo to glide by (bigger = slower)
+reel_height = 70                          # % of the window's height the reel's photos take up
+reel_caption = "from frame -> feeling"    # fills the space under the reel ("" = none: the reel fills the window)
 
 intro_photo = "kev.jpg"
 intro_photo_alt = "kev"

@@ -429,7 +429,7 @@ CSS_UNSAFE = re.compile(r"[<>{};]")
 THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", "select", "face", "ink",
               "link", "font_ui", "font_title", "font_pixel", "font_dial", "font_bios"]
 PAGE_TYPES = ("essay", "article", "photos", "message")
-OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
+OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed", "reel_height", "reel_caption",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
@@ -628,6 +628,8 @@ def read_page(sec, images, notes, site):
             p["reel"].append(photo_box(img, ref, shape, alt or Path(ref).stem))
             it.finish()
         p["reel_speed"] = sec.get("reel_speed", 17, "number")
+        p["reel_height"] = min(100, max(30, sec.get("reel_height", 70, "number")))   # % of the window's height
+        p["reel_caption"] = sec.get("reel_caption", "")
         ref = sec.get("intro_photo", "")
         p["intro_photo"] = photo_box(images.photo(ref, where), ref or "your photo", "intro-photo", sec.get("intro_photo_alt", ""))
         p["intro_heading"] = sec.get("intro_heading", "")
@@ -889,7 +891,9 @@ def page_content(p):
     # site.js turns them into a pager (one section at a time, dots at the top right);
     # without JavaScript they simply follow each other.
     sections = []
-    sections.append(("shots", p["hero_title"], f'''<div class="hero-inner">
+    caption = (f'\n            <p class="reel-caption"><span>{inline(p["reel_caption"])}</span></p>'
+               if p["reel_caption"].strip() else "")
+    sections.append(("shots", p["hero_title"], f'''<div class="hero-inner" style="--reel-share: {p["reel_height"] / 100:g}">
             <div class="shots-hero">
               {hero}
             </div>
@@ -901,7 +905,7 @@ def page_content(p):
                   </div>
                 </div>
               </section>
-            </div>
+            </div>{caption}
           </div>'''))
     if p["services"]:
         items = "\n".join(f'                <li>{inline(s["name"])}</li>' for s in p["services"])
