@@ -385,25 +385,48 @@
     return box;
   }
 
-  // the dial's list: each kind of shoot, with the photo shown behind it
+  // the dial's list: each kind of shoot, with the photo shown behind it (and, if chosen,
+  // another one for phones and tablets held upright)
   function servicesControl(path) {
     return listControl(path, (v, i) => {
       const item = v && typeof v === "object" ? v : { name: String(v || "") };
       const fix = () => { if (typeof listAt(path)[i] !== "object") setAt([...path, i], { name: item.name }); };
       const name = el("input", { type: "text", value: item.name ?? "", placeholder: "e.g. weddings", "aria-label": `Shoot ${i + 1} name` });
       name.addEventListener("input", () => { fix(); setAt([...path, i, "name"], name.value); });
-      const t = thumb(item.photo || "", "thumb");
-      t.style.cssText = "width:56px;height:40px";
-      const pick = btn(item.photo ? (item.photo.split("/").pop()) : "Photo…", async () => {
-        const r = await openLibrary({ title: `Photo for "${name.value || "this shoot"}"` });
-        if (!r || !r[0]) return;
-        fix();
-        setAt([...path, i, "photo"], r[0]);
-        pick.textContent = r[0].split("/").pop();
-        t.src = thumbUrl(r[0]);
-      }, "small", "Choose the photo shown behind the dial");
-      pick.style.cssText = "flex:0 1 11rem;overflow:hidden;text-overflow:ellipsis";
-      return [name, t, pick];
+      const picker = (key, label, empty, title) => {
+        const t = thumb(item[key] || "", "thumb");
+        t.style.cssText = "width:56px;height:40px";
+        const pick = btn(item[key] ? item[key].split("/").pop() : empty, async () => {
+          const r = await openLibrary({ title: `${label} for "${name.value || "this shoot"}"` });
+          if (!r || !r[0]) return;
+          fix();
+          setAt([...path, i, key], r[0]);
+          pick.textContent = r[0].split("/").pop();
+          t.src = thumbUrl(r[0]);
+          t.hidden = false;
+          if (clear) clear.hidden = false;
+        }, "small", title);
+        pick.style.cssText = "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis";
+        let clear = null;
+        if (key === "photo_mobile") {          // the phone photo is optional: ✕ goes back to the computer one
+          clear = btn("✕", () => {
+            setAt([...path, i, key], undefined);
+            pick.textContent = empty;
+            t.hidden = true;
+            clear.hidden = true;
+          }, "small icon-btn", "Use the computer photo on phones too");
+          clear.hidden = !item[key];
+          t.hidden = !item[key];
+        }
+        return el("div", { class: "pick-pair", style: "display:flex;align-items:center;gap:6px;flex:1 1 14rem;min-width:0" },
+          el("span", { class: "help", text: label.toLowerCase().replace(" photo", ""), style: "flex:none;width:4.4rem;margin:0" }), t, pick, ...(clear ? [clear] : []));
+      };
+      // the name on top, the computer and phone photos under it
+      return el("div", { style: "flex:1;min-width:0;display:grid;gap:6px;padding:6px 0;border-bottom:1px dashed #d8d3c4" },
+        name,
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:6px 14px" },
+          picker("photo", "Computer photo", "Photo…", "Choose the photo shown behind the dial"),
+          picker("photo_mobile", "Phone photo", "same as computer", "Choose a different photo for phones (and tablets held upright)")));
     }, () => ({ name: "", photo: "" }), "Add a kind of shoot");
   }
 
@@ -627,7 +650,7 @@
       main.append(
         group("Boot", pick(["bios_", "splash_", "home_enter"]), ["timing"]),
         group("Windows & menus", pick(["window_", "menu_", "grain", "hover", "viewer_"]), ["timing"]),
-        group("Photos page: reel, sections, dial", pick(["reel_", "section_", "dial_", "photo_"]), ["timing"]),
+        group("Photos page: reel, sections, dial", pick(["reel_", "section_", "dial_", "photo_", "sticker_"]), ["timing"]),
         group("Typing on HOME", pick(["typing_"]), ["timing"]),
         el("p", { class: "lede", text: "The reel's loop speed is on the photos page (Reel speed). The photo viewer opens and closes like a window. Background speeds are under Background." }));
     }
@@ -668,7 +691,7 @@
           group("Section 1: logo and photo reel", by(["hero_title", "logo", "logo_alt", "reel", "reel_speed"]), base),
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
-          group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
+          group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "about_sticker", "about_sticker_alt", "about_sticker_size"]), base),
           group("Section 4: contact, at the bottom", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base));
       } else {
         main.append(group("Content", fields, base));

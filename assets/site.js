@@ -1110,6 +1110,9 @@
   function pickPhotos(root) {
     const dpr = clamp(window.devicePixelRatio || 1, 1, 3);
     for (const img of root.querySelectorAll("img[data-full]")) {
+      if (img.classList.contains("for-mobile") || img.classList.contains("for-desktop")) {
+        if (getComputedStyle(img).display === "none") continue;   // the computer / phone copy this screen doesn't show
+      }
       const full = img.getAttribute("data-full"), info = photoSizes[photoKey(full)];
       let src = full, w = info ? info.w : Infinity;
       const box = img.offsetWidth || img.offsetHeight ? img : img.parentElement;
@@ -1176,7 +1179,13 @@
       }
     }
     const win = body.closest(".sub-window"), page = win && PAGES[win.dataset.window];
-    if (page) popOutReel(page);                 // the photos page reel runs the full width of the screen
+    if (page) {
+      popOutReel(page);                         // the photos page reel runs the full width of the screen
+      popOutLogo(page);                         // its logo: small, top left of the screen
+      popOutSticker(page);                      // and the about-me sticker, beside the window
+      updateBodySize(page);                     // (making room for the logo can change the window's size)
+      if (page.win.classList.contains("is-open")) followLayers(page);
+    }
     for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
     for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
     for (const dial of $$(".dial", body)) startDial(dial);
@@ -1222,28 +1231,119 @@
     layer.addEventListener("focusin", () => { if (page.pager) page.pager.goTo(0); });
     bindReelViewer(layer);
     fitReel(page);
-    if (page.win.classList.contains("is-open")) followReel(page);
   }
-  // where an element sits in its window's final layout (ignores the window's open/close scaling)
-  function followReel(page) {
-    const layer = page.reelLayer;
-    if (!layer) return;
-    layer.classList.remove("is-hidden");
+
+  // Photos page: the logo sits small at the top left of the screen, always there while the
+  // page is open (clicking it goes back to the first section)
+  function popOutLogo(page) {
+    const hero = $(".shots-hero", page.body), logo = hero && $("h1", hero);
+    if (!logo || page.logoLayer) return;
+    const layer = document.createElement("div");
+    layer.className = "logo-layer is-hidden";
+    windowsRoot.append(layer);
+    layer.append(logo);
+    hero.hidden = true;
+    page.logoLayer = layer;
+    page.win.classList.add("has-screen-logo");   // (on phones the window makes room for it)
+    logo.title = "Back to the top";
+    logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
+  }
+
+  // Photos page: a sticker (an animated GIF) that pops out beside the window while the
+  // about-me section is showing, and zips back when you leave
+  function popOutSticker(page) {
+    const img = $(".about-sticker", page.body);
+    if (!img || page.stickerLayer) return;
+    const layer = document.createElement("div");
+    layer.className = "sticker-layer";
+    layer.setAttribute("aria-hidden", img.alt ? "false" : "true");
+    windowsRoot.append(layer);
+    layer.append(img);
+    page.stickerLayer = layer;
+    page.stickerSection = page.body.querySelector(".about-section");
+    page.stickerOn = false;
+    img.addEventListener("animationend", () => { if (!page.stickerOn) layer.classList.remove("is-out"); });   // gone: hidden again
+  }
+  function setSticker(page, on) {
+    const layer = page.stickerLayer;
+    if (!layer || page.stickerOn === on) return;
+    page.stickerOn = on;
+    layer.classList.remove("is-in", "is-out");
+    void layer.offsetWidth;                   // restart the animation
+    layer.classList.add(on ? "is-in" : "is-out");
+  }
+
+  // The layers lifted out of the photos window (reel, logo, sticker) follow it every frame:
+  // the sections sliding, the window being dragged around, and the window scaling open
+  function followLayers(page) {
+    const { reelLayer, logoLayer, stickerLayer } = page;
+    if (!reelLayer && !logoLayer && !stickerLayer) return;
+    for (const l of [reelLayer, logoLayer]) if (l) l.classList.remove("is-hidden");
     if (page.reelRaf) return;
     const step = () => {
       page.reelRaf = 0;
-      if (!page.win.classList.contains("is-open")) { layer.classList.add("is-hidden"); return; }
-      // where the reel's slot is on screen right now: this follows the sections sliding,
-      // the window being dragged around, and the window scaling open
+      if (!page.win.classList.contains("is-open")) {
+        for (const l of [reelLayer, logoLayer]) if (l) l.classList.add("is-hidden");
+        setSticker(page, false);
+        return;
+      }
       const body = page.body, br = body.getBoundingClientRect(), k = body.offsetHeight ? br.height / body.offsetHeight : 1;
-      const top = page.reelSlot.getBoundingClientRect().top;
-      const bodyTop = br.top + body.clientTop * k, bodyBottom = bodyTop + body.clientHeight * k;
-      layer.style.setProperty("--strip-top", Math.round(top) + "px");
-      layer.style.setProperty("--clip-top", Math.max(0, bodyTop) + "px");
-      layer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
+      if (reelLayer) {
+        const top = page.reelSlot.getBoundingClientRect().top;
+        const bodyTop = br.top + body.clientTop * k, bodyBottom = bodyTop + body.clientHeight * k;
+        reelLayer.style.setProperty("--strip-top", Math.round(top) + "px");
+        reelLayer.style.setProperty("--clip-top", Math.max(0, bodyTop) + "px");
+        reelLayer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
+      }
+      if (logoLayer) placeLogo(page);
+      if (stickerLayer) {
+        const pager = page.pager, secs = pager ? [...page.body.querySelectorAll(".pager > .snap-section")] : [];
+        const at = secs.indexOf(page.stickerSection), H = body.clientHeight || 1;
+        const there = at < 0 || (pager && page.stickerSection.classList.contains("is-current") && Math.abs(pager.offset() - at * H) < H * 0.3);
+        setSticker(page, !!there && !page.win.classList.contains("is-viewing"));
+        if (page.stickerOn) placeSticker(page);
+      }
       page.reelRaf = requestAnimationFrame(step);
     };
     step();
+  }
+  // the logo goes in the band above the window (or beside it, if that's roomier); it uses
+  // the window's resting place, so it stays put while the window is dragged or scales open
+  function placeLogo(page) {
+    const layer = page.logoLayer, img = $("img", layer), gap = 10;
+    const aspect = img && img.naturalWidth ? img.naturalWidth / img.naturalHeight : 2.2;
+    const winTop = page.win.offsetTop, winLeft = page.win.offsetLeft;
+    let h = Math.min(64, winTop - 2 * gap), top;
+    const hSide = Math.min(64, (winLeft - 2 * gap) / aspect);
+    if (h >= 26) top = Math.round((winTop - h) / 2);
+    else if (hSide >= 26) { h = hSide; top = gap; }
+    else { h = 26; top = 6; }
+    if (layer._h !== h || layer._top !== top) {
+      layer._h = h; layer._top = top;
+      layer.style.setProperty("--logo-h", Math.round(h) + "px");
+      layer.style.setProperty("--logo-top", top + "px");
+    }
+  }
+  // beside the window's right edge, feet near its bottom; with no room there (phones), it
+  // stands on top of the window instead, left of the close button
+  function placeSticker(page) {
+    const layer = page.stickerLayer, img = layer.firstElementChild;
+    const want = parseFloat(getComputedStyle(img).getPropertyValue("--sticker-size")) || 192;
+    const S = Math.round(Math.min(want, Math.max(88, innerWidth * 0.3)));
+    const r = page.win.getBoundingClientRect();
+    let x, y, above = false;
+    if (innerWidth - r.right >= S * 0.45) {
+      x = Math.min(r.right - S * 0.2, innerWidth - S * 0.92);
+      y = r.bottom - S * 0.94 - 14;
+    } else {
+      above = true;
+      x = r.right - 56 - S * 0.78;
+      y = r.top - S * 0.94 + Math.min(30, S * 0.3);
+    }
+    layer.style.setProperty("--sx", Math.round(x) + "px");
+    layer.style.setProperty("--sy", Math.round(y) + "px");
+    layer.style.setProperty("--s", S + "px");
+    layer.classList.toggle("is-above", above);
   }
 
   /* ---------- the photos behind the "what I shoot" dial ----------
@@ -1481,6 +1581,58 @@
     let introAt = -1, introPeak = 0, enterTimer = 0;
     let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
+    // At the screen's edges (the popped-out reel only), photos get smaller, blockier and
+    // greyer the closer they are to leaving (or just entering) the screen.
+    const edgeFx = !!track.closest(".reel-layer");
+    let tiles = null, tilesKey = "", rowLeft = 0;
+    function measureTiles(p) {
+      tiles = [...track.children].map(el => { el._block = 0; return { el, x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight, e: -1 }; });
+      rowLeft = row.getBoundingClientRect().left;
+      tilesKey = `${p}|${track.children.length}|${innerWidth}`;
+    }
+    function edges(shift, p) {
+      if (!tiles || tilesKey !== `${p}|${track.children.length}|${innerWidth}`) measureTiles(p);
+      const vw = innerWidth, zone = clamp(vw * 0.2, 110, 340);
+      for (const t of tiles) {
+        const cx = rowLeft + t.x + shift + t.w / 2;
+        let e = clamp(1 - Math.min(cx, vw - cx) / Math.max(zone, t.w * 0.75), 0, 1);   // (a photo wider than the zone starts sooner)
+        e = e * e * (3 - 2 * e);                // smooth in and out
+        if (Math.abs(e - t.e) < 0.004 && (e > 0 || t.e === 0) && !t.waiting) continue;
+        t.e = e;
+        if (e <= 0) {
+          t.el.classList.remove("at-edge");
+          t.el.style.removeProperty("--edge");
+        } else {
+          t.el.classList.add("at-edge");
+          t.el.style.setProperty("--edge", e.toFixed(3));
+        }
+        t.waiting = !pixelate(t, e);           // its photo hadn't loaded yet: try again next frame
+      }
+    }
+    // the blocks: a tiny copy of the photo, blown back up with hard pixel edges
+    function pixelate(t, e) {
+      let block = e < 0.06 ? 0 : Math.round(2 + Math.pow(e, 1.3) * 28);
+      if (block) block -= block % 2;
+      const cv = t.el._pix;
+      if (!block) { if (cv) cv.classList.remove("is-on"); t.el._block = 0; return true; }
+      if (block === t.el._block) return true;
+      const img = $(":scope > img", t.el);
+      if (!img) return true;                     // a placeholder box: nothing to pixelate
+      if (!img.complete || !img.naturalWidth) return false;
+      const c = cv || Object.assign(document.createElement("canvas"), { className: "ph-pix" });
+      if (!cv) { c.setAttribute("aria-hidden", "true"); t.el.append(c); t.el._pix = c; }
+      const cw = Math.max(2, Math.round(t.w / block)), ch = Math.max(2, Math.round(t.h / block));
+      const nw = img.naturalWidth, nh = img.naturalHeight, k = Math.max(t.w / nw, t.h / nh);
+      const sw = t.w / k, sh = t.h / k;          // the part of the photo its box shows (object-fit: cover)
+      c.width = cw; c.height = ch;
+      const g = c.getContext("2d");
+      g.imageSmoothingEnabled = true;
+      g.drawImage(img, (nw - sw) / 2, (nh - sh) / 2, sw, sh, 0, 0, cw, ch);
+      c.classList.add("is-on");
+      t.el._block = block;
+      return true;
+    }
+
     // one loop = the distance from the first photo to its copy (the row is doubled)
     const period = () => {
       const kids = track.children, half = kids.length / 2;
@@ -1521,6 +1673,7 @@
         if (t >= 1) enterAt = -1;
       }
       track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
+      if (edgeFx && p > 0) edges(enter - offset, p);
       raf = requestAnimationFrame(frame);
     }
     function wake() {
@@ -1785,7 +1938,8 @@
     const pad = inner ? parseFloat(getComputedStyle(inner).paddingTop) * 2 : 0;
     const extra = reel.offsetHeight - full;   // the reel's own padding
     const room = Math.floor(body.clientHeight - (hero ? hero.offsetHeight : 0) - extra - pad - 8);
-    const h = Math.max(100, Math.min(full, Math.floor(room * 0.7)));   // about 70% of the room under the logo
+    const share = hero && hero.offsetHeight ? 0.7 : 0.52;   // about 70% of the room under the logo (half the section without it)
+    const h = Math.max(100, Math.min(full, Math.floor(room * share)));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
   }
@@ -1990,7 +2144,7 @@
     pendingFocus = null;
     win.classList.add("is-open");
     if (page.pager) page.pager.reset();      // always opens on the first section
-    if (page.reelLayer) followReel(page);
+    followLayers(page);
     for (const t of $$(".reel-track", page.reelLayer || win)) if (t._reel) t._reel.intro();
     for (const d of $$(".dial", win)) if (d._dial) d._dial.wake();
     backdrop.classList.add("is-on");
@@ -2010,7 +2164,8 @@
     if (viewer.isOpen) viewer.close();
     if (page.drag) page.drag.letGo();
     page.win.classList.remove("is-open");
-    if (page.reelLayer) page.reelLayer.classList.add("is-hidden");
+    for (const l of [page.reelLayer, page.logoLayer]) if (l) l.classList.add("is-hidden");
+    setSticker(page, false);                 // a snappy exit as the window closes
     backdrop.classList.remove("is-on");
     bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);
     current = null;

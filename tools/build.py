@@ -432,7 +432,7 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "hero_title", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
+                     "about_tab", "hero_title", "about_sticker", "about_sticker_alt", "about_sticker_size", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
 
 
 def read_site(data, images, notes):
@@ -502,12 +502,13 @@ def read_site(data, images, notes):
         "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
     })
     s["anim_css"] = {
-        "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 65),
+        "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 150),
         "--photo-wipe": ms("photo_wipe_ms", 900), "--photo-fade": ms("photo_fade_ms", 900),
         "--section-rise": ms("section_rise_ms", 700),
         "--menu-open": ms("menu_open_ms", 280), "--menu-close": ms("menu_close_ms", 160),
         "--grain-cycle": ms("grain_ms", 640),
         "--viewer-photo": ms("viewer_photo_ms", 300), "--hover": ms("hover_ms", 200),
+        "--sticker-in": ms("sticker_in_ms", 750), "--sticker-out": ms("sticker_out_ms", 260),
     }
     t.finish()
 
@@ -640,9 +641,15 @@ def read_page(sec, images, notes, site):
             name = sv.get("name", "", required=True)
             ref = sv.get("photo", "")
             img = images.photo(ref, sv.where) if ref else None
-            p["services"].append({"name": name, "photo": img, "ref": ref})
+            mref = sv.get("photo_mobile", "")     # optional: a different photo on phones (and tablets held upright)
+            mimg = images.photo(mref, sv.where) if mref else None
+            p["services"].append({"name": name, "photo": img, "ref": ref, "mobile": mimg})
             sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
+        sticker = sec.get("about_sticker", "")
+        p["about_sticker"] = images.graphic(sticker, where) if sticker else None   # used as-is (an animated GIF stays animated)
+        p["about_sticker_alt"] = sec.get("about_sticker_alt", "")
+        p["about_sticker_size"] = sec.get("about_sticker_size", 192, "number")
         p["hero_title"] = sec.get("hero_title", "shots")
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
@@ -864,6 +871,12 @@ def page_body(p):
     if p["cta_email"]:
         reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
     contact = ("\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
+    sticker = ""
+    if p["about_sticker"]:                      # site.js lifts it out of the window, beside it
+        st = p["about_sticker"]
+        size = f' width="{st.w}" height="{st.h}"' if st.w else ""
+        sticker = (f'\n            <img class="about-sticker" src="{esc(st.url)}" alt="{esc(p["about_sticker_alt"])}"{size}'
+                   f' style="--sticker-size: {p["about_sticker_size"]:g}px">')
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -888,8 +901,12 @@ def page_body(p):
         photos = []
         for i, s in enumerate(p["services"]):
             shown = " is-shown" if i == 0 else ""
-            if s["photo"]:
-                photos.append(f'                <div class="ph shoot-photo{shown}"><img src="{esc(s["photo"].url)}" alt="" loading="{"eager" if i == 0 else "lazy"}"></div>')
+            load = "eager" if i == 0 else "lazy"
+            if s["photo"] and s["mobile"]:            # one for computers, one for phones (CSS shows the right one)
+                photos.append(f'                <div class="ph shoot-photo has-mobile{shown}"><img class="for-desktop" src="{esc(s["photo"].url)}" alt="" loading="{load}">'
+                              f'<img class="for-mobile" src="{esc(s["mobile"].url)}" alt="" loading="{load}"></div>')
+            elif s["photo"] or s["mobile"]:
+                photos.append(f'                <div class="ph shoot-photo{shown}"><img src="{esc((s["photo"] or s["mobile"]).url)}" alt="" loading="{load}"></div>')
             else:
                 photos.append(f'                <div class="ph shoot-photo{shown}"><span>{esc(s["ref"] or s["name"])}</span></div>')
         sections.append(("shoot", p["services_heading"], f'''<h2 class="sr-only">{inline(p["services_heading"])}</h2>
@@ -933,7 +950,7 @@ def page_body(p):
             <div class="shots-cta">
               <h2>{inline(p["cta_heading"])}</h2>{contact}
               <a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>
-            </div>
+            </div>{sticker}
           </div>'''))
     body = "\n".join(
         f'        <section class="snap-section {key}-section" id="section-{key}" data-title="{esc(title)}" aria-label="{esc(title)}">\n'

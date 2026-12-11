@@ -73,13 +73,15 @@ SECTIONS = [
         F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the right edge of the screen", 1500),
         F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
         F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
-        F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 65),
+        F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
         F("section_ms", "ms", "Section scroll", "photos page: sliding from one section to the next", 800),
         F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 700),
         F("dial_rest_ms", "ms", "Dial rest", "what-I-shoot dial: how long it rests on each item", 2800),
         F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
         F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),
         F("photo_fade_ms", "ms", "Photo fade-out", "  the old photo fading and losing its color", 900),
+        F("sticker_in_ms", "ms", "Sticker pop-out", "photos page: the about-me sticker popping out beside the window", 750),
+        F("sticker_out_ms", "ms", "Sticker exit", "  ...and zipping back when you leave", 260),
         F("typing_type_ms", "ms", "Typing: per letter", "the typed ending after the HOME heading: per letter typed", 170),
         F("typing_erase_ms", "ms", "Typing: per erased letter", "  per letter erased", 100),
         F("typing_hold_ms", "ms", "Typing: hold", "  how long a finished ending stays", 1300),
@@ -148,10 +150,12 @@ PAGE_FIELDS = {
         F("sections", "sections", "Sections", "", []),
     ],
     "photos": [
-        F("logo", "graphic", "Logo", "", help="Centered at the top. Its empty see-through border is cut off automatically. "
-                                               "No logo: the description below shows as a text heading.",
-          above_note="Top of the page: your logo, centered. Its empty see-through border is cut off\n"
-                     "automatically. Without a logo (logo = \"\"), logo_alt shows as a text heading."),
+        F("logo", "graphic", "Logo", "", help="Small, at the top left of the screen, and always there while the page is open "
+                                               "(click it to go back to the top). Its empty see-through border is cut off "
+                                               "automatically. No logo: the description below shows as a text heading.",
+          above_note="Your logo: small, at the top left of the screen while the page is open (click it: back to\n"
+                     "the top). Its empty see-through border is cut off automatically. Without a logo\n"
+                     "(logo = \"\"), logo_alt shows as a text heading."),
         F("logo_alt", "text", "Logo description", "what screen readers say for the logo"),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
@@ -165,12 +169,20 @@ PAGE_FIELDS = {
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
         F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
         F("about_tab", "text", "About section's name", 'the last section: your intro and contact; shown by its dot', "about me"),
+        F("about_sticker", "graphic", "About-me sticker", 'a GIF or PNG that pops out beside the window in the about-me section ("" = none)', "",
+          help="Pops out beside the window (with a little squash and stretch) when the about-me section arrives, and "
+               "zips back when you leave. Used as-is, so an animated GIF stays animated; pixel art stays crisp."),
+        F("about_sticker_alt", "text", "Sticker description", 'what screen readers say for it ("" = just decoration)', ""),
+        F("about_sticker_size", "number", "Sticker size", "in pixels on a computer (phones show it smaller)", 192, step=8),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
           blank_before=True, above_note="The page is four full-window sections you scroll (or swipe) between, each snapping into\n"
                                         "place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each."),
         F("services", "services", "What you shoot (the dial)", "", [],
-          above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.",
-          help="The dial in the what-I-shoot section, in order. Each one's photo fills the section while it's in the middle."),
+          above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
+                     "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
+          help="The dial in the what-I-shoot section, in order. Each one's photo fills the section while it's in the middle. "
+               "Each kind can have a second photo for phones (and tablets held upright), which have a tall screen: "
+               "a tall photo usually fits better there."),
         F("pricing_heading", "text", "Pricing section's name", "", "pricing", blank_before=True),
         F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
         F("pricing", "pricing", "Price list", "", [],

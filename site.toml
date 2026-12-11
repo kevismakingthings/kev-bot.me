@@ -82,8 +82,9 @@ tab_title = "kev_bot's shots! photography"
 icon = "camera"
 old_names = ["photos", "gallery"]
 type = "photos"
-# Top of the page: your logo, centered. Its empty see-through border is cut off
-# automatically. Without a logo (logo = ""), logo_alt shows as a text heading.
+# Your logo: small, at the top left of the screen while the page is open (click it: back to
+# the top). Its empty see-through border is cut off automatically. Without a logo
+# (logo = ""), logo_alt shows as a text heading.
 logo = "kbsp_logo.png"
 logo_alt = "kev_bot’s shots!"             # what screen readers say for the logo
 hero_title = "shots"                      # shown by its dot (top right) when you point at it
@@ -118,11 +119,15 @@ I bought my first camera in 2025, and what pulls me towards this craft is the jo
 """
 intro_outline = true                      # dashed outline around the intro text (true / false)
 about_tab = "about me"                    # the last section: your intro and contact; shown by its dot
+about_sticker = "kev-run.gif"             # a GIF or PNG that pops out beside the window in the about-me section ("" = none)
+about_sticker_alt = ""                    # what screen readers say for it ("" = just decoration)
+about_sticker_size = 192                  # in pixels on a computer (phones show it smaller)
 
 # The page is four full-window sections you scroll (or swipe) between, each snapping into
 # place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each.
 services_heading = "what I shoot"         # the section with the dial; shown by its dot
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
+# photo_mobile (optional) is shown instead on phones, and on tablets held upright.
 services = [
   { name = "proposals / engagements", photo = "chrisbea-0006.jpg" },
   { name = "family events", photo = "cathy_mom_bday_kevshot_054.jpg" },
@@ -309,13 +314,15 @@ viewer_photo_ms = 300       # a full-size photo fading in when it's opened or ch
 reel_enter_ms = 1500        # photos page: the reel sliding in from the right edge of the screen
 reel_burst_ms = 2200        #   its fast start easing into the normal glide
 reel_tile_ms = 600          #   each photo scaling + sliding in
-reel_tile_stagger_ms = 65   #   delay between one photo and the next
+reel_tile_stagger_ms = 150  #   delay between one photo and the next
 section_ms = 800            # photos page: sliding from one section to the next
 section_rise_ms = 700       #   the new section's content rising into place
 dial_rest_ms = 2800         # what-I-shoot dial: how long it rests on each item
 dial_step_ms = 340          #   clicking to the next item
 photo_wipe_ms = 900         #   the new photo wiping in from the top-left
 photo_fade_ms = 900         #   the old photo fading and losing its color
+sticker_in_ms = 750         # photos page: the about-me sticker popping out beside the window
+sticker_out_ms = 260        #   ...and zipping back when you leave
 typing_type_ms = 170        # the typed ending after the HOME heading: per letter typed
 typing_erase_ms = 100       #   per letter erased
 typing_hold_ms = 1300       #   how long a finished ending stays

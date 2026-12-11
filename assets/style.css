@@ -921,6 +921,94 @@ html:not(.js) #bios { display: none; }
                                      rgba(0, 0, 0, 0) 87%, rgba(0, 0, 0, .3) 96%, rgba(0, 0, 0, .62));
 }
 
+/* near the screen's edges, photos shrink, go blocky (a tiny copy blown up: .ph-pix) and lose
+   their color as they leave or come in; site.js sets --edge from 0 (normal) to 1 (at the edge) */
+.reel-layer .reel-track > .ph.at-edge {
+  transform: scale(calc(1 - var(--edge, 0) * .4));
+  filter: saturate(calc(1 - var(--edge, 0) * .9));
+  transition: none;
+}
+@media (hover: hover) { .reel-layer .reel-track > .ph.at-edge:hover { transform: scale(calc((1 - var(--edge, 0) * .4) * 1.03)); } }
+.ph-pix {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  visibility: hidden;
+}
+.ph-pix.is-on { visibility: visible; }
+
+/* the photos page logo, lifted out of the window by site.js: small, at the top left of the
+   screen while the page is open. Clicking it goes back to the first section. */
+.logo-layer {
+  position: fixed;
+  z-index: 36;
+  left: 16px;
+  top: var(--logo-top, 14px);
+  transition: opacity var(--win-open, .64s) cubic-bezier(.33, 1, .68, 1), translate var(--win-open, .64s) cubic-bezier(.16, 1, .3, 1), visibility 0s;
+}
+.logo-layer.is-hidden {
+  opacity: 0;
+  translate: -12px 0;
+  visibility: hidden;
+  transition: opacity calc(var(--win-close, .44s) * .6) linear, translate calc(var(--win-close, .44s) * .6) ease-in, visibility 0s linear calc(var(--win-close, .44s) * .6);
+}
+.logo-layer .shots-logo { margin: 0; line-height: 0; cursor: pointer; }
+.logo-layer .shots-logo img { height: var(--logo-h, 56px); width: auto; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .22)); }
+.logo-layer h1:not(.shots-logo) {          /* no logo image: its description, as text */
+  margin: 0;
+  font: 400 calc(var(--logo-h, 56px) * .7)/1 var(--font-pixel);
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .35);
+  cursor: pointer;
+}
+
+/* the about-me sticker (an animated GIF), lifted out of the window by site.js: it pops out
+   beside the window with a stretch and a squash, and zips back when you leave */
+.about-sticker { display: block; width: min(var(--sticker-size, 192px), 40vw); height: auto; margin: 8px auto 0; image-rendering: pixelated; }
+.sticker-layer {
+  position: fixed;
+  z-index: 36;
+  left: 0;
+  top: 0;
+  translate: var(--sx, 0) var(--sy, 0);
+  pointer-events: none;
+  visibility: hidden;
+}
+.sticker-layer.is-in, .sticker-layer.is-out { visibility: visible; }
+.sticker-layer .about-sticker { width: var(--s, 192px); margin: 0; transform-origin: 50% 92%; opacity: 0; }
+.sticker-layer.is-in .about-sticker { animation: sticker-in var(--sticker-in, .75s) both; }
+.sticker-layer.is-in.is-above .about-sticker { animation-name: sticker-in-up; }
+.sticker-layer.is-out .about-sticker { animation: sticker-out var(--sticker-out, .26s) both; }
+.sticker-layer.is-out.is-above .about-sticker { animation-name: sticker-out-down; }
+@keyframes sticker-in {                     /* out of the window to the right: stretched in flight, squashed on landing */
+  0%   { opacity: 0; transform: translate(-48%, 16%) scale(.25); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  38%  { opacity: 1; transform: translate(5%, -9%) scale(.8, 1.24); animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  62%  { transform: translate(0, 0) scale(1.22, .78); animation-timing-function: cubic-bezier(.3, 0, .4, 1); }
+  80%  { transform: scale(.94, 1.07); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes sticker-in-up {                  /* phones: up out of the window's top edge */
+  0%   { opacity: 0; transform: translate(0, 42%) scale(.25); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  38%  { opacity: 1; transform: translate(0, -12%) scale(.8, 1.24); animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  62%  { transform: translate(0, 0) scale(1.22, .78); animation-timing-function: cubic-bezier(.3, 0, .4, 1); }
+  80%  { transform: scale(.94, 1.07); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes sticker-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sticker-out {                    /* a quick squash, then zip back into the window */
+  0%   { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+  28%  { opacity: 1; transform: scale(1.18, .82); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+  100% { opacity: 0; transform: translate(-50%, 12%) scale(.15, 1.35); }
+}
+@keyframes sticker-out-down {
+  0%   { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.3, 0, .5, 1); }
+  28%  { opacity: 1; transform: scale(1.18, .82); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+  100% { opacity: 0; transform: translate(0, 45%) scale(.3, 1.3); }
+}
+
 /* what I shoot: a big photo filling the width of the window, with the dial over it. The
    dial's circle is centered on the window's right edge; the item in the middle is largest,
    and its photo wipes in from the top-left corner (site.js). */
@@ -941,6 +1029,12 @@ html:not(.js) #bios { display: none; }
   color: #cfd6bd;
 }
 .shoot-photo.is-shown { visibility: visible; z-index: 1; }
+/* a kind of shoot with its own phone photo: phones (and tablets held upright) show that one */
+.shoot-photo.has-mobile > .for-mobile { display: none; }
+@media (max-width: 640px), (pointer: coarse) and (orientation: portrait) {
+  .shoot-photo.has-mobile > .for-desktop { display: none; }
+  .shoot-photo.has-mobile > .for-mobile { display: block; }
+}
 .shoot-photo.is-entering {          /* the new photo: a rectangle growing from the top-left corner */
   visibility: visible;
   z-index: 2;
@@ -1157,6 +1251,11 @@ html:not(.js) #bios { display: none; }
     height: calc(100vh - 48px);
     height: calc(100dvh - 48px);
   }
+  .sub-window.has-screen-logo {       /* room above it for the logo at the top left */
+    top: 44px;
+    height: calc(100vh - 72px);
+    height: calc(100dvh - 72px);
+  }
   #bios { padding: 16px; font-size: 17px; }
   .bios-top { flex-direction: column-reverse; gap: 14px; }
 }
@@ -1214,6 +1313,8 @@ html:not(.js) #bios { display: none; }
   .shoot-photo.is-entering, .shoot-photo.is-leaving { animation: none; }
   .pager.is-paged > .snap-section.is-arriving * { animation: none !important; }
   .reel.is-entering .reel-track > .ph { animation: none; }
+  .sticker-layer.is-in .about-sticker, .sticker-layer.is-in.is-above .about-sticker { animation: sticker-fade .2s linear both; }
+  .sticker-layer.is-out .about-sticker, .sticker-layer.is-out.is-above .about-sticker { animation: sticker-fade .15s linear reverse both; }
   .cursor, .b-caret { animation: none; }
   .sub-window, .sub-window.is-open, .viewer-window, .viewer-window.is-open { transform: none; }
   .viewer-window { transition: opacity .15s linear, visibility 0s linear .15s; }

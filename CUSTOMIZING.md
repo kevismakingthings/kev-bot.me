@@ -89,16 +89,26 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   springs back). Four dots at the top right jump to each; pointing at a dot shows the section's name.
   The names are `hero_title`, `services_heading`, `pricing_heading` and `about_tab`. In the editor: the
   photos page's **Section 1–4** groups.
-  - **the reel:** under your logo. When the page opens it slides in from the right edge of the whole
-    screen and glides on past the window's sides, fading out at the screen's edges.
+  - **your logo** sits small at the top left of the screen the whole time the page is open (on phones the
+    window moves down a little to make room). Clicking it goes back to the reel.
+  - **the reel:** when the page opens it slides in from the right edge of the whole screen, its photos
+    popping in one after another, and glides on past the window's sides. Near the screen's edges the
+    photos shade toward black, shrink, go blocky and lose their color as they leave (or come in).
   - **what I shoot:** a big dial over a full-width photo. Each entry in `services` is
     `{ name = "weddings", photo = "IMG_2041.JPG" }`: the name sits on the dial, and its photo fills the section
     once the dial stops on it (it wipes in from the top-left corner). The dial moves in steps: it rests on
     each item, then clicks to the next, looping forever. Visitors can drag it (with some resistance). Order
     in the list = order on the dial, with a photo picker for each in the editor.
+    **Phone photos:** add `photo_mobile = "IMG_2042.JPG"` to an entry (in the editor: the **phone** picker
+    under its name) and phones, and tablets held upright, show that photo instead. Their screens are tall,
+    so a tall photo usually fits better. Each screen only downloads the photo it shows.
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
     rows of `["what it is", "price"]`; an empty row is left out), then `pricing_notes` as fine print.
   - **about me:** your photo and intro (`intro_…`), with the contact block below it.
+    `about_sticker` (a GIF or PNG, used as-is so an animated GIF stays animated) pops out beside the window
+    with a little stretch and squash when this section arrives, and zips back when you leave it or close
+    the window. On phones it stands on top of the window instead. `about_sticker_size` is its size in
+    pixels on a computer; `about_sticker = ""` turns it off.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
   editor's **Section 4: contact** group) show side by side under the "interested?" heading. They're tappable on phones.
   Leave `cta_phone` empty to hide it.
@@ -120,7 +130,7 @@ blocks when the image is *small*, one image pixel per block (`logo-pixel-blocks.
 
 **Logos and icons** (the photos page `logo`, the splash `logo`, `favicon`, and any `icon` that's an image)
 also go in `originals/` and are used as they are, not resized. The photos page logo gets its empty
-see-through border trimmed off automatically, so it sits right above the reel.
+see-through border trimmed off automatically, so it sits neatly in the top left corner.
 
 ## Pages
 
@@ -169,8 +179,9 @@ has loaded, and the splash logo draws the rest.
 
 **Every animation's timing** is in `[timing]` (the editor's **Timing** page): the boot screen, windows
 opening, closing and springing back, menus, the grain, hover effects, the photo viewer, the reel's slide-in
-and burst, each reel photo popping in, sliding between sections, the dial's rest and click, and the photo
-wipe. All in milliseconds; a bigger number is slower. Visitors who ask their device for reduced motion
+and burst, each reel photo popping in (`reel_tile_stagger_ms` is the gap between one photo and the next),
+sliding between sections, the dial's rest and click, the photo wipe, and the about-me sticker popping out and
+zipping back. All in milliseconds; a bigger number is slower. Visitors who ask their device for reduced motion
 get the calm versions regardless.
 
 ## If something goes wrong
