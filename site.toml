@@ -112,7 +112,6 @@ reel = [
 reel_speed = 24                           # seconds per photo (bigger = slower); with reel_caption set, it matches the text instead
 reel_height = 65                          # % of the window's height the reel's photos take up
 reel_caption = "frame -> feeling"         # scrolls by under the reel on a loop; -> is an arrow ("" = none)
-reel_hover_speed = 0                      # % of its speed while the mouse is on the reel (0 = it slows to a stop)
 
 intro_photo = "kev.jpg"
 intro_photo_alt = "kev"
@@ -313,7 +312,7 @@ menu_close_ms = 160         #   ...and rolling closed
 grain_ms = 640              # one cycle of the grain behind an open window
 hover_ms = 200              # buttons, dots and photos reacting to the mouse
 viewer_photo_ms = 300       # a full-size photo fading in when it's opened or changed
-reel_enter_ms = 2000        # photos page: the reel sliding in from the left edge of the window
+reel_enter_ms = 2000        # photos page: the reel sliding in from the right edge of the window
 reel_burst_ms = 3300        #   its fast start easing into the normal glide
 reel_tile_ms = 600          #   each photo scaling + sliding in
 reel_tile_stagger_ms = 150  #   delay between one photo and the next

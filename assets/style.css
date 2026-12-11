@@ -928,7 +928,7 @@ html:not(.js) #bios { display: none; }
   inset: 0;
   z-index: 35;
   pointer-events: none;
-  /* site.js clips it to the window's inside (clip-path) and lines the reel up with its slot (transform) */
+  clip-path: inset(var(--clip-top, 0px) var(--clip-right, 0px) var(--clip-bottom, 0px) var(--clip-left, 0px));
   transition: opacity .2s linear;
 }
 .reel-layer.is-hidden { opacity: 0; visibility: hidden; transition: opacity calc(var(--win-close, .44s) * .5) linear, visibility 0s linear calc(var(--win-close, .44s) * .5); }
@@ -936,8 +936,7 @@ html:not(.js) #bios { display: none; }
   position: absolute;
   left: 0;
   right: 0;
-  top: 0;
-  will-change: transform;
+  top: var(--strip-top, 0px);
   padding: 0;
   pointer-events: auto;
 }
@@ -1007,7 +1006,6 @@ html:not(.js) #bios { display: none; }
   cursor: pointer;
 }
 .win-overlay .pager-dots { pointer-events: auto; }
-
 
 /* a page's sticker (an animated GIF), lifted out of the window by site.js: it pops out beside
    the window with a stretch and a squash as the window opens, and zips back as it closes */

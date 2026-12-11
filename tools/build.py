@@ -440,7 +440,6 @@ THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", 
               "link", "font_ui", "font_title", "font_pixel", "font_dial", "font_bios"]
 PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed", "reel_height", "reel_caption",
-                     "reel_hover_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
@@ -641,8 +640,6 @@ def read_page(sec, images, notes, site):
         p["reel_speed"] = sec.get("reel_speed", 17, "number")
         p["reel_height"] = min(100, max(30, sec.get("reel_height", 70, "number")))   # % of the window's height
         p["reel_caption"] = sec.get("reel_caption", "")
-        # the mouse on the reel: it slows (0 = stops)
-        p["reel_hover_speed"] = min(100, max(0, sec.get("reel_hover_speed", 0, "number")))
         ref = sec.get("intro_photo", "")
         p["intro_photo"] = photo_box(images.photo(ref, where), ref or "your photo", "intro-photo", sec.get("intro_photo_alt", ""))
         p["intro_heading"] = sec.get("intro_heading", "")
@@ -912,7 +909,7 @@ def page_content(p):
               {hero}
             </div>
             <div class="reel-slot">
-              <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s" data-hover-speed="{p["reel_hover_speed"]:g}">
+              <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
                 <div class="reel-row">
                   <div class="reel-track">
 {reel}

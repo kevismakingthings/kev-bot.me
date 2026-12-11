@@ -1183,7 +1183,7 @@
       popOutReel(page);                         // the photos page reel runs the full width of the screen
       popOutSticker(page);                      // a page's sticker pops out beside its window
     }
-    for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) { startReel(track); preloadReel(track); }
+    for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
     for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
     if (page) for (const cap of $$(".reel-caption", body)) startTicker(cap, page);
     for (const dial of $$(".dial", body)) startDial(dial);
@@ -1192,42 +1192,6 @@
       updateBodySize(page);                     // (a phone window makes room for a sticker standing on it)
       if (page.win.classList.contains("is-open")) followLayers(page);
     }
-  }
-
-  // The reel glides right, so the next photo always arrives from the left, and browsers never
-  // start a lazy image that sits off to the left: it would slide in blank. Loading them all at
-  // once makes the window stutter as it opens, so: load the rest one at a time, in the order
-  // they'll arrive, each one decoded before the next, when the page is idle.
-  function preloadReel(track) {
-    if (track._preload) return;
-    track._preload = true;
-    const imgs = $$("img", track);
-    if (!imgs.length) return;
-    const after = ms => new Promise(res => setTimeout(res, ms));
-    const idle = () => new Promise(res => window.requestIdleCallback ? requestIdleCallback(res, { timeout: 400 }) : setTimeout(res, 60));
-    const loaded = img => img.complete && img.naturalWidth ? Promise.resolve() : new Promise(res => {
-      img.addEventListener("load", res, { once: true });
-      img.addEventListener("error", res, { once: true });
-      setTimeout(res, 5000);                    // (never hold up the rest for one slow photo)
-    });
-    (async () => {
-      await after(250);                         // (laid out, and the photos on screen started)
-      // first photo on screen now; the ones just left of it come next, then wrap around
-      let k = imgs.findIndex(img => { const r = img.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; });
-      if (k < 0) k = 0;
-      const order = imgs.map((_, i) => imgs[(k - 1 - i + imgs.length * 2) % imgs.length]);
-      const done = new Set();
-      for (const img of order) {
-        if (!img.isConnected) return;
-        const fresh = !img.complete && !done.has(img.getAttribute("src"));
-        img.loading = "eager";
-        if (!fresh) continue;                   // (on screen already, or a copy of one that's loaded: free)
-        await loaded(img);
-        done.add(img.getAttribute("src"));
-        if (img.decode) await img.decode().catch(() => {});
-        await idle();
-      }
-    })();
   }
 
   // Reel photos open the viewer (click, tap, or Enter/Space). root: the window body or the reel layer
@@ -1332,12 +1296,7 @@
     for (const l of [reelLayer, overlay]) if (l) l.classList.remove("is-hidden");
     if (stickerLayer) { placeSticker(page); setSticker(page, true); }
     if (page.reelRaf) return;
-    // (Every frame: all the measuring first, then only plain properties — transform, clip-path,
-    // size — and only when they change. Inherited CSS variables here would restyle every photo
-    // in the reel each frame.)
-    const reelEl = reelLayer && $(".reel", reelLayer);
-    const put = (el, prop, val) => { if (el._put === undefined) el._put = {}; if (el._put[prop] !== val) { el._put[prop] = val; el.style[prop] = val; } };
-    const step = now => {
+    const step = () => {
       page.reelRaf = 0;
       if (!page.win.classList.contains("is-open")) {
         for (const l of [reelLayer, overlay]) if (l) l.classList.add("is-hidden");
@@ -1346,21 +1305,21 @@
       }
       const body = page.body, br = body.getBoundingClientRect(), k = body.offsetHeight ? br.height / body.offsetHeight : 1;
       const bodyTop = br.top + body.clientTop * k, bodyLeft = br.left + body.clientLeft * k;
-      const bw = body.clientWidth, bh = body.clientHeight;
-      const top = reelLayer ? page.reelSlot.getBoundingClientRect().top : 0;
-      page.win._bodyBox = { now, l: br.left, r: br.right };   // (the reel's edge effect uses this frame's box)
       if (reelLayer) {
-        const bodyBottom = bodyTop + bh * k;
-        put(reelLayer, "clipPath", `inset(${Math.max(0, bodyTop).toFixed(1)}px ${Math.max(0, innerWidth - (bodyLeft + bw * k)).toFixed(1)}px ${Math.max(0, innerHeight - bodyBottom).toFixed(1)}px ${Math.max(0, bodyLeft).toFixed(1)}px)`);
-        put(reelEl, "transform", `translate3d(0, ${top.toFixed(2)}px, 0)`);
+        const top = page.reelSlot.getBoundingClientRect().top, bodyBottom = bodyTop + body.clientHeight * k;
+        reelLayer.style.setProperty("--strip-top", top.toFixed(2) + "px");
+        reelLayer.style.setProperty("--clip-top", Math.max(0, bodyTop) + "px");
+        reelLayer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
+        reelLayer.style.setProperty("--clip-left", Math.max(0, bodyLeft) + "px");
+        reelLayer.style.setProperty("--clip-right", Math.max(0, innerWidth - (bodyLeft + body.clientWidth * k)) + "px");
       }
       if (overlay) {                            // exactly over the window's inside (scaled with it while it opens)
-        put(overlay, "width", bw + "px");
-        put(overlay, "height", bh + "px");
-        put(overlay, "transform", `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`);
+        overlay.style.width = body.clientWidth + "px";
+        overlay.style.height = body.clientHeight + "px";
+        overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
         if (page.pager) {                       // the logo: centered on the first section, top left on the others
-          const t = clamp(page.pager.offset() / (bh * 0.75 || 1), 0, 1);
-          const p = (t * t * (3 - 2 * t)).toFixed(3);
+          const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
+          const p = (t * t * (3 - 2 * t)).toFixed(4);
           if (overlay._p !== p) { overlay._p = p; overlay.style.setProperty("--p", p); }
         }
       }
@@ -1671,8 +1630,7 @@
     // opening burst: a push that rises fast, then fades into the normal glide
     const RISE = Math.max(0.05, SETTINGS.reelBurstMs / 7000);   // seconds to the burst's top speed
     let introAt = -1, introPeak = 0, enterTimer = 0;
-    const DIR = -1;
-    const hoverSpeed = (parseFloat(reel.dataset.hoverSpeed) || 0) / 100;   // site.toml reel_hover_speed                     // which way it glides: -1 = to the right (the photos come in from the left)
+    const DIR = -1;                     // which way it glides: -1 = to the right (the photos come in from the left)
     let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
     // At the window's sides (the popped-out reel only), photos get smaller, blockier and
@@ -1684,10 +1642,10 @@
     function measureTiles(p) {
       tiles = [...track.children].map(el => { el._block = 0; return { el, x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight, e: -1 }; });
       rowLeft = row.getBoundingClientRect().left;
-      tilesKey = `${p}|${track.children.length}|${innerWidth}|${reel._fit || 0}`;
+      tilesKey = `${p}|${track.children.length}|${innerWidth}`;
     }
     function edges(shift, p, wl, wr) {
-      if (!tiles || tilesKey !== `${p}|${track.children.length}|${innerWidth}|${reel._fit || 0}`) measureTiles(p);
+      if (!tiles || tilesKey !== `${p}|${track.children.length}|${innerWidth}`) measureTiles(p);
       const mid = (wl + wr) / 2;
       for (const t of tiles) {
         const cx = rowLeft + t.x + shift + t.w / 2;
@@ -1732,21 +1690,13 @@
     }
 
     // one loop = the distance from the first photo to its copy (the row is doubled)
-    // (measured once, again only when the photos' size changes: fitReel bumps reel._fit)
-    let periodKey = "", periodVal = 0;
     const period = () => {
       const kids = track.children, half = kids.length / 2;
-      const key = `${kids.length}|${reel._fit || 0}|${innerWidth}`;
-      if (key !== periodKey || !periodVal) {
-        periodKey = key;
-        periodVal = half >= 1 && kids[half] ? kids[half].offsetLeft - kids[0].offsetLeft : 0;
-      }
-      return periodVal;
+      return half >= 1 && kids[half] ? kids[half].offsetLeft - kids[0].offsetLeft : 0;
     };
-    let loopSecs = 0;
     const loopSeconds = () => {
-      if (!loopSecs) { const s = parseFloat(getComputedStyle(reel).getPropertyValue("--reel-time")); loopSecs = s > 0 ? s : 240; }
-      return loopSecs;
+      const s = parseFloat(getComputedStyle(reel).getPropertyValue("--reel-time"));
+      return s > 0 ? s : 240;
     };
     const awake = () => !win || win.classList.contains("is-open");
 
@@ -1760,7 +1710,7 @@
         const still = focus || reduceMotion || (win && win.classList.contains("is-viewing"));
         const g = edgeFx && win && win._glide;   // photos page: the same speed as the scrolling text
         const glide = g && g.speed > 0 ? g.speed : p / loopSeconds();
-        const target = still ? 0 : DIR * glide * (hover ? hoverSpeed : 1);   // the mouse on it slows it (to a stop by default)
+        const target = still ? 0 : DIR * glide * (hover ? HOVER_SLOW : 1);   // pointing at it slows it right down
         v = target + (v - target) * Math.exp(-dt / (reduceMotion ? 0.12 : 0.35));   // coast, then ease into the glide
         if (Math.abs(v - target) < 2) v = target;                                      // ...and settle exactly
         let burst = 0;
@@ -1781,11 +1731,7 @@
         if (t >= 1) enterAt = -1;
       }
       let wl = 0, wr = 0;
-      if (edgeFx && p > 0 && winBody) {
-        const bb = win._bodyBox;
-        if (bb && now - bb.now < 50) { wl = bb.l; wr = bb.r; }   // followLayers' measure (this frame or the last): no second layout
-        else { const r = winBody.getBoundingClientRect(); wl = r.left; wr = r.right; }
-      }
+      if (edgeFx && p > 0 && winBody) { const r = winBody.getBoundingClientRect(); wl = r.left; wr = r.right; }
       track.style.transform = `translate3d(${(enter - offset).toFixed(2)}px, 0, 0)`;
       if (wr > wl) edges(enter - offset, p, wl, wr);
       raf = requestAnimationFrame(frame);
@@ -1837,7 +1783,7 @@
       if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); }
     }, true);
     row.addEventListener("dragstart", e => e.preventDefault());   // no ghost-image drag of a photo
-    const setHover = on => { hover = on; };
+    const setHover = on => { hover = on; if (edgeFx && win) (win._glide = win._glide || {}).slow = on; };   // (the text slows with it)
     reel.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") setHover(true); });
     reel.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") setHover(false); });
     reel.addEventListener("focusin", e => {
@@ -2053,8 +1999,7 @@
 
   function updateBodySize(page) {
     if (!page.body) return;
-    const bh = page.body.clientHeight + "px";
-    if (page.win._bodyH !== bh) { page.win._bodyH = bh; page.win.style.setProperty("--body-h", bh); }
+    page.win.style.setProperty("--body-h", page.body.clientHeight + "px");
     fitReel(page);
   }
 
@@ -2067,19 +2012,16 @@
     if (!reel) return;
     const logoRoom = fitLogo(page);
     const holders = [page.win, page.reelLayer].filter(Boolean);
+    holders.forEach(h => h.style.removeProperty("--reel-h"));
     const tile = $(".reel-track > .ph", reel);
     if (!tile || !tile.offsetHeight) return;
     const extra = reel.offsetHeight - tile.offsetHeight;   // the reel's own padding
     const inner = $(".hero-inner", body), caption = $(".reel-caption", body);
     const share = caption && inner ? parseFloat(getComputedStyle(inner).getPropertyValue("--reel-share")) || 0.7 : 1;
     const h = Math.max(100, Math.floor(Math.min(body.clientHeight * share, body.clientHeight - logoRoom) - extra));
-    const maxW = Math.max(160, body.clientWidth - 40);   // no photo wider than the window
-    if (reel._h !== h || reel._maxW !== maxW) {          // (only when it changes: these restyle every photo)
-      reel._h = h; reel._maxW = maxW; reel._fit = (reel._fit || 0) + 1;
-      holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
-      if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", maxW + "px");
-      if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
-    }
+    holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
+    if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
+    if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
     if (caption && page.reelSlot) {
       fitCaption(caption, body.clientHeight - logoRoom - h - extra);
       if (caption._ticker) caption._ticker.fill();
@@ -2095,26 +2037,24 @@
     const big = Math.round(clamp(H * 0.15, 40, 120));
     const small = clamp(innerHeight * 0.06, 30, 48);
     const pad = Math.round(clamp(H * 0.028, 8, 22));
-    const room = big + pad * 2, key = `${big}|${pad}|${small}`;
-    if (ov._logoKey !== key) {
-      ov._logoKey = key;
-      ov.style.setProperty("--logo-h", big + "px");
-      ov.style.setProperty("--logo-top", pad + "px");
-      ov.style.setProperty("--logo-small", (small / big).toFixed(4));
-      ov.classList.add("has-home-logo");
-      inner.style.setProperty("--logo-room", room + "px");
-    }
+    ov.style.setProperty("--logo-h", big + "px");
+    ov.style.setProperty("--logo-top", pad + "px");
+    ov.style.setProperty("--logo-small", (small / big).toFixed(4));
+    ov.classList.add("has-home-logo");
+    const room = big + pad * 2;
+    inner.style.setProperty("--logo-room", room + "px");
     return room;
   }
   // the scrolling text under the reel: as big as fits the strip left below it
   function fitCaption(caption, room) {
-    const size = clamp(room * 0.52, 16, 170).toFixed(1) + "px";
-    if (caption.style.getPropertyValue("--caption-size") !== size) caption.style.setProperty("--caption-size", size);
+    const size = clamp(room * 0.52, 16, 170);
+    caption.style.setProperty("--caption-size", size.toFixed(1) + "px");
   }
 
   /* ---------- the scrolling text under the photos page reel ----------
      reel_caption on a loop ("frame -> feeling -> frame -> feeling ..."), gliding left. When the
      window opens it slides in from the right and speeds up into its glide, along with the reel. */
+  const HOVER_SLOW = 0.15;                     // photos page: the reel and its text slow to this while the reel is pointed at
   const ARROW_SVG = '<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false"><path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg>';
   function startTicker(caption, page) {
     const unit = caption.querySelector(".ticker-unit");
@@ -2127,11 +2067,7 @@
     caption.classList.add("is-ticker");
     const win = page.win;
     let offset = 0, v = 0, last = 0, raf = 0, period = 0, enterAt = -1, enterFrom = 0, startAt = 0;
-    let fillKey = "";
     function fill() {                          // enough copies to cover the strip, plus one to wrap
-      const key = caption.style.getPropertyValue("--caption-size") + "|" + caption.clientWidth + "|" + unit.offsetWidth;   // (size, room, font loaded)
-      if (key === fillKey && period > 0) return;
-      fillKey = key;
       for (const el of [...track.children].slice(2)) el.remove();
       const copy = () => { const u = unit.cloneNode(true); u.setAttribute("aria-hidden", "true"); for (const sr of $$(".sr-only", u)) sr.remove(); return u; };
       track.append(copy(), sep());
@@ -2150,8 +2086,8 @@
       const cruise = reduceMotion ? 0 : size * 0.75;                 // px per second; the reel glides at this speed too
       const g = win._glide = win._glide || {};
       g.speed = size * 0.75;
-      const target = now < startAt ? 0 : cruise;
-      v = target + (v - target) * Math.exp(-dt / 0.35);               // eases into its glide
+      const target = now < startAt ? 0 : cruise * (g.slow ? HOVER_SLOW : 1);
+      v = target + (v - target) * Math.exp(-dt / 0.35);               // eases into its glide (and slows with the reel)
       offset += v * dt;
       if (period > 0) offset %= period;
       let enter = 0;
@@ -2171,7 +2107,7 @@
       if (!reduceMotion) { enterAt = performance.now(); enterFrom = caption.clientWidth; }
       wake();
     }
-    caption._ticker = { fill, wake, intro, track };
+    caption._ticker = { fill, wake, intro };
     fill();
     if (win.classList.contains("is-open")) intro(); else wake();
   }

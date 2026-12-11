@@ -104,8 +104,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     and the text to the left. When the page opens, both slide in (the reel from the window's left side, the
     text from its right) and ease into their glide, the photos popping in one after another. As a photo leaves the window (from half of it past the
     side), it goes blocky and loses its color; coming in, the other way round. The photos move at the same
-    speed as the scrolling text. Pointing at the reel slows it to a stop (`reel_hover_speed`: % of its speed
-    under the mouse, 0 = stop); the text keeps going. (`reel_speed`, seconds
+    speed as the scrolling text, and pointing at the reel slows both right down. (`reel_speed`, seconds
     per photo, only sets the speed when `reel_caption` is empty.)
   - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,
     the current name level in the middle and the others leaning away around the rim, with

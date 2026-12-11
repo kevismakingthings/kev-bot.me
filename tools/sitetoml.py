@@ -70,7 +70,7 @@ SECTIONS = [
         F("grain_ms", "ms", "Grain flicker", "one cycle of the grain behind an open window", 640),
         F("hover_ms", "ms", "Hover effects", "buttons, dots and photos reacting to the mouse", 200),
         F("viewer_photo_ms", "ms", "Photo viewer fade", "a full-size photo fading in when it's opened or changed", 300),
-        F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the left edge of the window", 1500),
+        F("reel_enter_ms", "ms", "Reel entrance", "photos page: the reel sliding in from the right edge of the window", 1500),
         F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
         F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
         F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
@@ -178,7 +178,6 @@ PAGE_FIELDS = {
         F("reel_caption", "text", "Text under the reel", 'scrolls by under the reel on a loop; -> is an arrow ("" = none)', "",
           help="Big text scrolling across under the reel, in the first section, repeated on a loop "
                "(\"frame -> feeling\" runs frame -> feeling -> frame -> feeling ...). Type -> for an arrow."),
-        F("reel_hover_speed", "number", "Reel speed under the mouse", "% of its speed while the mouse is on the reel (0 = it slows to a stop)", 0, step=5),
         F("intro_photo", "photo", "Intro photo", "", blank_before=True),
         F("intro_photo_alt", "text", "Intro photo description"),
         F("intro_heading", "text", "Intro heading"),
