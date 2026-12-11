@@ -100,10 +100,10 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   - **the reel:** its photos take up `reel_height` percent of the window's height (58), under the logo.
     Below them, `reel_caption` ("frame -> feeling") scrolls left on a loop in big pixel letters:
     frame → feeling → frame → feeling …. Type `->` for an arrow; it's drawn in pixels to match the letters.
-    Leave `reel_caption` empty and the reel fills the window under the logo. When the page opens the reel
-    and the scrolling text slide in together from the window's right side and ease into their glide, the
-    photos popping in one after another. As a photo leaves the window (from half of it past the
-    side), it goes blocky and loses its color; coming in, the other way round. The photos glide at the same
+    Leave `reel_caption` empty and the reel fills the window under the logo. The photos glide to the right
+    and the text to the left. When the page opens, both slide in (the reel from the window's left side, the
+    text from its right) and ease into their glide, the photos popping in one after another. As a photo leaves the window (from half of it past the
+    side), it goes blocky and loses its color; coming in, the other way round. The photos move at the same
     speed as the scrolling text, and pointing at the reel slows both right down. (`reel_speed`, seconds
     per photo, only sets the speed when `reel_caption` is empty.)
   - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,

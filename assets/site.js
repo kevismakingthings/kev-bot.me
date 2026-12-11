@@ -1630,6 +1630,7 @@
     // opening burst: a push that rises fast, then fades into the normal glide
     const RISE = Math.max(0.05, SETTINGS.reelBurstMs / 7000);   // seconds to the burst's top speed
     let introAt = -1, introPeak = 0, enterTimer = 0;
+    const DIR = -1;                     // which way it glides: -1 = to the right (the photos come in from the left)
     let enterAt = -1, enterFrom = 0;    // the entrance: sliding in from the screen's right edge
 
     // At the window's sides (the popped-out reel only), photos get smaller, blockier and
@@ -1709,7 +1710,7 @@
         const still = focus || reduceMotion || (win && win.classList.contains("is-viewing"));
         const g = edgeFx && win && win._glide;   // photos page: the same speed as the scrolling text
         const glide = g && g.speed > 0 ? g.speed : p / loopSeconds();
-        const target = still ? 0 : glide * (hover ? HOVER_SLOW : 1);   // pointing at it slows it right down
+        const target = still ? 0 : DIR * glide * (hover ? HOVER_SLOW : 1);   // pointing at it slows it right down
         v = target + (v - target) * Math.exp(-dt / (reduceMotion ? 0.12 : 0.35));   // coast, then ease into the glide
         if (Math.abs(v - target) < 2) v = target;                                      // ...and settle exactly
         let burst = 0;
@@ -1805,11 +1806,11 @@
     function intro() {
       if (reduceMotion) { wake(); return; }
       const distance = Math.max(260, row.clientWidth * 0.6);   // how far the burst carries it
-      introPeak = distance / (RISE * Math.E);
+      introPeak = DIR * distance / (RISE * Math.E);
       introAt = performance.now() + 140;
       v = 0;
-      if (track.closest(".reel-layer")) { enterAt = performance.now(); enterFrom = row.clientWidth; }   // from past the right edge
-      [...track.children].forEach((tile, i) => tile.style.setProperty("--i", Math.min(i, 14)));
+      if (track.closest(".reel-layer")) { enterAt = performance.now(); enterFrom = DIR * row.clientWidth; }   // from past the edge it glides away from
+      staggerTiles(offset);                    // (where they'll be once it's in)
       reel.classList.remove("is-entering");
       void reel.offsetWidth;                   // restart the entrance animation
       reel.classList.add("is-entering");
@@ -1818,13 +1819,18 @@
       wake();
     }
 
-    // back on the first section: the photos in view pop in again, left to right (no launch)
+    // back on the first section: the photos in view pop in again (no launch)
+    // the pop-in order: the photos in view, leading edge first (the side it glides toward)
+    function staggerTiles(shift) {
+      const w = row.clientWidth, base = track.children[0] ? track.children[0].offsetLeft : 0;
+      let n = 0;
+      [...track.children].map(el => [el, el.offsetLeft - base - shift, el.offsetWidth])
+        .sort((a, b) => DIR < 0 ? b[1] - a[1] : a[1] - b[1])
+        .forEach(([el, x, tw]) => el.style.setProperty("--i", x + tw > 0 && x < w ? Math.min(n++, 14) : 14));
+    }
     function pop() {
       if (reduceMotion) return;
-      const room = row.getBoundingClientRect();
-      let n = 0;
-      [...track.children].map(el => [el, el.getBoundingClientRect()]).sort((a, b) => a[1].left - b[1].left)
-        .forEach(([el, r]) => el.style.setProperty("--i", r.right > room.left && r.left < room.right ? Math.min(n++, 14) : 0));
+      staggerTiles(offset);
       reel.classList.remove("is-entering");
       void reel.offsetWidth;
       reel.classList.add("is-entering");
