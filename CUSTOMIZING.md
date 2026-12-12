@@ -161,8 +161,10 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
   (that's how skate and tinker are kept). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
 - **Text around the window:** any page can have one: `border_text = "frame -> feeling"` is repeated
-  all the way round the page's window, in big pixel letters facing the window, as one line that bends
-  round the corners and glides clockwise on a loop. Type `->` for an arrow (drawn in pixels to match the
+  all the way round the page's window, in big black pixel letters facing the window, as one line that
+  bends round the corners and glides clockwise on a loop. It doesn't scale open with the window: as the
+  window opens, the text fades in clockwise from the top, swelling a touch and bouncing to rest, and it
+  fades out quickly as the window closes. Type `->` for an arrow (drawn in pixels to match the
   letters); with arrows, one also goes between repeats, otherwise a space. The window gets smaller to
   leave a band for the text on every side, on computers and phones alike, and the spacing between repeats
   is stretched a touch so they fit exactly with no seam. `border_text = ""` (or none) means no text and a

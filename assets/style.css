@@ -1470,33 +1470,51 @@ html:not(.js) #bios { display: none; }
    screen; the text runs round that band in one line, facing the window, bending round the
    corners.
    ========================================================== */
-.sub-window.has-ring {
+.sub-window.has-ring, .win-ring {
   --ring-font: clamp(20px, min(3.3vw, 4.6vh), 46px);   /* the letters: bigger on bigger screens */
   --ring-m: calc(var(--ring-font) * 1.4);              /* the band: the text plus a little air */
+}
+.sub-window.has-ring {
   width: calc(100vw - var(--ring-m) * 2);
   height: calc(100vh - var(--ring-m) * 2);
   height: calc(100dvh - var(--ring-m) * 2);
 }
+/* its own layer, placed round the window by site.js: on opening it fades in clockwise from the
+   top, swelling a touch and bouncing to rest; on closing it fades out quickly */
 .win-ring {
-  position: absolute;
-  left: calc(var(--ring-m) * -1 - 1px);     /* (- the window's 1px border: it's placed from inside that) */
-  top: calc(var(--ring-m) * -1 - 1px);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 31;
   width: 0;
   height: 0;
   pointer-events: none;
 }
+.win-ring.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity calc(var(--win-close, .44s) * .5) linear, visibility 0s linear calc(var(--win-close, .44s) * .5);
+}
 .ring-m { position: absolute; width: 0; height: var(--ring-m); }   /* (site.js reads the band's size off this) */
-.ring-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.ring-svg { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 50% 50%; }
+.win-ring.is-entering .ring-svg { animation: ring-in .62s cubic-bezier(.33, 1, .68, 1) 60ms both; }
+.win-ring.is-sweeping .ring-svg {
+  -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, #000 calc(var(--sweep, 0deg) - 70deg), transparent var(--sweep, 0deg));
+  mask-image: conic-gradient(from 0deg at 50% 50%, #000 calc(var(--sweep, 0deg) - 70deg), transparent var(--sweep, 0deg));
+}
+@keyframes ring-in {
+  0%   { transform: scale(.95); opacity: 0; }
+  35%  { opacity: 1; }
+  58%  { transform: scale(1.022); }
+  80%  { transform: scale(.995); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .win-ring.is-entering .ring-svg { animation: none; } }
 .ring-line {
   font: 400 var(--ring-font)/1 var(--font-pixel);
   white-space: pre;
-  fill: #fff;
-  /* a pixel-ish outline in the frame's dark green: readable on the light and the dark of the background */
-  stroke: var(--frame-edge);
-  stroke-width: 4px;
-  stroke-linejoin: miter;
-  paint-order: stroke;
+  fill: var(--ink);
 }
-.ring-arrow { fill: #fff; stroke: var(--frame-edge); stroke-width: .9px; paint-order: stroke; stroke-linejoin: miter; }
+.ring-arrow { fill: var(--ink); }
 .ring-text { display: none; }               /* (in the window it's moved out into the ring) */
 body.standalone .ring-text { display: block; margin: 1rem 20px; text-align: center; font: 400 28px/1 var(--font-pixel); }
