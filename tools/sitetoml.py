@@ -173,6 +173,8 @@ PAGE_FIELDS = {
                "number becomes a link (tap to email / call)."),
         F("portfolio_label", "text", "Portfolio button", "the button to the right of the logo (\"\" hides it)", "portfolio"),
         F("portfolio_url", "text", "Portfolio link", "where the portfolio button goes (opens in a new tab)", ""),
+        F("instagram_label", "text", "Instagram button", "the button under the portfolio button (\"\" hides it)", "instagram"),
+        F("instagram_url", "text", "Instagram link", "where the instagram button goes (opens in a new tab)", ""),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
                                                          "  photo  file name in originals/ (or a web copy already in assets/img)\n"

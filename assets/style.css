@@ -1006,7 +1006,7 @@ html:not(.js) #bios { display: none; }
   cursor: pointer;
 }
 .win-overlay .pager-dots { pointer-events: auto; }
-/* beside the big logo on the first section: a few lines on its left, the portfolio button on its
+/* beside the big logo on the first section: a few lines on its left, the portfolio and instagram buttons on its
    right. They fade away as the logo shrinks into the corner (site.js: is-side-away once gone). */
 .overlay-side {
   --side-gap: clamp(14px, 3vw, 44px);
@@ -1019,7 +1019,7 @@ html:not(.js) #bios { display: none; }
   translate: 0 calc(var(--p, 1) * -24px);
 }
 .is-side-away .overlay-side { visibility: hidden; }
-.hero-info, .hero-portfolio { position: absolute; top: 50%; translate: 0 -50%; pointer-events: auto; }
+.hero-info, .hero-buttons { position: absolute; top: 50%; translate: 0 -50%; pointer-events: auto; }
 .hero-info {
   right: calc(50% + var(--logo-w, 120px) / 2 + var(--side-gap));
   margin: 0;
@@ -1030,7 +1030,8 @@ html:not(.js) #bios { display: none; }
 }
 .hero-info a { color: inherit; text-decoration: none; }
 @media (hover: hover) { .hero-info a:hover { text-decoration: underline; } }
-.hero-portfolio { left: calc(50% + var(--logo-w, 120px) / 2 + var(--side-gap)); min-width: 0; white-space: nowrap; }
+.hero-buttons { left: calc(50% + var(--logo-w, 120px) / 2 + var(--side-gap)); display: flex; flex-direction: column; gap: 8px; }
+.hero-buttons .btn { min-width: 0; white-space: nowrap; }
 /* no room beside the logo (phones): the lines and the button in a row under it */
 .overlay-side.is-stacked {
   top: calc(var(--logo-top, 12px) + var(--logo-h, 48px) + var(--logo-top, 12px) * .3);

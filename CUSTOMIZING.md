@@ -99,8 +99,9 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     everything (so are the dots). Clicking it goes back to the reel.
   - **beside the logo** (first section only; they fade away with the slide): `hero_info`, a few short lines
     on its left (an email address or a phone number in it becomes a tap-to-email / tap-to-call link), and
-    a button on its right, `portfolio_label`, that opens `portfolio_url` in a new tab (leave either empty
-    to hide the button). On a phone there's no room beside the logo, so both sit in a row under it.
+    two buttons on its right, one above the other: `portfolio_label`, opening `portfolio_url`, and
+    `instagram_label`, opening `instagram_url`, each in a new tab (leave a label or link empty to hide that
+    button). On a phone there's no room beside the logo, so they sit in a row under it.
   - **the reel:** its photos take up `reel_height` percent of the window's height (65), under the logo.
     Below them, `reel_caption` ("frame -> feeling") scrolls right on a loop in big pixel letters:
     frame → feeling → frame → feeling …. Type `->` for an arrow; it's drawn in pixels to match the letters.
@@ -201,7 +202,8 @@ Move the change into `site.toml`, then run `python3 tools/build.py --force` to r
 
 The boot screen is short: the BIOS text, then the splash logo, about 0.6 seconds each (`bios_ms`,
 `splash_ms`). On a slow connection the wait is shared evenly: the BIOS holds until about half the site
-has loaded, and the splash logo draws the rest.
+has loaded, and the splash logo draws the rest. A link straight to a page (kev-bot.me/kbsp, or kev-bot.me/#about) skips the boot screen: that page's
+window opens as soon as the site has loaded, with HOME waiting behind it.
 
 **Every animation's timing** is in `[timing]` (the editor's **Timing** page): the boot screen, windows
 opening, closing and springing back, menus, the grain, hover effects, the photo viewer, the reel's slide-in

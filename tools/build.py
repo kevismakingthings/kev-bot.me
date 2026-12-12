@@ -442,7 +442,7 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed", "reel_height", "reel_caption",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
+                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
 
 
 def read_site(data, images, notes):
@@ -666,6 +666,8 @@ def read_page(sec, images, notes, site):
         p["hero_info"] = [x for x in sec.get("hero_info", [], "texts") if x.strip()]
         p["portfolio_label"] = sec.get("portfolio_label", "portfolio").strip()
         p["portfolio_url"] = sec.get("portfolio_url", "").strip()
+        p["instagram_label"] = sec.get("instagram_label", "instagram").strip()
+        p["instagram_url"] = sec.get("instagram_url", "").strip()
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
         p["pricing"] = []
@@ -911,9 +913,10 @@ def page_content(p):
     hero_side = ""
     if p["hero_info"]:
         hero_side += ("\n              <p class=\"hero-info\">" + "<br>".join(info_line(x) for x in p["hero_info"]) + "</p>")
-    if p["portfolio_label"] and p["portfolio_url"]:
-        hero_side += (f'\n              <a class="btn hero-portfolio" href="{esc(p["portfolio_url"])}" target="_blank" rel="noopener">'
-                      f'{esc(p["portfolio_label"])}</a>')
+    buttons = [f'<a class="btn hero-{kind}" href="{esc(p[kind + "_url"])}" target="_blank" rel="noopener">{esc(p[kind + "_label"])}</a>'
+               for kind in ("portfolio", "instagram") if p[kind + "_label"] and p[kind + "_url"]]
+    if buttons:
+        hero_side += "\n              <div class=\"hero-buttons\">" + "".join(buttons) + "</div>"
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
