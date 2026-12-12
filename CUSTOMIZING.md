@@ -97,6 +97,10 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
     there for the other sections. Back at the top it grows back into the center. It's always above
     everything (so are the dots). Clicking it goes back to the reel.
+  - **beside the logo** (first section only; they fade away with the slide): `hero_info`, a few short lines
+    on its left (an email address or a phone number in it becomes a tap-to-email / tap-to-call link), and
+    a button on its right, `portfolio_label`, that opens `portfolio_url` in a new tab (leave either empty
+    to hide the button). On a phone there's no room beside the logo, so both sit in a row under it.
   - **the reel:** its photos take up `reel_height` percent of the window's height (65), under the logo.
     Below them, `reel_caption` ("frame -> feeling") scrolls right on a loop in big pixel letters:
     frame → feeling → frame → feeling …. Type `->` for an arrow; it's drawn in pixels to match the letters.
