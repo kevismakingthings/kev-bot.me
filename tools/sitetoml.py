@@ -168,6 +168,11 @@ PAGE_FIELDS = {
                      "the top). Its empty see-through border is cut off automatically. Without a logo\n"
                      "(logo = \"\"), logo_alt shows as a text heading."),
         F("logo_alt", "text", "Logo description", "what screen readers say for the logo"),
+        F("hero_info", "lines", "Header beside the logo", "", [],
+          help="A few short lines to the left of the logo in the first section. An email address or a phone "
+               "number becomes a link (tap to email / call)."),
+        F("portfolio_label", "text", "Portfolio button", "the button to the right of the logo (\"\" hides it)", "portfolio"),
+        F("portfolio_url", "text", "Portfolio link", "where the portfolio button goes (opens in a new tab)", ""),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
                                                          "  photo  file name in originals/ (or a web copy already in assets/img)\n"

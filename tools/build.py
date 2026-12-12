@@ -442,7 +442,7 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed", "reel_height", "reel_caption",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "hero_title", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
+                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
 
 
 def read_site(data, images, notes):
@@ -663,6 +663,9 @@ def read_page(sec, images, notes, site):
             sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
         p["hero_title"] = sec.get("hero_title", "shots")
+        p["hero_info"] = [x for x in sec.get("hero_info", [], "texts") if x.strip()]
+        p["portfolio_label"] = sec.get("portfolio_label", "portfolio").strip()
+        p["portfolio_url"] = sec.get("portfolio_url", "").strip()
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
         p["pricing"] = []
@@ -897,6 +900,21 @@ def page_content(p):
         reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
     contact = ("\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
 
+    # beside the logo: a few lines on its left (an email / phone number is a link), a button on its right
+    def info_line(x):
+        x = x.strip()
+        if re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", x, re.I):
+            return f'<a href="{mailto(x)}">{esc(x)}</a>'
+        if re.fullmatch(r"[\d\s()+.-]{7,}", x) and len(re.sub(r"\D", "", x)) >= 7:
+            return f'<a href="tel:{esc(re.sub(r"[^\d+]", "", x))}">{esc(x)}</a>'
+        return inline(x)
+    hero_side = ""
+    if p["hero_info"]:
+        hero_side += ("\n              <p class=\"hero-info\">" + "<br>".join(info_line(x) for x in p["hero_info"]) + "</p>")
+    if p["portfolio_label"] and p["portfolio_url"]:
+        hero_side += (f'\n              <a class="btn hero-portfolio" href="{esc(p["portfolio_url"])}" target="_blank" rel="noopener">'
+                      f'{esc(p["portfolio_label"])}</a>')
+
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
     # without JavaScript they simply follow each other.
@@ -906,7 +924,7 @@ def page_content(p):
                if p["reel_caption"].strip() else "")
     sections.append(("shots", p["hero_title"], f'''<div class="hero-inner" style="--reel-share: {p["reel_height"] / 100:g}">
             <div class="shots-hero">
-              {hero}
+              {hero}{hero_side}
             </div>
             <div class="reel-slot">
               <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">

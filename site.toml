@@ -30,7 +30,7 @@
 # =============================================================================
 
 site_name = "hi, i'm kev_bot!"            # the end of browser-tab titles: "about – kev_bot"
-email = "kevismakingthings@gmail.com"     # the email icon on HOME and the photos page buttons
+email = "shots@kev-bot.me"                # the email icon on HOME and the photos page buttons
 originals = "originals"                   # folder with your full-size photos (another path works too, like "~/Pictures/kev-bot-originals")
 
 
@@ -87,6 +87,9 @@ type = "photos"
 # (logo = ""), logo_alt shows as a text heading.
 logo = "kbsp_logo.png"
 logo_alt = "kev_bot’s shots!"             # what screen readers say for the logo
+hero_info = ["kev_bot's shots! photography", "shots@kev-bot.me", "(949)-459-4238"]
+portfolio_label = "portfolio"             # the button to the right of the logo ("" hides it)
+portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio button goes (opens in a new tab)
 hero_title = "shots"                      # shown by its dot (top right) when you point at it
 # The scrolling reel. Click a photo to see it full size.
 #   photo  file name in originals/ (or a web copy already in assets/img)
@@ -148,7 +151,7 @@ pricing_notes = [
 
 cta_heading = "interested?"
 cta_phone = "(949)-459-4238"              # shown under the heading, tap to call ("" hides it)
-cta_email = "kevismakingthings@gmail.com" # shown next to the phone ("" hides it; leave out = the site email)
+cta_email = "shots@kev-bot.me"            # shown next to the phone ("" hides it; leave out = the site email)
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
 

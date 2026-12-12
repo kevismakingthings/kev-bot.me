@@ -1257,6 +1257,14 @@
       hero.hidden = true;
       logo.title = "Back to the top";
       logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
+      // the lines on the logo's left and the button on its right come along (first section only)
+      const side = $$(".hero-info, .hero-portfolio", hero);
+      if (side.length) {
+        const row = document.createElement("div");
+        row.className = "overlay-side";
+        row.append(...side);
+        layer.append(row);
+      }
     }
     if (dots) layer.append(dots);
     page.overlay = layer;
@@ -1320,7 +1328,11 @@
         if (page.pager) {                       // the logo: centered on the first section, top left on the others
           const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
           const p = (t * t * (3 - 2 * t)).toFixed(4);
-          if (overlay._p !== p) { overlay._p = p; overlay.style.setProperty("--p", p); }
+          if (overlay._p !== p) {
+            overlay._p = p;
+            overlay.style.setProperty("--p", p);
+            overlay.classList.toggle("is-side-away", p > 0.4);   // (faded out by then: no clicks, no tabbing to it)
+          }
         }
       }
       if (stickerLayer && page.stickerOn) placeSticker(page);
@@ -2038,10 +2050,25 @@
     const small = clamp(innerHeight * 0.06, 30, 48);
     const pad = Math.round(clamp(H * 0.028, 8, 22));
     ov.style.setProperty("--logo-h", big + "px");
+    const img = $(".overlay-logo img", ov);     // (its width: the header lines and button sit either side)
+    const ratio = img && (img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : (+img.getAttribute("width") || 0) / (+img.getAttribute("height") || 1));
+    ov.style.setProperty("--logo-w", Math.round(ratio ? big * ratio : big * 2) + "px");
     ov.style.setProperty("--logo-top", pad + "px");
     ov.style.setProperty("--logo-small", (small / big).toFixed(4));
     ov.classList.add("has-home-logo");
-    const room = big + pad * 2;
+    let room = big + pad * 2;
+    // the header lines + button: either side of the logo, or (no room there: phones) in a row under it
+    const side = $(".overlay-side", ov);
+    if (side) {
+      const logoW = parseFloat(ov.style.getPropertyValue("--logo-w")) || big * 2;
+      const gap = clamp(page.body.clientWidth * 0.03, 14, 44);
+      const fits = (page.body.clientWidth - logoW) / 2 - gap - 12;
+      side.classList.remove("is-stacked");
+      const wide = Math.max(0, ...[...side.children].map(el => el.offsetWidth));
+      const stacked = wide > fits;
+      side.classList.toggle("is-stacked", stacked);
+      if (stacked) room += Math.round(side.offsetHeight) + Math.round(pad * 0.6);
+    }
     inner.style.setProperty("--logo-room", room + "px");
     return room;
   }
