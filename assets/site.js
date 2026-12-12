@@ -1258,7 +1258,7 @@
       logo.title = "Back to the top";
       logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
       // the lines on the logo's left and the button on its right come along (first section only)
-      const side = $$(".hero-info, .hero-portfolio", hero);
+      const side = $$(".hero-info, .hero-buttons", hero);
       if (side.length) {
         const row = document.createElement("div");
         row.className = "overlay-side";
@@ -2499,10 +2499,13 @@
       : [];
     const loading = startLoading([...fonts, loadPhotoSizes(), ...Object.values(PAGES).map(fetchPage), prepareImages(homeWin)], 7000);
 
+    // A link straight to a page (kev-bot.me/kbsp, or /#kbsp): no BIOS or splash, and no HOME
+    // entrance either; once it's loaded, that page's window opens (HOME waits behind it)
+    const deep = PAGES[pageFromHash()] ? pageFromHash() : "";
     const logoEl = bios && $(".splash-logo", bios);
-    const logoReady = loadImage(logoEl && logoEl.dataset.src);
+    const logoReady = deep ? null : loadImage(logoEl && logoEl.dataset.src);
     try {
-      if (bios) await runBoot(bios, loading, logoReady);
+      if (bios && !deep) await runBoot(bios, loading, logoReady);
       else await loading.finished;
     } catch (err) {
       console.error(err);
@@ -2511,7 +2514,7 @@
     // Hand-off: the logo fades to black, then the screen fades up from black
     // while the HOME window pixel-fades in (both over the same time).
     const D = reduceMotion ? 220 : SETTINGS.homeEnterMs;
-    if (bios) {
+    if (bios && !deep) {
       bios.classList.add("is-leaving");
       await wait(reduceMotion ? 0 : LOGO_FADE_MS);
     }
@@ -2526,6 +2529,15 @@
       void bios.offsetWidth;
       bios.classList.add("is-done");
       setTimeout(() => bios.remove(), D + 120);
+    }
+    if (deep) {
+      homeWin.classList.add("is-shown");      // (there behind the window: it comes forward when it closes)
+      entering = false;
+      ready = true;
+      history.replaceState(null, "", cleanUrl());
+      history.pushState({ page: deep }, "", "#" + deep);
+      openPage(deep);
+      return;
     }
     try {
       await enterHome(home, D);
