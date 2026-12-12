@@ -439,7 +439,7 @@ CSS_UNSAFE = re.compile(r"[<>{};]")
 THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", "select", "face", "ink",
               "link", "font_ui", "font_title", "font_pixel", "font_dial", "font_bios"]
 PAGE_TYPES = ("essay", "article", "photos", "message")
-OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed", "reel_height", "reel_caption",
+OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
@@ -598,6 +598,7 @@ def read_page(sec, images, notes, site):
     p["sticker"] = images.graphic(sticker, where) if sticker else None   # used as-is (an animated GIF stays animated)
     p["sticker_alt"] = sec.get("sticker_alt", "")
     p["sticker_size"] = sec.get("sticker_size", 192, "number")
+    p["border_text"] = sec.get("border_text", "").strip()   # any page: scrolls around the outside of its window
     kind = p["type"]
     if kind == "essay":
         ref = sec.get("cover", "")
@@ -638,8 +639,6 @@ def read_page(sec, images, notes, site):
             p["reel"].append(photo_box(img, ref, shape, alt or Path(ref).stem))
             it.finish()
         p["reel_speed"] = sec.get("reel_speed", 17, "number")
-        p["reel_height"] = min(100, max(30, sec.get("reel_height", 70, "number")))   # % of the window's height
-        p["reel_caption"] = sec.get("reel_caption", "")
         ref = sec.get("intro_photo", "")
         p["intro_photo"] = photo_box(images.photo(ref, where), ref or "your photo", "intro-photo", sec.get("intro_photo_alt", ""))
         p["intro_heading"] = sec.get("intro_heading", "")
@@ -843,14 +842,19 @@ def render_index(site, images):
 def page_body(p):
     """The inside of a page's window: its content, then its sticker (site.js lifts that out
     of the window, beside it)."""
+    extra = ""
+    if p.get("border_text"):                     # site.js runs it around the outside of the window
+        arrow = ' data-arrows' if "->" in p["border_text"] else ""
+        extra += f'  <p class="ring-text"{arrow}><span class="ring-unit">{pixel_arrows(inline(p["border_text"]))}</span></p>\n      '
     st = p.get("sticker")
-    if not st:
+    if st:
+        size = f' width="{st.w}" height="{st.h}"' if st.w else ""
+        extra += (f'  <img class="page-sticker" src="{esc(st.url)}" alt="{esc(p["sticker_alt"])}"{size}'
+                  f' style="--sticker-size: {p["sticker_size"]:g}px">\n      ')
+    if not extra:
         return page_content(p)
-    size = f' width="{st.w}" height="{st.h}"' if st.w else ""
-    img = (f'  <img class="page-sticker" src="{esc(st.url)}" alt="{esc(p["sticker_alt"])}"{size}'
-           f' style="--sticker-size: {p["sticker_size"]:g}px">\n      ')
     head, tail = page_content(p).rsplit("</div>", 1)   # inside the content (that's what the window loads)
-    return head + img + "</div>" + tail
+    return head + extra + "</div>" + tail
 
 
 def page_content(p):
@@ -922,10 +926,7 @@ def page_content(p):
     # site.js turns them into a pager (one section at a time, dots at the top right);
     # without JavaScript they simply follow each other.
     sections = []
-    # "->" in it becomes a drawn pixel arrow; site.js repeats it on a loop: a -> b -> a -> b ...
-    caption = (f'\n            <p class="reel-caption"><span class="ticker-unit">{pixel_arrows(inline(p["reel_caption"]))}</span></p>'
-               if p["reel_caption"].strip() else "")
-    sections.append(("shots", p["hero_title"], f'''<div class="hero-inner" style="--reel-share: {p["reel_height"] / 100:g}">
+    sections.append(("shots", p["hero_title"], f'''<div class="hero-inner">
             <div class="shots-hero">
               {hero}{hero_side}
             </div>
@@ -937,7 +938,7 @@ def page_content(p):
                   </div>
                 </div>
               </section>
-            </div>{caption}
+            </div>
           </div>'''))
     if p["services"]:
         items = "\n".join(f'                <li>{inline(s["name"])}</li>' for s in p["services"])

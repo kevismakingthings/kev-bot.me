@@ -850,7 +850,6 @@ html:not(.js) #bios { display: none; }
    from a slight zoom while the heading drops in and the arrows slide in from the sides; the
    price cards pop up one after another; the about photo comes from the left and its text from
    the right */
-.pager.is-paged > .snap-section.is-arriving .reel-caption { animation-name: section-slide-left; }
 .pager.is-paged > .snap-section.is-arriving .shoot-photos { animation: section-settle 1s cubic-bezier(.16, 1, .3, 1) both; }
 .pager.is-paged > .snap-section.is-arriving .dial-heading { animation: section-drop var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 120ms both; }
 .pager.is-paged > .snap-section.is-arriving .dial { animation-delay: 60ms; }
@@ -941,21 +940,7 @@ html:not(.js) #bios { display: none; }
   pointer-events: auto;
 }
 .has-full-reel .hero-inner { padding: var(--logo-room, 0px) 0 0; justify-content: flex-start; }   /* (the logo floats in the room at the top) */
-/* the text under the reel (reel_caption), as big as fits the space left below it */
-.reel-caption { margin: .5rem 0 0; padding: 0 20px; text-align: center; font: 400 clamp(28px, 7vw, 72px)/1 var(--font-pixel); color: var(--ink); }
-.has-full-reel .reel-caption {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  font-size: var(--caption-size, 48px);   /* site.js fits it to the strip */
-  white-space: nowrap;
-}
-/* site.js runs it as a loop gliding left: "frame -> feeling -> frame -> feeling ..." */
-.reel-caption.is-ticker { justify-content: flex-start; overflow: hidden; padding: 0; }
-.ticker-track { display: flex; align-items: baseline; flex: none; will-change: transform; }
-.ticker-unit, .ticker-sep { flex: none; white-space: pre; }   /* (the arrow between repeats is spaced like the one inside) */
+/* the pixel arrow (-> in text) */
 .px-arrow { display: inline-block; width: calc(.5em * 9 / 7); height: .5em; vertical-align: .08em; fill: currentColor; shape-rendering: crispEdges; }
 /* at the window's sides, photos go blocky (a tiny copy blown up: .ph-pix) and lose their
    color as they leave or come in; site.js sets --edge from 0 (half out) to 1 (gone) */
@@ -1478,3 +1463,40 @@ html:not(.js) #bios { display: none; }
   .sub-window { transition: opacity .15s linear, visibility 0s linear .15s; }
   .sub-window.is-open { transition: opacity .15s linear, visibility 0s; }
 }
+
+/* ==========================================================
+   TEXT AROUND A WINDOW (a page's border_text; site.js builds it)
+   The window shrinks to leave an even band all around it, between it and the edge of the
+   screen; the text runs round that band in one line, facing the window, bending round the
+   corners.
+   ========================================================== */
+.sub-window.has-ring {
+  --ring-font: clamp(20px, min(3.3vw, 4.6vh), 46px);   /* the letters: bigger on bigger screens */
+  --ring-m: calc(var(--ring-font) * 1.4);              /* the band: the text plus a little air */
+  width: calc(100vw - var(--ring-m) * 2);
+  height: calc(100vh - var(--ring-m) * 2);
+  height: calc(100dvh - var(--ring-m) * 2);
+}
+.win-ring {
+  position: absolute;
+  left: calc(var(--ring-m) * -1 - 1px);     /* (- the window's 1px border: it's placed from inside that) */
+  top: calc(var(--ring-m) * -1 - 1px);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ring-m { position: absolute; width: 0; height: var(--ring-m); }   /* (site.js reads the band's size off this) */
+.ring-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.ring-line {
+  font: 400 var(--ring-font)/1 var(--font-pixel);
+  white-space: pre;
+  fill: #fff;
+  /* a pixel-ish outline in the frame's dark green: readable on the light and the dark of the background */
+  stroke: var(--frame-edge);
+  stroke-width: 4px;
+  stroke-linejoin: miter;
+  paint-order: stroke;
+}
+.ring-arrow { fill: #fff; stroke: var(--frame-edge); stroke-width: .9px; paint-order: stroke; stroke-linejoin: miter; }
+.ring-text { display: none; }               /* (in the window it's moved out into the ring) */
+body.standalone .ring-text { display: block; margin: 1rem 20px; text-align: center; font: 400 28px/1 var(--font-pixel); }

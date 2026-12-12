@@ -102,15 +102,12 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     two buttons on its right, one above the other: `portfolio_label`, opening `portfolio_url`, and
     `instagram_label`, opening `instagram_url`, each in a new tab (leave a label or link empty to hide that
     button). On a phone there's no room beside the logo, so they sit in a row under it.
-  - **the reel:** its photos take up `reel_height` percent of the window's height (65), under the logo.
-    Below them, `reel_caption` ("frame -> feeling") scrolls right on a loop in big pixel letters:
-    frame → feeling → frame → feeling …. Type `->` for an arrow; it's drawn in pixels to match the letters.
-    Leave `reel_caption` empty and the reel fills the window under the logo. The photos glide to the left
-    and the text to the right. When the page opens, both slide in (the reel from the window's right side,
-    the text from its left) and ease into their glide, the photos popping in one after another. As a photo
-    leaves the window (from half of it past the side), it goes blocky and loses its color; coming in, the other way round. The photos move at the same
-    speed as the scrolling text, and pointing at the reel slows both right down. (`reel_speed`, seconds
-    per photo, only sets the speed when `reel_caption` is empty.)
+  - **the reel:** its photos fill the window under the logo, down to near its bottom. They glide to the
+    left; when the page opens, the reel slides in from the window's right side and eases into its glide,
+    the photos popping in one after another. As a photo leaves the window (from half of it past the side),
+    it goes blocky and loses its color; coming in, the other way round. With `border_text` set (below),
+    the photos move at the same speed as that text, and pointing at the reel slows both right down.
+    (`reel_speed`, seconds per photo, only sets the speed when the page has no `border_text`.)
   - **what I shoot:** a full-width photo with a dial along the bottom: a big wheel whose top edge shows,
     the current name level in the middle and the others leaning away around the rim, with
     `services_heading` ("what I shoot") just above it. Each entry in `services` is
@@ -163,6 +160,14 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Remove a page:** delete its block, or add `hidden = true` to hide it for now and keep its content
   (that's how skate and tinker are kept). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
+- **Text around the window:** any page can have one: `border_text = "frame -> feeling"` is repeated
+  all the way round the page's window, in big pixel letters facing the window, as one line that bends
+  round the corners and glides clockwise on a loop. Type `->` for an arrow (drawn in pixels to match the
+  letters); with arrows, one also goes between repeats, otherwise a space. The window gets smaller to
+  leave a band for the text on every side, on computers and phones alike, and the spacing between repeats
+  is stretched a touch so they fit exactly with no seam. `border_text = ""` (or none) means no text and a
+  full-size window. The photos page has "frame -> feeling" and the music page "I want to...". In the
+  editor: each page's **Text around the window** group.
 - **Sticker:** any page can have one: `sticker = "kevbotskate.gif"` (a GIF or PNG from `originals/`,
   used as-is so an animated GIF stays animated). It pops out beside the page's window with a little
   stretch and squash as the window opens, and zips back in when it closes. On phones it stands on top of
