@@ -150,6 +150,15 @@ STICKER_FIELDS = [
     F("sticker_size", "number", "Sticker size", "in pixels on a computer (phones show it smaller)", 192, step=8),
 ]
 
+# any page can have text scrolling around the outside of its window
+RING_FIELDS = [
+    F("border_text", "text", "Text around the window", 'scrolls around the outside of the window on a loop; -> is an arrow ("" = none)', "",
+      blank_before=True,
+      help="Repeated all the way around the window, in the space between it and the edge of the screen, letters "
+           "facing the window, gliding clockwise. The window gets a little smaller to make room. With -> in it "
+           "(\"frame -> feeling\"), an arrow also goes between the repeats; without, a space."),
+]
+
 PAGE_FIELDS = {
     "essay": [
         F("cover", "photo", "Cover photo", "the photo behind the heading (gets a bigger web copy)"),
@@ -180,11 +189,7 @@ PAGE_FIELDS = {
                                                          "  photo  file name in originals/ (or a web copy already in assets/img)\n"
                                                          "  alt    what's in the photo; also the photo viewer's title\n"
                                                          "  shape  \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo"),
-        F("reel_speed", "number", "Reel speed", "seconds per photo (bigger = slower); with reel_caption set, it matches the text instead", 17, step=1),
-        F("reel_height", "number", "Reel height", "% of the window's height the reel's photos take up", 70, step=5),
-        F("reel_caption", "text", "Text under the reel", 'scrolls by under the reel on a loop; -> is an arrow ("" = none)', "",
-          help="Big text scrolling across under the reel, in the first section, repeated on a loop "
-               "(\"frame -> feeling\" runs frame -> feeling -> frame -> feeling ...). Type -> for an arrow."),
+        F("reel_speed", "number", "Reel speed", "seconds per photo (bigger = slower); with border_text set, it matches that text instead", 17, step=1),
         F("intro_photo", "photo", "Intro photo", "", blank_before=True),
         F("intro_photo_alt", "text", "Intro photo description"),
         F("intro_heading", "text", "Intro heading"),
@@ -438,7 +443,7 @@ def dump(data):
             if not isinstance(p, dict):
                 continue
             out.extend(["", "[[pages]]"])
-            fields = PAGE_COMMON + PAGE_FIELDS.get(p.get("type"), []) + STICKER_FIELDS
+            fields = PAGE_COMMON + PAGE_FIELDS.get(p.get("type"), []) + RING_FIELDS + STICKER_FIELDS
             emit_fields(out, p, fields)
             for k, v in p.items():
                 if isinstance(v, dict):
@@ -474,7 +479,7 @@ def dump(data):
 def schema():
     """Everything the editor needs to draw its forms."""
     return {"top": TOP, "sections": SECTIONS, "pageTypes": PAGE_TYPES, "pageCommon": PAGE_COMMON,
-            "pageFields": PAGE_FIELDS, "stickerFields": STICKER_FIELDS, "sectionFields": SECTION_FIELDS, "priceFields": PRICE_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
+            "pageFields": PAGE_FIELDS, "stickerFields": STICKER_FIELDS, "ringFields": RING_FIELDS, "sectionFields": SECTION_FIELDS, "priceFields": PRICE_FIELDS, "icons": ICON_NAMES, "textHelp": TEXT_HELP}
 
 
 def to_json(data):

@@ -114,9 +114,7 @@ reel = [
   { photo = "austin1.jpg", alt = "austin1", shape = "tall" },
   { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
-reel_speed = 24                           # seconds per photo (bigger = slower); with reel_caption set, it matches the text instead
-reel_height = 65                          # % of the window's height the reel's photos take up
-reel_caption = "frame -> feeling"         # scrolls by under the reel on a loop; -> is an arrow ("" = none)
+reel_speed = 24                           # seconds per photo (bigger = slower); with border_text set, it matches that text instead
 
 intro_photo = "kev.jpg"
 intro_photo_alt = "kev"
@@ -156,6 +154,8 @@ cta_phone = "(949)-459-4238"              # shown under the heading, tap to call
 cta_email = "shots@kev-bot.me"            # shown next to the phone ("" hides it; leave out = the site email)
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
+
+border_text = "frame -> feeling"          # scrolls around the outside of the window on a loop; -> is an arrow ("" = none)
 
   # Price list: each [[pages.pricing]] block is one card;
   # items = rows of ["what it is", "price"].
@@ -200,6 +200,8 @@ icon = "wheel"
 old_names = []
 type = "message"
 message = "Under Construction… 🙂"
+
+border_text = "I want to..."              # scrolls around the outside of the window on a loop; -> is an arrow ("" = none)
 
 [[pages]]
 id = "about"

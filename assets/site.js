@@ -1185,7 +1185,7 @@
     }
     for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
     for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
-    if (page) for (const cap of $$(".reel-caption", body)) startTicker(cap, page);
+    if (page) startRing(page);                  // a page's border_text: around the outside of its window
     for (const dial of $$(".dial", body)) startDial(dial);
     if (page) {
       popOutOverlay(page);                      // the photos page logo + dots, above the reel
@@ -2016,8 +2016,8 @@
   }
 
   // Photos page, first section: the logo big and centered at the top, the reel's photos below it
-  // (reel_height of the window's height; the rest of it when there's no text under the reel),
-  // then the scrolling text. The reel's slot keeps its room while the reel floats above the window.
+  // filling the rest of the window, down to a small margin at the bottom. The reel's slot keeps its
+  // room while the reel floats above the window.
   function fitReel(page) {
     const body = page.body;
     const reel = page.reelLayer ? $(".reel", page.reelLayer) : $(".reel", body);
@@ -2028,16 +2028,14 @@
     const tile = $(".reel-track > .ph", reel);
     if (!tile || !tile.offsetHeight) return;
     const extra = reel.offsetHeight - tile.offsetHeight;   // the reel's own padding
-    const inner = $(".hero-inner", body), caption = $(".reel-caption", body);
-    const share = caption && inner ? parseFloat(getComputedStyle(inner).getPropertyValue("--reel-share")) || 0.7 : 1;
-    const h = Math.max(100, Math.floor(Math.min(body.clientHeight * share, body.clientHeight - logoRoom) - extra));
+    // the reel fills what's left under the logo, less a margin at the bottom like the one above the
+    // logo (on a tall, narrow screen, no taller than about the width: so photos aren't cropped thin)
+    const bottom = Math.round(clamp(body.clientHeight * 0.028, 8, 22));
+    const tallest = Math.max(body.clientWidth * 1.15, 260);
+    const h = Math.max(100, Math.floor(Math.min(body.clientHeight - logoRoom - bottom, tallest) - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
-    if (caption && page.reelSlot) {
-      fitCaption(caption, body.clientHeight - logoRoom - h - extra);
-      if (caption._ticker) caption._ticker.fill();
-    }
   }
   // The logo: big and centered above the reel in the first section; small in the top left
   // corner in the others (followLayers moves it between the two as the sections slide).
@@ -2046,7 +2044,7 @@
     const ov = page.overlay, inner = $(".hero-inner", page.body);
     if (!ov || !page.reelSlot || !inner) return 0;
     const H = page.body.clientHeight;
-    const big = Math.round(clamp(H * 0.15, 40, 120));
+    const big = Math.round(clamp(H * 0.17, 44, 140));
     const small = clamp(innerHeight * 0.06, 30, 48);
     const pad = Math.round(clamp(H * 0.028, 8, 22));
     ov.style.setProperty("--logo-h", big + "px");
@@ -2072,74 +2070,202 @@
     inner.style.setProperty("--logo-room", room + "px");
     return room;
   }
-  // the scrolling text under the reel: as big as fits the strip left below it
-  function fitCaption(caption, room) {
-    const size = clamp(room * 0.52, 16, 170);
-    caption.style.setProperty("--caption-size", size.toFixed(1) + "px");
-  }
-
-  /* ---------- the scrolling text under the photos page reel ----------
-     reel_caption on a loop ("frame -> feeling -> frame -> feeling ..."), gliding right (the reel
-     glides left). When the window opens it slides in from the left and speeds up into its glide,
-     along with the reel. */
+  /* ---------- text around a window (a page's border_text) ----------
+     Repeated all the way around the outside of the window, in the space between it and the edge of
+     the screen, letters facing the window, gliding clockwise: one continuous line of SVG text on a
+     rounded rectangle, bending smoothly round the corners. The gap between repeats is stretched a
+     touch so a whole number of them goes around exactly (no seam), and the path goes round twice so
+     the text crossing the start carries on. Arrows (-> in the text) are drawn shapes riding the
+     same path. Per frame: one startOffset, and a transform per arrow. */
   const HOVER_SLOW = 0.15;                     // photos page: the reel and its text slow to this while the reel is pointed at
   const ARROW_SVG = '<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false"><path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg>';
-  function startTicker(caption, page) {
-    const unit = caption.querySelector(".ticker-unit");
-    if (!unit || caption._ticker) return;
-    const track = document.createElement("span");
-    track.className = "ticker-track";
-    const sep = () => Object.assign(document.createElement("span"), { className: "ticker-sep", innerHTML: " " + ARROW_SVG + " " });
-    caption.insertBefore(track, unit);
-    track.append(unit, sep());
-    caption.classList.add("is-ticker");
-    const win = page.win;
-    let offset = 0, v = 0, last = 0, raf = 0, period = 0, enterAt = -1, enterFrom = 0, startAt = 0;
-    const DIR = 1;                             // which way it glides: 1 = to the right (the other way from the reel), -1 = to the left
-    function fill() {                          // enough copies to cover the strip, plus one to wrap
-      for (const el of [...track.children].slice(2)) el.remove();
-      const copy = () => { const u = unit.cloneNode(true); u.setAttribute("aria-hidden", "true"); for (const sr of $$(".sr-only", u)) sr.remove(); return u; };
-      track.append(copy(), sep());
-      period = track.children[2].offsetLeft - unit.offsetLeft;
-      if (period <= 0) return;
-      const n = Math.ceil(caption.clientWidth / period) + 1;
-      for (let i = 1; i < n; i++) track.append(copy(), sep());
-      offset %= period;
+  const ARROW_PATH = "M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z";
+  const SVGNS = "http://www.w3.org/2000/svg";
+  let ringIds = 0;
+  function startRing(page) {
+    const src = $(".ring-text", page.body), win = page.win;
+    if (!src || page.ring) return;
+    const unit = $(".ring-unit", src);
+    for (const sr of $$(".sr-only", unit)) sr.remove();
+    const arrows = src.hasAttribute("data-arrows");
+    // the text between its arrows: "frame -> feeling" = ["frame ", " feeling"]
+    const segs = [""];
+    for (const n of unit.childNodes) {
+      if (n.nodeType === 3) segs[segs.length - 1] += n.textContent;
+      else if (n.matches && n.matches("svg")) segs.push("");
+      else segs[segs.length - 1] += n.textContent;
     }
+    src.remove();
+    const id = "ring-path-" + (++ringIds);
+    // its own layer beside the window (not in it: it doesn't scale open with the window, it
+    // sweeps in round it instead)
+    const ring = document.createElement("div");
+    ring.className = "win-ring is-hidden";
+    ring.setAttribute("aria-hidden", "true");
+    ring.dataset.ringFor = win.dataset.window || "";
+    ring.innerHTML = `<div class="ring-m"></div><svg class="ring-svg"><path id="${id}" fill="none"/>` +
+      `<text class="ring-line" xml:space="preserve"></text><g class="ring-arrows"></g></svg>`;
+    windowsRoot.append(ring);
+    win.classList.add("has-ring");
+    const svg = $("svg", ring), path = $("path", ring), text = $("text", ring), arrowBox = $(".ring-arrows", ring);
+    const mEl = $(".ring-m", ring);
+    let P = 0, L = 0, offset = 0, v = 0, last = 0, raf = 0, startAt = 0, key = "", sweepAt = -1, pos = "";
+    let arrowAt = [], arrowEls = [], textAt = [], textEls = [], aw = 0, band = 0, geo = null, lift = 0;
+    function measure(str) {                     // a run of text's length, in the ring's font
+      const t = document.createElementNS(SVGNS, "text");
+      t.setAttribute("class", "ring-line");
+      t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+      t.textContent = str;
+      svg.append(t);
+      const w = t.getComputedTextLength();
+      t.remove();
+      return w;
+    }
+    function layout() {
+      const M = mEl.offsetHeight, W = win.offsetWidth + 2 * M, H = win.offsetHeight + 2 * M;
+      if (!M || !win.offsetWidth || !win.offsetHeight) return;
+      const font = parseFloat(getComputedStyle(text).fontSize) || 32;
+      const k = `${M}|${W}|${H}|${font}`;
+      if (k === key) return;
+      key = k;
+      svg.setAttribute("width", W);
+      svg.setAttribute("height", H);
+      // the letters' baseline: just inside the middle of the band, so the letters sit centered in it
+      // (every browser puts text on its baseline; not all can center it), with round corners
+      // (round enough that the letters don't crowd)
+      lift = font * 0.3;
+      const x0 = M / 2 + lift, y0 = M / 2 + lift, x1 = W - M / 2 - lift, y1 = H - M / 2 - lift;
+      const R = Math.min(Math.max(M * 0.9, font), (x1 - x0) / 2, (y1 - y0) / 2);
+      const lap = `H${x1 - R}A${R} ${R} 0 0 1 ${x1} ${y0 + R}V${y1 - R}A${R} ${R} 0 0 1 ${x1 - R} ${y1}` +
+        `H${x0 + R}A${R} ${R} 0 0 1 ${x0} ${y1 - R}V${y0 + R}A${R} ${R} 0 0 1 ${x0 + R} ${y0}`;
+      path.setAttribute("d", `M${x0 + R} ${y0}` + lap + lap);   // (twice round)
+      L = 2 * (x1 - x0 - 2 * R) + 2 * (y1 - y0 - 2 * R) + 2 * Math.PI * R;
+      geo = { x0, y0, x1, y1, R, a: x1 - x0 - 2 * R, b: y1 - y0 - 2 * R, q: Math.PI * R / 2 };
+      band = M;
+      // one repeat: the pieces of text, an arrow between each, then the gap (with an arrow)
+      aw = font * 0.5 * 9 / 7;
+      const segW = segs.map(measure);
+      const u = segW.reduce((x, y) => x + y, 0) + aw * (segs.length - 1);
+      const s0 = arrows ? aw + font * 0.6 : font * 0.45;
+      let n = Math.max(1, Math.round(L / (u + s0)));
+      if (L / n - u < s0 * 0.45) n = Math.max(1, Math.floor(L / (u + s0)));   // (never squeeze the gap much)
+      P = L / n;
+      const gap = P - u;
+      // all the repeats, end to end: where along the line each piece of text and each arrow goes
+      // (each piece is placed on its own: browsers differ on spacing text out along a path)
+      text.replaceChildren();
+      arrowAt = []; textAt = []; textEls = [];
+      let at = 0;
+      for (let r = 0; r < n; r++) {
+        segs.forEach((sg, j) => {
+          if (j > 0) { arrowAt.push(at + aw / 2); at += aw; }
+          const tpEl = document.createElementNS(SVGNS, "textPath");
+          tpEl.setAttribute("href", "#" + id);
+          tpEl.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "#" + id);   // (older Safari)
+          tpEl.textContent = sg;
+          text.append(tpEl);
+          textEls.push(tpEl);
+          textAt.push(at);
+          at += segW[j];
+        });
+        if (arrows) arrowAt.push(at + gap / 2);
+        at += gap;
+      }
+      arrowBox.replaceChildren();
+      arrowEls = arrowAt.map(() => {
+        const a = document.createElementNS(SVGNS, "path");
+        a.setAttribute("d", ARROW_PATH);
+        a.setAttribute("class", "ring-arrow");
+        arrowBox.append(a);
+        return a;
+      });
+      offset %= P;
+      draw();
+    }
+    // a point on the path, d along it, and which way it's heading there (degrees). The same
+    // shape as the path, worked out directly (the browser's getPointAtLength is slow)
+    function pointAt(d) {
+      const { x0, y0, x1, y1, R, a, b, q } = geo;
+      d = ((d % L) + L) % L;
+      const arc = (cx, cy, from, t) => {        // a quarter turn, clockwise, from the angle `from`
+        const ang = from + (t / q) * 90, rad = ang * Math.PI / 180;
+        return [cx + R * Math.cos(rad), cy + R * Math.sin(rad), ang + 90];
+      };
+      if (d < a) return [x0 + R + d, y0, 0];
+      if ((d -= a) < q) return arc(x1 - R, y0 + R, -90, d);
+      if ((d -= q) < b) return [x1, y0 + R + d, 90];
+      if ((d -= b) < q) return arc(x1 - R, y1 - R, 0, d);
+      if ((d -= q) < a) return [x1 - R - d, y1, 180];
+      if ((d -= a) < q) return arc(x0 + R, y1 - R, 90, d);
+      if ((d -= q) < b) return [x0, y1 - R - d, 270];
+      return arc(x0 + R, y0 + R, 180, d - b);
+    }
+    function draw() {
+      if (!P || !geo) return;
+      for (let i = 0; i < textEls.length; i++) textEls[i].setAttribute("startOffset", (textAt[i] + offset).toFixed(2));
+      const sc = (aw / 9).toFixed(4);
+      for (let i = 0; i < arrowEls.length; i++) {
+        const [x, y, ang] = pointAt(arrowAt[i] + offset);
+        arrowEls[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(2)}) translate(0 ${(-lift).toFixed(2)}) scale(${sc}) translate(-4.5 -3.5)`);
+      }
+    }
+    const speed = () => Math.max(18, band * 0.75);   // px per second; the photos reel glides at this speed too
+    // round the window where it rests (its center, plus any drag), whatever its scale as it opens
+    function place() {
+      const r = win.getBoundingClientRect(), M = band || mEl.offsetHeight;
+      const x = Math.round(r.left + r.width / 2 - win.offsetWidth / 2 - M), y = Math.round(r.top + r.height / 2 - win.offsetHeight / 2 - M);
+      const k = x + "," + y;
+      if (k !== pos) { pos = k; ring.style.left = x + "px"; ring.style.top = y + "px"; }
+    }
+    const SWEEP_MS = 520, SWEEP_SOFT = 70;      // the sweep in: how long, and how soft its leading edge (degrees)
     function frame(now) {
       raf = 0;
-      if (!caption.isConnected || !win.classList.contains("is-open")) { last = 0; return; }
+      if (!win.isConnected || !win.classList.contains("is-open")) {
+        last = 0;
+        ring.classList.add("is-hidden");
+        ring.classList.remove("is-entering", "is-sweeping");
+        sweepAt = -1;
+        return;
+      }
+      place();
+      if (sweepAt >= 0) {                       // fading in clockwise from the top, round the window
+        const t = clamp((now - sweepAt) / SWEEP_MS, 0, 1), e = 1 - Math.pow(1 - t, 2.2);
+        ring.style.setProperty("--sweep", (e * (360 + SWEEP_SOFT)).toFixed(1) + "deg");
+        if (t >= 1) { sweepAt = -1; ring.classList.remove("is-sweeping"); }
+      }
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
-      const size = parseFloat(caption.style.getPropertyValue("--caption-size")) || 48;
-      const cruise = reduceMotion ? 0 : size * 0.75;                 // px per second; the reel glides at this speed too
       const g = win._glide = win._glide || {};
-      g.speed = size * 0.75;
+      g.speed = speed();
+      const cruise = reduceMotion ? 0 : g.speed;
       const target = now < startAt ? 0 : cruise * (g.slow ? HOVER_SLOW : 1);
-      v = target + (v - target) * Math.exp(-dt / 0.35);               // eases into its glide (and slows with the reel)
-      offset += v * dt;
-      if (period > 0) offset %= period;
-      let enter = 0;
-      if (enterAt >= 0) {                      // sliding in from the side it glides away from, with the reel
-        const k = clamp((now - enterAt) / Math.max(1, SETTINGS.reelEnterMs), 0, 1);
-        enter = enterFrom * (1 - ease.outCubic(k));
-        if (k >= 1) enterAt = -1;
-      }
-      const x = DIR > 0 ? offset - period : -offset;   // (gliding right, the spare copy waits off the left edge)
-      track.style.transform = `translate3d(${(enter + x).toFixed(2)}px, 0, 0)`;
+      v = target + (v - target) * Math.exp(-dt / 0.35);   // eases into its glide (and slows with the reel)
+      const was = offset;
+      offset = P ? (offset + v * dt) % P : 0;
+      if (offset !== was) draw();
       raf = requestAnimationFrame(frame);
     }
     const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-    function intro() {
-      offset = 0;
+    function intro() {                          // the window opening: it sweeps in, starting still, and eases into its glide
+      layout();
+      place();
       v = 0;
       startAt = performance.now() + 140;
-      if (!reduceMotion) { enterAt = performance.now(); enterFrom = -DIR * caption.clientWidth; }
+      ring.classList.remove("is-hidden", "is-entering", "is-sweeping");
+      if (!reduceMotion) {
+        ring.style.setProperty("--sweep", "0deg");
+        void ring.offsetWidth;                  // (restart the bounce)
+        ring.classList.add("is-entering", "is-sweeping");
+        sweepAt = performance.now() + 60;
+      }
       wake();
     }
-    caption._ticker = { fill, wake, intro };
-    fill();
-    if (win.classList.contains("is-open")) intro(); else wake();
+    page.ring = { intro, wake, layout };
+    layout();
+    if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(win);
+    else addEventListener("resize", layout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { key = ""; layout(); });
+    if (win.classList.contains("is-open")) intro();
   }
 
   /* ---------- photos page: one full-window section at a time ----------
@@ -2348,7 +2474,7 @@
     if (page.pager) page.pager.reset();      // always opens on the first section
     followLayers(page);
     for (const t of $$(".reel-track", page.reelLayer || win)) if (t._reel) t._reel.intro();
-    for (const c of $$(".reel-caption", win)) if (c._ticker) c._ticker.intro();
+    if (page.ring) page.ring.intro();
     for (const d of $$(".dial", win)) if (d._dial) d._dial.wake();
     backdrop.classList.add("is-on");
     desktop.inert = true;
