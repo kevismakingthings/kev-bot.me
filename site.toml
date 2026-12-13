@@ -88,10 +88,10 @@ type = "photos"
 logo = "kbsp_logo.png"
 logo_alt = "kev_bot’s shots!"             # what screen readers say for the logo
 hero_info = ["kev_bot's shots! photography", "shots@kev-bot.me", "(949)-459-4238"]
-portfolio_label = "portfolio"             # the button to the right of the logo ("" hides it)
-portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio button goes (opens in a new tab)
-instagram_label = "instagram"             # the button under the portfolio button ("" hides it)
-instagram_url = "https://www.instagram.com/kev_bots_shots/"  # where the instagram button goes (opens in a new tab)
+portfolio_label = "portfolio"             # a header link beside the logo ("" hides it)
+portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio link goes (opens in a new tab)
+instagram_label = "instagram"             # a header link beside the logo ("" hides it)
+instagram_url = "https://www.instagram.com/kev_bots_shots/"  # where the instagram link goes (opens in a new tab)
 hero_title = "shots"                      # shown by its dot (top right) when you point at it
 # The scrolling reel. Click a photo to see it full size.
 #   photo  file name in originals/ (or a web copy already in assets/img)
@@ -157,7 +157,7 @@ cta_subject = "Booking a shoot"
 
 inquiry_heading = "book a shoot"          # the last section: a form to book a shoot ("" = no form)
 inquiry_intro = "Tell me a little about what you have in mind, and I'll get back to you with dates and a quote."  # a line or two above the form
-inquiry_button = "inquire"                # the button beside the logo that jumps to the form ("" hides it)
+inquiry_button = "inquire"                # the header link beside the logo that goes to the form ("" hides it)
 inquiry_send = "send"
 inquiry_thanks = "Thanks! I'll get back to you within a day or two."  # shown once the form is sent
 

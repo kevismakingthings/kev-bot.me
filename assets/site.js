@@ -1258,14 +1258,9 @@
       hero.hidden = true;
       logo.title = "Back to the top";
       logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
-      // the lines on the logo's left and the button on its right come along (first section only)
-      const side = $$(".hero-info, .hero-buttons", hero);
-      if (side.length) {
-        const row = document.createElement("div");
-        row.className = "overlay-side";
-        row.append(...side);
-        layer.append(row);
-      }
+      // the links beside it come along (a header, on every section)
+      const links = $(".hero-links", hero);
+      if (links) layer.append(links);
     }
     if (dots) layer.append(dots);
     page.overlay = layer;
@@ -1326,14 +1321,11 @@
         overlay.style.width = body.clientWidth + "px";
         overlay.style.height = body.clientHeight + "px";
         overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
-        if (page.pager) {                       // the logo: centered on the first section, top left on the others
-          const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
-          const p = (t * t * (3 - 2 * t)).toFixed(4);
-          if (overlay._p !== p) {
-            overlay._p = p;
-            overlay.style.setProperty("--p", p);
-            overlay.classList.toggle("is-side-away", p > 0.4);   // (faded out by then: no clicks, no tabbing to it)
-          }
+        if (page.pager) {                       // over a full-window photo (what I shoot): light header links
+          const secs = page.sections || (page.sections = $$(".pager > .snap-section", body));
+          const sec = secs[Math.round(page.pager.offset() / (body.clientHeight || 1))];
+          const dark = !!sec && sec.classList.contains("shoot-section");
+          if (overlay._dark !== dark) { overlay._dark = dark; overlay.classList.toggle("is-on-photo", dark); }
         }
       }
       if (stickerLayer && page.stickerOn) placeSticker(page);
@@ -2032,7 +2024,7 @@
     // the reel fills what's left under the logo, less a margin at the bottom like the one above the
     // logo (on a tall, narrow screen, no taller than about the width: so photos aren't cropped thin)
     const bottom = Math.round(clamp(body.clientHeight * 0.028, 8, 22));
-    const tallest = Math.max(body.clientWidth * 1.15, 260);
+    const tallest = Math.max(body.clientWidth * 1.45, 260);
     const h = Math.max(100, Math.floor(Math.min(body.clientHeight - logoRoom - bottom, tallest) - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
@@ -2041,34 +2033,42 @@
   // The logo: big and centered above the reel in the first section; small in the top left
   // corner in the others (followLayers moves it between the two as the sections slide).
   // Returns the room it takes at the top of the first section.
+  // Photos page header: the logo in the top left corner on every section, its links in a row
+  // beside it. They shrink a little to fit a narrow window; with still no room (tiny phones),
+  // the links go under the logo. Returns the room the header takes at the top of the first section.
   function fitLogo(page) {
     const ov = page.overlay, inner = $(".hero-inner", page.body);
     if (!ov || !page.reelSlot || !inner) return 0;
-    const H = page.body.clientHeight;
-    const big = Math.round(clamp(H * 0.17, 44, 140));
-    const small = clamp(innerHeight * 0.06, 30, 48);
-    const pad = Math.round(clamp(H * 0.028, 8, 22));
-    ov.style.setProperty("--logo-h", big + "px");
-    const img = $(".overlay-logo img", ov);     // (its width: the header lines and button sit either side)
+    const H = page.body.clientHeight, W = page.body.clientWidth;
+    const logoH = Math.round(clamp(Math.min(H * 0.075, W * 0.11), 34, 58));
+    ov.style.setProperty("--logo-h", logoH + "px");
+    const img = $(".overlay-logo img", ov);
     const ratio = img && (img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : (+img.getAttribute("width") || 0) / (+img.getAttribute("height") || 1));
-    ov.style.setProperty("--logo-w", Math.round(ratio ? big * ratio : big * 2) + "px");
-    ov.style.setProperty("--logo-top", pad + "px");
-    ov.style.setProperty("--logo-small", (small / big).toFixed(4));
-    ov.classList.add("has-home-logo");
-    let room = big + pad * 2;
-    // the header lines + button: either side of the logo, or (no room there: phones) in a row under it
-    const side = $(".overlay-side", ov);
-    if (side) {
-      const logoW = parseFloat(ov.style.getPropertyValue("--logo-w")) || big * 2;
-      const gap = clamp(page.body.clientWidth * 0.03, 14, 44);
-      const fits = (page.body.clientWidth - logoW) / 2 - gap - 12;
-      side.classList.remove("is-stacked");
-      const wide = Math.max(0, ...[...side.children].map(el => el.offsetWidth));
-      const stacked = wide > fits;
-      side.classList.toggle("is-stacked", stacked);
-      if (stacked) room += Math.round(side.offsetHeight) + Math.round(pad * 0.6);
+    const logoW = Math.round(ratio ? logoH * ratio : logoH * 2);
+    ov.style.setProperty("--logo-w", logoW + "px");
+    let room = 12 + logoH;
+    const links = $(".hero-links", ov), dots = $(".pager-dots", ov);
+    if (links) {
+      // room for them: from the logo to the dots (down the right edge)
+      const dotsW = dots ? dots.offsetWidth + 18 : 16;
+      const avail = W - (14 + logoW + 16) - dotsW;
+      links.classList.remove("is-under");
+      let size = clamp(W * 0.016, 15, 21);
+      links.style.setProperty("--link-size", size + "px");
+      while (links.scrollWidth > avail && size > 13) {
+        size -= 1;
+        links.style.setProperty("--link-size", size + "px");
+      }
+      if (links.scrollWidth > avail) {
+        links.style.setProperty("--link-size", "15px");
+        links.classList.add("is-under");
+        room += links.offsetHeight + 6;
+      }
     }
+    const pad = Math.round(clamp(H * 0.022, 8, 18));
+    room += pad;
     inner.style.setProperty("--logo-room", room + "px");
+    page.win.style.setProperty("--head-h", (12 + logoH) + "px");   // (the other sections start below it)
     return room;
   }
   /* ---------- text around a window (a page's border_text) ----------

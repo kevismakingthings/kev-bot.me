@@ -93,15 +93,13 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   editor: the photos page's **Section 1–5** groups.
   - **The window is light peach.** To change the color, edit `--shots-bg` (or the `#ffe8d6` after it) in
     `assets/style.css`, on the line that says "the photos window: light peach".
-  - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
-    the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
-    there for the other sections. Back at the top it grows back into the center. It's always above
-    everything (so are the dots). Clicking it goes back to the reel.
-  - **beside the logo** (first section only; they fade away with the slide): `hero_info`, a few short lines
-    on its left (an email address or a phone number in it becomes a tap-to-email / tap-to-call link), and
-    buttons on its right, one above the other: `inquiry_button` ("inquire"), which slides to the inquiry
-    form; `portfolio_label`, opening `portfolio_url`; and `instagram_label`, opening `instagram_url` (those
-    two in a new tab). Leave a label or link empty to hide that button. On a phone there's no room beside the logo, so they sit in a row under it.
+  - **the header:** your logo sits in the window's top left corner on every section (clicking it goes back
+    to the reel), with its links in a row beside it: `inquiry_button` ("inquire"), which slides to the
+    inquiry form; `portfolio_label`, opening `portfolio_url`; and `instagram_label`, opening `instagram_url`
+    (those two in a new tab). They're plain text links in the pixel font, with an underline that slides in
+    on hover; over the what-I-shoot photo they turn white. Leave a label or link empty to hide it. On a
+    narrow phone they get a little smaller to fit, and on the smallest ones they go just under the logo.
+    The header, and the section dots on the right, stay above everything.
   - **the reel:** its photos fill the window under the logo, down to near its bottom. They glide to the
     left; when the page opens, the reel slides in from the window's right side and eases into its glide,
     the photos popping in one after another. As a photo leaves the window (from half of it past the side),
@@ -126,7 +124,9 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
   - **about me:** your photo and intro (`intro_…`) side by side (one above the other on a phone), with the
-    contact block below it. With an inquiry form, its button (`cta_button`) slides to the form; without
+    contact block below it: the "interested?" heading, your few lines (`hero_info`: name, email, phone;
+    an email address or phone number in them becomes a tap-to-email / tap-to-call link), then the button.
+    With an inquiry form, its button (`cta_button`) slides to the form; without
     one, it starts an email.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
     email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.
@@ -139,7 +139,8 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     shows up there after a deploy, turn on form detection on that page and deploy again. A hidden trap
     field catches most spam bots.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
-  editor's **Section 4: contact** group) show side by side under the "interested?" heading. They're tappable on phones.
+  editor's **Section 4: contact** group) show side by side under your lines in the contact block, unless
+  those lines already have them (then they're not repeated). They're tappable on phones.
   Leave `cta_phone` empty to hide it.
 - **`alt`** describes the photo for people using screen readers. In the reel it's also the photo
   viewer's title. Clicking a reel photo opens it full size in a window shaped exactly like the photo.

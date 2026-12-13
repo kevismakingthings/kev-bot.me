@@ -911,7 +911,6 @@ def page_content(p):
         reach.append(f'<a href="tel:{esc(tel)}"><span class="cta-label">phone</span>{esc(p["cta_phone"])}</a>')
     if p["cta_email"]:
         reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
-    contact = ("\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
 
     # beside the logo: a few lines on its left (an email / phone number is a link), a button on its right
     def info_line(x):
@@ -921,16 +920,15 @@ def page_content(p):
         if re.fullmatch(r"[\d\s()+.-]{7,}", x) and len(re.sub(r"\D", "", x)) >= 7:
             return f'<a href="tel:{esc(re.sub(r"[^\d+]", "", x))}">{esc(x)}</a>'
         return inline(x)
+    # the header: links in a row beside the logo (on every section; site.js keeps them there)
     hero_side = ""
-    if p["hero_info"]:
-        hero_side += ("\n              <p class=\"hero-info\">" + "<br>".join(info_line(x) for x in p["hero_info"]) + "</p>")
-    buttons = [f'<a class="btn hero-{kind}" href="{esc(p[kind + "_url"])}" target="_blank" rel="noopener">{esc(p[kind + "_label"])}</a>'
-               for kind in ("portfolio", "instagram") if p[kind + "_label"] and p[kind + "_url"]]
+    links = [f'<a class="head-link hero-{kind}" href="{esc(p[kind + "_url"])}" target="_blank" rel="noopener">{esc(p[kind + "_label"])}</a>'
+             for kind in ("portfolio", "instagram") if p[kind + "_label"] and p[kind + "_url"]]
     form_on = bool(p["inquiry_heading"])
-    if form_on and p["inquiry_button"]:        # the inquiry button: jumps to the form section
-        buttons.insert(0, f'<a class="btn hero-inquire" href="#section-inquire" data-go-section="inquire">{esc(p["inquiry_button"])}</a>')
-    if buttons:
-        hero_side += "\n              <div class=\"hero-buttons\">" + "".join(buttons) + "</div>"
+    if form_on and p["inquiry_button"]:        # the inquiry link: slides to the form section
+        links.insert(0, f'<a class="head-link hero-inquire" href="#section-inquire" data-go-section="inquire">{esc(p["inquiry_button"])}</a>')
+    if links:
+        hero_side += "\n              <nav class=\"hero-links\" aria-label=\"Links\">" + "".join(links) + "</nav>"
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -991,6 +989,19 @@ def page_content(p):
 {chr(10).join(cards)}
             </div>{fine}
           </div>'''))
+    # the contact block: the info lines (an email / phone number is a link), then the phone and
+    # email, unless the lines already have them
+    said = " ".join(p["hero_info"]).lower()
+    digits = re.sub(r"\D", "", said)
+    if p["cta_phone"] and re.sub(r"\D", "", p["cta_phone"]) in digits:
+        reach = [r for r in reach if not r.startswith('<a href="tel:')]
+    if p["cta_email"] and p["cta_email"].lower() in said:
+        reach = [r for r in reach if not r.startswith('<a href="mailto:')]
+    contact = ""
+    if p["hero_info"]:
+        contact += "\n              <p class=\"cta-info\">" + "<br>".join(info_line(x) for x in p["hero_info"]) + "</p>"
+    if reach:
+        contact += "\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>"
     if form_on:                                # "get in touch" goes to the form; without one, it writes an email
         cta_btn = f'<a class="btn" href="#section-inquire" data-go-section="inquire">{esc(p["cta_button"])}</a>'
     else:
