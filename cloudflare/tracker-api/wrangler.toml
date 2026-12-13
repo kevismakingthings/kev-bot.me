@@ -13,3 +13,8 @@ database_id = "caf1f44d-42be-4d60-bd18-fd9263e90a6f"
 
 # The write key is a secret, never in this file:  npx wrangler secret put TRACKER_KEY
 # For local testing, put TRACKER_KEY=... in a .dev.vars file next to this one (it's git-ignored).
+
+# Receipts and signed contracts shown on the tracker pages (made once: npx wrangler r2 bucket create kbsp-tracker-files)
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "kbsp-tracker-files"

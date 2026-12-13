@@ -4,6 +4,13 @@
 //   PUT    /track/<code>   KBSP Studio: save a tracker (Authorization: Bearer <TRACKER_KEY>)
 //   DELETE /track/<code>   KBSP Studio: remove one
 //   GET    /track          KBSP Studio: list every tracker (code, name, step, updated)
+//   PUT    /track/<code>/files/<name>   KBSP Studio: save a receipt or the signed contract (the
+//                                       body is the file; Content-Type pdf/jpeg/png/heic, 20 MB at
+//                                       most; X-File-Name: the name it opens under)
+//   GET    /track/<code>/files/<name>   public, like the tracker: open that file
+//   DELETE /track/<code>/files/<name>   KBSP Studio: remove one (removing a tracker removes its files)
+//   <name> is deposit_receipt, final_receipt or signed_contract. Files live in R2 (binding FILES,
+//   bucket kbsp-tracker-files) under <code>/<name>; the tracker's "docs" link to them.
 //
 // The page that shows a tracker is kev-bot.me/track/<code>/ (made by tools/build.py); it reads
 // GET /track/<code>. Client details live only in the D1 database, never in the site's repo.
@@ -13,11 +20,14 @@ export const STEPS = ["inquiry", "quote", "contract", "deposit", "planning", "fi
                       "shoot", "editing", "gallery", "review"];
 const TEXT = { name: 120, shoot: 60, time: 80, location: 200, package: 120, gallery_by: 60 };
 const CODE = /^[a-z0-9]{8,32}$/;
+const FILE_NAMES = ["deposit_receipt", "final_receipt", "signed_contract"];
+const FILE_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/heic"];
+const MAX_FILE = 20 * 1024 * 1024;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -67,7 +77,7 @@ export function clean(raw) {
   if (!STEPS.includes(step) && step !== "complete")
     return { error: `step should be one of ${STEPS.join(", ")}, or complete` };
   out.step = step;
-  for (const part of ["links", "notes"]) {
+  for (const part of ["links", "notes", "docs"]) {
     const vals = raw[part] == null ? {} : raw[part];
     if (typeof vals !== "object" || Array.isArray(vals)) return { error: `${part} should be an object` };
     out[part] = {};
@@ -75,13 +85,62 @@ export function clean(raw) {
       if (!STEPS.includes(k)) return { error: `${part}: unknown step ${k}` };
       const s = v == null ? "" : String(v).trim();
       if (!s) continue;
-      if (s.length > (part === "links" ? 1000 : 500)) return { error: `${part}.${k} is too long` };
-      if (part === "links" && !/^(https:\/\/|http:\/\/|mailto:|\/)/.test(s))
-        return { error: `links.${k} should be a web address (https://…)` };
+      if (s.length > (part === "notes" ? 500 : 1000)) return { error: `${part}.${k} is too long` };
+      if (part !== "notes" && !/^(https:\/\/|http:\/\/|mailto:|\/)/.test(s))
+        return { error: `${part}.${k} should be a web address (https://…)` };
       out[part][k] = s;
     }
   }
   return { data: out };
+}
+
+// ---------- files: receipts and the signed contract ----------
+async function file(request, env, code, name) {
+  if (!CODE.test(code) || !FILE_NAMES.includes(name)) return fail(404, "not found");
+  const key = `${code}/${name}`;
+  if (request.method === "GET") {
+    const obj = await env.FILES.get(key);
+    if (!obj) return fail(404, "not found");
+    const type = (obj.httpMetadata && obj.httpMetadata.contentType) || "application/octet-stream";
+    const shown = String((obj.customMetadata && obj.customMetadata.fileName) || name).replace(/["\\\r\n]/g, "");
+    return new Response(obj.body, {
+      headers: {
+        "Content-Type": type,
+        "Content-Disposition": `inline; filename="${shown}"`,
+        "Cache-Control": "private, max-age=300",
+        "X-Robots-Tag": "noindex",
+        "X-Content-Type-Options": "nosniff",
+        ...CORS,
+      },
+    });
+  }
+  if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
+  if (request.method === "PUT") {
+    const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (!FILE_TYPES.includes(type)) return fail(415, `send ${FILE_TYPES.join(", ")}`);
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > MAX_FILE) return fail(413, "the file is over 20 MB");
+    const fileName = String(request.headers.get("X-File-Name") || "").trim().slice(0, 200);
+    await env.FILES.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: fileName ? { fileName } : {} });
+    return json({ code, name, size: bytes.byteLength });
+  }
+  if (request.method === "DELETE") {
+    const had = !!(await env.FILES.get(key));
+    await env.FILES.delete(key);
+    return json({ code, name, deleted: had });
+  }
+  return fail(405, "method not allowed");
+}
+
+async function removeFiles(env, code) {
+  if (!env.FILES) return;
+  let cursor;
+  do {
+    const page = await env.FILES.list({ prefix: `${code}/`, cursor });
+    const keys = page.objects.map((o) => o.key);
+    if (keys.length) await env.FILES.delete(keys);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
 }
 
 export default {
@@ -90,6 +149,8 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === "/" || url.pathname === "/health") return json({ ok: true });
 
+    const f = url.pathname.match(/^\/track\/([^/]+)\/files\/([^/]+)$/);
+    if (f) return file(request, env, f[1].toLowerCase(), f[2]);
     const m = url.pathname.match(/^\/track(?:\/([^/]+))?\/?$/);
     if (!m) return fail(404, "not found");
     const code = m[1] ? m[1].toLowerCase() : "";
@@ -127,6 +188,7 @@ export default {
 
     if (request.method === "DELETE") {
       const r = await env.DB.prepare("DELETE FROM trackers WHERE code = ?").bind(code).run();
+      await removeFiles(env, code);
       return json({ code, deleted: (r.meta && r.meta.changes) > 0 });
     }
     return fail(405, "method not allowed");
