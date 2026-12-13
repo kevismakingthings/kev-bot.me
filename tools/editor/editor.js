@@ -692,7 +692,8 @@
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
           group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("Section 4: contact, at the bottom", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base));
+          group("Section 4: contact, at the bottom", by(["cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base),
+          group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks"]), base));
       } else {
         main.append(group("Content", fields, base));
       }

@@ -1024,11 +1024,17 @@ html:not(.js) #bios { display: none; }
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 18px;
-  padding: 0 14px;
+  gap: 14px;
+  padding: 0 38px 0 12px;             /* (clear of the dots down the right) */
 }
 .overlay-side.is-stacked > * { position: static; translate: none; }
 .overlay-side.is-stacked .hero-info { text-align: left; font-size: 15px; }
+@media (max-width: 360px) {          /* small phones: smaller lines and buttons, so both fit */
+  .overlay-side.is-stacked { gap: 10px; padding: 0 34px 0 6px; }
+  .overlay-side.is-stacked .hero-info { font-size: 12px; }
+  .overlay-side.is-stacked .hero-buttons { gap: 6px; }
+  .overlay-side.is-stacked .hero-buttons .btn { padding: 5px 12px; font-size: 12px; }
+}
 
 /* a page's sticker (an animated GIF), lifted out of the window by site.js: it pops out beside
    the window with a stretch and a squash as the window opens, and zips back as it closes */
@@ -1277,6 +1283,63 @@ html:not(.js) #bios { display: none; }
 /* room under the logo floating at the window's top left */
 .has-full-reel .pricing-inner { padding-top: calc(clamp(30px, 6vh, 48px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
 @media (max-width: 640px) { .has-full-reel .about-inner { padding-top: calc(clamp(30px, 6vh, 48px) + 12px); } }   /* (phones: the intro photo sits under it) */
+
+/* the inquiry form: XP-style text boxes, two columns in a wide window, one on a phone */
+.inquiry-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
+}
+.has-full-reel .inquiry-inner { padding-top: calc(clamp(30px, 6vh, 48px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
+.inquiry-intro { max-width: 40rem; margin: 0 0 1.1rem; color: #444; font-size: 15px; line-height: 1.6; }
+.inquiry-form { margin: 0; }
+.inquiry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+.inquiry-grid .field-wide { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field > span { font: 400 13px/1.2 var(--font-ui); color: #333; }
+.field b { color: #b6381a; font-weight: 700; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #7f9db9;              /* the XP text box */
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.3 var(--font-ui);          /* (16px+ on phones, below: no zooming in on focus) */
+  box-sizing: border-box;
+}
+.field textarea { resize: vertical; min-height: 5.5em; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid #f6c35d; outline-offset: 0; border-color: #c08a1f; }
+.field input:user-invalid, .field textarea:user-invalid { border-color: #b6381a; }
+.inquiry-send { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.inquiry-send .btn { padding: 9px 30px; font-size: 15px; }
+.inquiry-send .btn:disabled { opacity: .6; cursor: progress; }
+.inquiry-status { margin: 0; color: #555; font-size: 14px; }
+.inquiry-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.inquiry-thanks {
+  padding: 1.25rem 1.5rem;
+  border: 2px dashed #aaa99f;
+  background: #fffef4;
+  font: 400 clamp(18px, 2.2vw, 24px)/1.4 var(--font-pixel);
+  outline: none;
+}
+.inquiry-thanks p { margin: 0; }
+.inquiry-error { margin: 12px 0 0; color: #b6381a; font-size: 14px; }
+@media (max-height: 820px) {
+  .inquiry-grid { gap: 8px 16px; }
+  .field input, .field select, .field textarea { padding: 5px 8px; }
+  .field textarea { min-height: 4.2em; }
+}
+@container win (max-width: 560px) {
+  .inquiry-grid { grid-template-columns: 1fr; }
+  .inquiry-inner { padding-left: 16px; padding-right: 40px; }
+  .field input, .field select, .field textarea { font-size: 16px; }
+}
 
 /* about me: your photo and intro, then the contact strip */
 .about-inner { display: flex; flex-direction: column; min-height: 100%; }

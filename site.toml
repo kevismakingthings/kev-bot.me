@@ -123,10 +123,10 @@ intro_text = """
 I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.
 """
 intro_outline = true                      # dashed outline around the intro text (true / false)
-about_tab = "about me"                    # the last section: your intro and contact; shown by its dot
+about_tab = "about me"                    # the section with your intro and contact; shown by its dot
 
-# The page is four full-window sections you scroll (or swipe) between, each snapping into
-# place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each.
+# The page is five full-window sections you scroll (or swipe) between, each snapping into
+# place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right.
 services_heading = "what I shoot"         # the section with the dial; shown by its dot
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
 # photo_mobile (optional) is shown instead on phones, and on tablets held upright.
@@ -154,6 +154,12 @@ cta_phone = "(949)-459-4238"              # shown under the heading, tap to call
 cta_email = "shots@kev-bot.me"            # shown next to the phone ("" hides it; leave out = the site email)
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
+
+inquiry_heading = "book a shoot"          # the last section: a form to book a shoot ("" = no form)
+inquiry_intro = "Tell me a little about what you have in mind, and I'll get back to you with dates and a quote."  # a line or two above the form
+inquiry_button = "inquire"                # the button beside the logo that jumps to the form ("" hides it)
+inquiry_send = "send"
+inquiry_thanks = "Thanks! I'll get back to you within a day or two."  # shown once the form is sent
 
 border_text = "frame -> feeling"          # scrolls around the outside of the window on a loop; -> is an arrow ("" = none)
 

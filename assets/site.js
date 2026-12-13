@@ -1153,6 +1153,7 @@
   }
 
   function initContent(body) {
+    for (const form of $$(".inquiry-form", body)) initInquiry(form);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
     for (const track of tracks) {
@@ -2268,6 +2269,52 @@
     if (win.classList.contains("is-open")) intro();
   }
 
+  /* ---------- the inquiry form (photos page) ----------
+     Sent to Netlify (which keeps it under Forms and can email it on) without leaving the page;
+     then the thank-you message takes the form's place. If it fails, the form stays filled in. */
+  function initInquiry(form) {
+    if (form._inquiry) return;
+    form._inquiry = true;
+    const box = form.parentElement, thanks = $(".inquiry-thanks", box), oops = $(".inquiry-error", box);
+    const send = $('button[type="submit"]', form), status = $(".inquiry-status", form);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      send.disabled = true;
+      status.textContent = "sending…";
+      if (oops) oops.hidden = true;
+      try {
+        const res = await fetch(form.getAttribute("action") || "/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams(new FormData(form)).toString(),
+        });
+        if (!res.ok) throw new Error(res.status);
+        form.hidden = true;
+        thanks.hidden = false;
+        thanks.focus({ preventScroll: true });
+        form.reset();
+      } catch (err) {
+        status.textContent = "";
+        if (oops) oops.hidden = false;
+      } finally {
+        send.disabled = false;
+        if (!form.hidden) status.textContent = "";
+      }
+    });
+  }
+  // a button that goes to one of the photos page's sections (the inquiry button, "get in touch")
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("[data-go-section]");
+    const page = a && PAGES[current];
+    if (!page || !page.pager) return;
+    const secs = $$(".pager > .snap-section", page.body);
+    const k = secs.findIndex(s => s.id === "section-" + a.dataset.goSection);
+    if (k < 0) return;
+    e.preventDefault();
+    page.pager.goTo(k);
+  });
+
   /* ---------- photos page: one full-window section at a time ----------
      The sections slide past like pages: the wheel, a drag (mouse or finger, with some
      resistance), the keyboard or the dots move one section; let go between two and it snaps
@@ -2422,7 +2469,7 @@
     // keyboard
     body.addEventListener("keydown", e => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || viewer.isOpen) return;
-      if (e.target.closest("input, textarea, select, .dial")) return;
+      if (e.target.closest("input, textarea, select, form, .dial")) return;
       const sec = sections[index];
       const dir = { PageDown: 1, ArrowDown: 1, " ": e.shiftKey ? -1 : 1, PageUp: -1, ArrowUp: -1 }[e.key];
       if (dir) {
