@@ -1,0 +1,27 @@
+# The shoot tracker: one [[client]] block per client. Each gets a private page at
+#   https://kev-bot.me/track/<code>/
+# Make a new one with   python3 tools/build.py --new-client "Their Name"   (it picks a random code),
+# fill it in, and build the site. Change `step` as things move along; send them the link once.
+# This file is never published (kev-bot.me/private/ is blocked), but the built pages are, to
+# anyone with the link: keep out of it anything you wouldn't email them.
+#
+# The steps, in order:
+#   inquiry, quote, contract, deposit, planning, shoot, editing, final_payment, gallery, review
+# step = "contract" means everything before the contract is done and the contract is up now;
+# step = "complete" means all of it is done.
+
+[[client]]
+code = "tjc2ft7n6r"
+name = "Sam & Alex (example)"
+shoot = "wedding"           # wedding, engagement, portraits…
+date = 2027-06-12
+time = "3:30 – 10:00 pm"
+location = "The Ranch at Laguna Beach"
+package = "Wedding, 6 hours"
+step = "planning"           # where they are now (see the list at the top), or "complete"
+gallery_by = "mid July"     # when the gallery should be ready (shown while editing)
+[client.links]              # a button per step: quote, contract, deposit, planning, final_payment, gallery, review
+contract = "https://example.com/contract"
+planning = "https://example.com/questionnaire"
+[client.notes]              # a short note under a step, by step (optional)
+planning = "No rush: anytime in the next few weeks is great."

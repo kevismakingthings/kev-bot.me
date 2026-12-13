@@ -27,6 +27,7 @@ Needs Python 3.8+. Python 3.11+ reads site.toml out of the box; older versions n
 Making photo copies needs Pillow (see the top of tools/optimize-images.py).
 """
 import argparse
+import datetime
 import hashlib
 import html
 import importlib.util
@@ -40,6 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "site.toml"
+CLIENTS = ROOT / "private" / "clients.toml"   # the shoot tracker's clients (never published: see _redirects)
 IMG_DIR = ROOT / "assets" / "img"
 IMG_URL = "/assets/img/"
 MANIFEST = IMG_DIR / "sizes.json"
@@ -48,7 +50,7 @@ OPTIMIZER = ROOT / "tools" / "optimize-images.py"
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp", ".heic", ".heif"}
 GRAPHIC_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"}
 DEFAULT_LONG, COVER_LONG = 1800, 2400       # longest side of a photo's main web copy
-RESERVED = {"assets", "tools", "originals", "node_modules"}   # can't be page ids
+RESERVED = {"assets", "tools", "originals", "node_modules", "track", "private"}   # can't be page ids
 
 # Each file this writes carries this stamp; its code is a fingerprint of the
 # file, so a later run can tell whether someone edited the file by hand.
@@ -1159,8 +1161,258 @@ def render_redirects(site):
         for old in p["old_names"]:
             lines += [f"/{old}        /{p['id']}/   301", f"/{old}/       /{p['id']}/   301"]
     lines += ["# The local tools (build script, site editor) aren't part of the published site.",
-              "/tools/*      /404.html   404!"]
+              "/tools/*      /404.html   404!",
+              "# Client records for the shoot tracker: only the built pages in /track/ are published.",
+              "/private/*    /404.html   404!"]
     return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- the shoot tracker
+# One private page per client, at /track/<code>/, from private/clients.toml: where their shoot
+# is at, from the inquiry to the review. The code is random, so only someone with the link
+# finds the page; search engines are told to leave it out.
+TRACK_STEPS = [
+    # (key, name, now: while it's the current step, done: once it's past, action: its button)
+    ("inquiry", "inquiry", "Got your message! I'll get back to you soon.", "Got your message. Thanks for reaching out!", ""),
+    ("quote", "quote", "I'm putting together your quote.", "Quote sent.", "see your quote"),
+    ("contract", "contract", "Your contract is ready to sign.", "Contract signed.", "sign the contract"),
+    ("deposit", "deposit", "A deposit holds your date (for weddings, a retainer).", "Deposit paid. Your date is booked!", "pay the deposit"),
+    ("planning", "planning", "Tell me about the day: the timeline, the people, and the shots you can't miss.", "Plans made.", "fill out the questionnaire"),
+    ("shoot", "shoot day", "Almost time! Check the details above, and text me if anything changes.", "Shot!", ""),
+    ("editing", "editing", "I'm going through and editing your photos.", "Edited.", ""),
+    ("final_payment", "final payment", "The rest is due before your gallery is delivered.", "Paid in full. Thank you!", "pay the balance"),
+    ("gallery", "gallery", "Your photos are ready!", "Delivered.", "open your gallery"),
+    ("review", "review", "If you have a minute, a review helps me a lot.", "Thank you so much for the review!", "leave a review"),
+]
+TRACK_KEYS = [s[0] for s in TRACK_STEPS]
+CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"     # no 0/o, 1/l/i: easy to read out
+
+CLIENTS_HEADER = """# The shoot tracker: one [[client]] block per client. Each gets a private page at
+#   https://kev-bot.me/track/<code>/
+# Make a new one with   python3 tools/build.py --new-client "Their Name"   (it picks a random code),
+# fill it in, and build the site. Change `step` as things move along; send them the link once.
+# This file is never published (kev-bot.me/private/ is blocked), but the built pages are, to
+# anyone with the link: keep out of it anything you wouldn't email them.
+#
+# The steps, in order:
+#   inquiry, quote, contract, deposit, planning, shoot, editing, final_payment, gallery, review
+# step = "contract" means everything before the contract is done and the contract is up now;
+# step = "complete" means all of it is done.
+"""
+
+
+def load_clients(notes):
+    if not CLIENTS.exists():
+        return []
+    import tomllib
+    try:
+        with open(CLIENTS, "rb") as fh:
+            data = tomllib.load(fh)
+    except tomllib.TOMLDecodeError as e:
+        notes.error(f"private/clients.toml couldn't be read: {e}")
+        return []
+    out, seen = [], set()
+    for i, raw in enumerate(data.get("client", [])):
+        sec = Section(raw, f"private/clients.toml, client {i + 1}", notes)
+        c = {"code": sec.get("code", "", required=True).strip()}
+        if c["code"] and not re.fullmatch(r"[a-z0-9]{8,32}", c["code"]):
+            notes.error(f"{sec.where}: code should be 8 or more lowercase letters and numbers "
+                        f'(make a new client with  python3 tools/build.py --new-client "Name").')
+        if c["code"] in seen:
+            notes.error(f"{sec.where}: the code {c['code']} is used twice.")
+        seen.add(c["code"])
+        c["name"] = sec.get("name", "", required=True)
+        c["shoot"] = sec.get("shoot", "shoot").strip() or "shoot"
+        when = raw.get("date", "")
+        sec.used.add("date")
+        if isinstance(when, datetime.datetime):
+            when = when.date()
+        if isinstance(when, str) and when.strip():
+            try:
+                when = datetime.date.fromisoformat(when.strip())
+            except ValueError:
+                notes.error(f"{sec.where}: date should look like  date = 2026-06-14")
+                when = None
+        c["date"] = when if isinstance(when, datetime.date) else None
+        c["time"] = sec.get("time", "")
+        c["location"] = sec.get("location", "")
+        c["package"] = sec.get("package", "")
+        c["gallery_by"] = sec.get("gallery_by", "")
+        step = sec.get("step", "inquiry").strip()
+        if step not in TRACK_KEYS + ["complete"]:
+            notes.error(f'{sec.where}: step should be one of: {", ".join(TRACK_KEYS)}, or "complete".')
+            step = "inquiry"
+        c["step"] = len(TRACK_KEYS) if step == "complete" else TRACK_KEYS.index(step)
+        for part in ("links", "notes"):
+            vals = raw.get(part, {})
+            sec.used.add(part)
+            if not isinstance(vals, dict):
+                notes.error(f"{sec.where}: {part} should be a [client.{part}] block.")
+                vals = {}
+            bad = [k for k in vals if k not in TRACK_KEYS]
+            if bad:
+                notes.error(f'{sec.where}, {part}: unknown step {", ".join(bad)} (the steps: {", ".join(TRACK_KEYS)}).')
+            c[part] = {k: str(v).strip() for k, v in vals.items() if k in TRACK_KEYS and str(v).strip()}
+        for k, url in c["links"].items():
+            if not re.match(r"(https?://|mailto:|/)", url):
+                notes.error(f"{sec.where}, links: {k} should be a web address (https://…).")
+        sec.finish()
+        out.append(c)
+    return out
+
+
+def new_client(name):
+    """Add a client to private/clients.toml with a fresh random code; returns the code."""
+    import secrets
+    code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(10))
+    CLIENTS.parent.mkdir(exist_ok=True)
+    head = "" if CLIENTS.exists() else CLIENTS_HEADER
+    block = (f'\n[[client]]\ncode = "{code}"\nname = {json.dumps(name)}\n'
+             f'shoot = "shoot"             # wedding, engagement, portraits…\n'
+             f'# date = 2026-06-14\n# time = "4:00 – 10:00 pm"\n# location = ""\n# package = ""\n'
+             f'step = "inquiry"            # where they are now (see the list at the top), or "complete"\n'
+             f'# gallery_by = "mid July"     # when the gallery should be ready (shown while editing)\n'
+             f'[client.links]              # a button per step: quote, contract, deposit, planning, final_payment, gallery, review\n'
+             f'[client.notes]              # a short note under a step, by step (optional)\n')
+    with open(CLIENTS, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(head + block)
+    return code
+
+
+def ics_link(c):
+    """An "add to calendar" file for the shoot day (all day; the time goes in the notes)."""
+    d = c["date"]
+    day, end = d.strftime("%Y%m%d"), (d + datetime.timedelta(days=1)).strftime("%Y%m%d")
+
+    def x(s):
+        return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    desc = " · ".join(t for t in (c["time"], c["package"]) if t)
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//kev-bot.me//tracker//EN", "BEGIN:VEVENT",
+             f"UID:{c['code']}@kev-bot.me", f"DTSTAMP:{day}T000000Z", f"DTSTART;VALUE=DATE:{day}", f"DTEND;VALUE=DATE:{end}",
+             "SUMMARY:" + x(f"{c['shoot']} with kev_bot's shots!")]
+    if c["location"]:
+        lines.append("LOCATION:" + x(c["location"]))
+    if desc:
+        lines.append("DESCRIPTION:" + x(desc))
+    lines += ["END:VEVENT", "END:VCALENDAR"]
+    return "data:text/calendar;charset=utf-8," + urllib.parse.quote("\r\n".join(lines) + "\r\n")
+
+
+def render_track(c, site, images):
+    shots = next((p for p in site["pages"] if p["type"] == "photos"), None)
+    logo = ""
+    if shots and shots.get("logo"):
+        L = shots["logo"]
+        size = f' width="{L.w}" height="{L.h}"' if L.w else ""
+        logo = f'<img class="track-logo" src="{esc(L.url)}" alt="{esc(shots["logo_alt"])}"{size}>'
+    email = (shots and shots.get("cta_email")) or site["email"]
+    phone = shots.get("cta_phone", "") if shots else ""
+    first = re.split(r"\s*(?:&|,|\band\b)\s*|\s+", c["name"].strip())[0] or "there"
+    n, at = len(TRACK_STEPS), c["step"]
+
+    # the shoot's details
+    facts = []
+    if c["date"]:
+        d = c["date"]
+        facts.append(("date", f'{d.strftime("%A")}, {d.strftime("%B")} {d.day}, {d.year}'
+                              f' <span class="track-countdown" data-date="{d.isoformat()}"></span>'))
+    for key, label in (("time", "time"), ("location", "where"), ("package", "package")):
+        if c[key]:
+            facts.append((label, inline(c[key])))
+    details = ""
+    if facts:
+        rows = "".join(f"<div><dt>{esc(k)}</dt><dd>{v}</dd></div>" for k, v in facts)
+        cal = ""
+        if c["date"] and at < TRACK_KEYS.index("editing"):
+            cal = (f'\n          <a class="track-cal" href="{ics_link(c)}" '
+                   f'download="{re.sub(r'[^a-z0-9]+', '-', c['shoot'].lower()).strip('-') or 'shoot'}-kev-bot.ics">add to calendar</a>')
+        details = (f'\n      <section class="track-card" aria-label="Your {esc(c["shoot"])}">'
+                   f'\n          <dl class="track-facts">{rows}</dl>{cal}\n      </section>')
+
+    # the steps
+    items = []
+    for i, (key, name, now, done, action) in enumerate(TRACK_STEPS):
+        state = "done" if i < at else "now" if i == at else "next"
+        text = done if state == "done" else now if state == "now" else ""
+        if key == "editing" and state == "now" and c["gallery_by"]:
+            text += f" Your gallery should be ready by {esc(c['gallery_by'])}."
+        link = c["links"].get(key, "")
+        btn = ""
+        if link and action and state != "next":
+            label = action if state == "now" else ("open your gallery" if key == "gallery" else "view")
+            cls = "btn track-btn" if (state == "now" or key == "gallery") else "track-link"
+            ext = "" if link.startswith("/") else ' target="_blank" rel="noopener noreferrer"'
+            btn = f'\n              <a class="{cls}" href="{esc(link)}"{ext}>{esc(label)}</a>'
+        note = c["notes"].get(key, "")
+        note_html = f'\n              <p class="track-note">{inline(note)}</p>' if note and state != "next" else ""
+        mark = "✓" if state == "done" else str(i + 1)
+        cur = ' aria-current="step"' if state == "now" else ""
+        said = {"done": "done", "now": "current step", "next": "coming up"}[state]
+        body = f"\n              <p>{text}</p>" if text else ""
+        items.append(f'''          <li class="track-step is-{state}"{cur}>
+            <span class="track-mark" aria-hidden="true">{mark}</span>
+            <div class="track-text">
+              <h3>{esc(name)}<span class="sr-only"> ({said})</span></h3>{body}{btn}{note_html}
+            </div>
+          </li>''')
+    pct = round(100 * min(at, n) / n)
+    status = "all done. Thank you!" if at >= n else f"step {at + 1} of {n}: {TRACK_STEPS[at][1]}"
+    reach = []
+    if email:
+        reach.append(f'<a href="{mailto(email, "About my " + c["shoot"])}">{esc(email)}</a>')
+    if phone:
+        reach.append(f'<a href="tel:{esc(re.sub(r"[^0-9+]", "", phone))}">{esc(phone)}</a>')
+    steps = "\n".join(items)
+    return f'''<!doctype html>
+<!-- {NOTICE} -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>your {esc(c["shoot"])} · kev_bot's shots!</title>
+  {favicon_tag(site, images)}
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/tracker.css">
+  {theme_tag(site)}
+</head>
+<body class="tracker">
+  <main class="window track-window">
+    <div class="titlebar"><span class="title">kev_bot's shots! · your {esc(c["shoot"])}</span><a class="close" href="/" aria-label="Go to kev-bot.me">{CLOSE_X}</a></div>
+    <div class="track-body">
+      <header class="track-head">
+        {logo}
+        <div>
+          <h1>hey {esc(first)}!</h1>
+          <p>Here's where your {esc(c["shoot"])} is at.</p>
+        </div>
+      </header>{details}
+      <section class="track-progress" aria-label="Progress">
+        <p class="track-status">{esc(status)}</p>
+        <div class="track-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="{n}" aria-valuenow="{min(at, n)}"><span style="width: {pct}%"></span></div>
+        <ol class="track-steps">
+{steps}
+        </ol>
+      </section>
+      <footer class="track-foot">
+        <p>Questions? {" · ".join(reach)}</p>
+        <p><a href="/">kev-bot.me</a></p>
+      </footer>
+    </div>
+  </main>
+  <script>
+    // "(in 12 days)" after the date, worked out on the day the page is opened
+    for (const el of document.querySelectorAll(".track-countdown")) {{
+      const [y, m, d] = el.dataset.date.split("-").map(Number);
+      const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = Math.round((Date.UTC(y, m - 1, d) - today) / 864e5);
+      el.textContent = days > 1 ? `(in ${{days}} days)` : days === 1 ? "(tomorrow!)" : days === 0 ? "(today!)" : "";
+    }}
+  </script>
+</body>
+</html>
+'''
 
 
 # ---------------------------------------------------------------- stamps: was a file edited by hand?
@@ -1212,6 +1464,11 @@ def build(check=False, force=False, quiet=False):
              ROOT / "_redirects": render_redirects(site)}
     for p in site["pages"]:
         files[ROOT / p["id"] / "index.html"] = render_page(p, site, images)
+    clients = load_clients(notes)
+    if notes.errors:
+        return False, notes
+    for c in clients:
+        files[ROOT / "track" / c["code"] / "index.html"] = render_track(c, site, images)
 
     changed, blocked = [], []
     for path, text in files.items():
@@ -1227,6 +1484,19 @@ def build(check=False, force=False, quiet=False):
         if not check:
             write(path, text)
     removed = []
+    keep_codes = {c["code"] for c in clients}
+    track = ROOT / "track"
+    if track.is_dir():                   # tracker pages of clients no longer in private/clients.toml
+        for d in sorted(track.iterdir()):
+            f = d / "index.html"
+            if d.is_dir() and d.name not in keep_codes and f.is_file() and file_state(f)[0] == "ours":
+                removed.append(f"track/{d.name}/")
+                if not check:
+                    f.unlink()
+                    try:
+                        d.rmdir()
+                    except OSError:
+                        pass
     for name, f in old_page_folders({p["id"] for p in site["pages"]}):
         state = file_state(f)[0]
         if state == "edited" and not force:
@@ -1302,7 +1572,7 @@ def run(check=False, force=False, repeat=False):
 def watched():
     """A fingerprint of everything a rebuild depends on."""
     items = []
-    for f in [CONFIG, Path(__file__), OPTIMIZER]:
+    for f in [CONFIG, CLIENTS, Path(__file__), OPTIMIZER]:
         try:
             st = f.stat()
             items.append((str(f), st.st_mtime_ns, st.st_size))
@@ -1400,12 +1670,18 @@ def main():
     ap.add_argument("--no-open", action="store_true", help="with --preview: don't open a browser tab")
     ap.add_argument("--check", action="store_true", help="only check that the site matches site.toml (changes nothing)")
     ap.add_argument("--force", action="store_true", help="also replace files that were edited by hand")
+    ap.add_argument("--new-client", metavar="NAME", help="add a client to the shoot tracker (private/clients.toml) and print their link")
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         try:
             sys.stdout.reconfigure(errors="replace")   # old Windows consoles can't print every character
         except Exception:
             pass
+    if args.new_client:
+        code = new_client(args.new_client)
+        print(f"Added {args.new_client} to private/clients.toml. Fill it in and build the site; their page:\n"
+              f"  https://kev-bot.me/track/{code}/")
+        return
     if args.preview:
         preview(args.port, not args.no_open)
         return

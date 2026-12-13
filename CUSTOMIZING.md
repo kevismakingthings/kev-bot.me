@@ -250,3 +250,27 @@ get the calm versions regardless.
 Layout and look (window sizes, spacing, page layouts) are in `assets/style.css`. Behavior (the boot
 sequence, background animation, windows, photo viewer) is in `assets/site.js`. You won't need either for
 text, photos, pages, timings or colors.
+
+## The shoot tracker (private client pages)
+
+Each client gets their own page at `kev-bot.me/track/<code>/` showing where their shoot is at: the date,
+time, place and package (with a countdown and "add to calendar"), a progress bar, and ten steps from
+inquiry to review. Done steps get a green check; the current one is highlighted, with its button (sign
+the contract, pay the deposit, open your gallery…) and an optional note.
+
+1. **Add a client:** `python3 tools/build.py --new-client "Sam & Alex"`. This adds a block to
+   `private/clients.toml` with a random code and prints their link.
+2. **Fill it in:** `shoot` ("wedding"), `date` (`2027-06-12`, no quotes), `time`, `location`, `package`,
+   and `gallery_by` (shown while editing). Under `[client.links]`, a link per step for its button:
+   `quote`, `contract`, `deposit`, `planning` (the questionnaire), `final_payment`, `gallery`, `review`.
+   Under `[client.notes]`, a short note for any step.
+3. **Move them along:** set `step` to where they are now: `inquiry`, `quote`, `contract`, `deposit`,
+   `planning`, `shoot`, `editing`, `final_payment`, `gallery`, `review`, or `complete`. Everything before
+   it shows as done. Build, commit and push; the page updates when Netlify deploys.
+4. **Send them the link** once; it stays the same.
+
+Privacy: `private/clients.toml` is never published (`/private/` is blocked), but the built pages are, to
+anyone with the link, so keep out of them anything you wouldn't email the client. Search engines are told
+not to index them, and links out of them don't pass the page's address on. Delete a client's block to
+take their page down (the build removes it). The example client "Sam & Alex (example)" is there to show
+how a page looks: delete it whenever you like.
