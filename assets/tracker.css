@@ -1,6 +1,6 @@
 /* ==========================================================
-   kev_bot.me: the shoot tracker (/track/<code>/), one page per client.
-   Made by tools/build.py from private/clients.toml. Uses the site's window look
+   kev_bot.me: the shoot tracker (/track/<code>/). One page (made by tools/build.py);
+   assets/tracker.js fills it in from the tracker API. Uses the site's window look
    (style.css); this adds the page around it and the steps.
    ========================================================== */
 html:has(body.tracker) { height: auto; min-height: 100%; overflow: auto; background: #a6ebc8; }
@@ -113,3 +113,8 @@ body.tracker {
   .track-head { align-items: flex-start; }
   .track-facts div { grid-template-columns: 4.6rem 1fr; }
 }
+
+/* loading, not found */
+.track-msg { margin: 6px 0 18px; padding: 14px 18px; border: 2px dashed #aaa99f; background: #fffef4; }
+.track-msg a { color: var(--link, #0b5fd7); }
+.track-updated { margin: 14px 0 0; color: #6b6a60; font-size: 12px; }

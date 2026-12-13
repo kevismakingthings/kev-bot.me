@@ -258,19 +258,20 @@ time, place and package (with a countdown and "add to calendar"), a progress bar
 inquiry to review. Done steps get a green check; the current one is highlighted, with its button (sign
 the contract, pay the deposit, open your gallery…) and an optional note.
 
-1. **Add a client:** `python3 tools/build.py --new-client "Sam & Alex"`. This adds a block to
-   `private/clients.toml` with a random code and prints their link.
-2. **Fill it in:** `shoot` ("wedding"), `date` (`2027-06-12`, no quotes), `time`, `location`, `package`,
-   and `gallery_by` (shown while editing). Under `[client.links]`, a link per step for its button:
-   `quote`, `contract`, `deposit`, `planning` (the questionnaire), `final_payment`, `gallery`, `review`.
-   Under `[client.notes]`, a short note for any step.
-3. **Move them along:** set `step` to where they are now: `inquiry`, `quote`, `contract`, `deposit`,
-   `planning`, `shoot`, `editing`, `final_payment`, `gallery`, `review`, or `complete`. Everything before
-   it shows as done. Build, commit and push; the page updates when Netlify deploys.
-4. **Send them the link** once; it stays the same.
+**How it works.** KBSP Studio keeps each job's tracker up to date. It sends the details to the tracker
+API, a small Cloudflare Worker at `https://api.kev-bot.me` with its own database (D1, "kbsp-tracker").
+The page itself is one file, `track/index.html` (made by the build), plus `assets/tracker.js`, which
+reads the code from the address and loads that client's details from the API. So client details are
+never in this repo, and a change shows up as soon as KBSP Studio saves it, with no deploy.
 
-Privacy: `private/clients.toml` is never published (`/private/` is blocked), but the built pages are, to
-anyone with the link, so keep out of them anything you wouldn't email the client. Search engines are told
-not to index them, and links out of them don't pass the page's address on. Delete a client's block to
-take their page down (the build removes it). The example client "Sam & Alex (example)" is there to show
-how a page looks: delete it whenever you like.
+- **See how it looks:** `kev-bot.me/track/example/` shows made-up details.
+- **The steps:** `inquiry`, `quote`, `contract`, `deposit`, `planning`, `shoot`, `editing`,
+  `final_payment`, `gallery`, `review`, or `complete`. Everything before the current step shows as done.
+  Their wording is `TRACK_STEPS` in `tools/build.py`.
+- **The API's code** is in `cloudflare/tracker-api/` (blocked from the published site). Saving a tracker
+  needs the write key (`TRACKER_KEY`, a Worker secret that KBSP Studio also holds). Reading one needs only
+  its code, which is random, so only someone with the link finds it.
+
+Privacy: anyone with a client's link can see their page, so keep out of it anything you wouldn't email
+the client. Search engines are told not to index the pages, and links out of them don't pass the page's
+address on. Deleting the job's tracker in KBSP Studio takes the page down.
