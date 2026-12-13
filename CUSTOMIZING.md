@@ -84,24 +84,24 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   it under "Photos not added yet". So you can set up a page first and add the photos later.
 - **Reel shape:** a reel photo is `"tall"` (3:4) or `"wide"` (3:2). Leave `shape` out and it follows the
   photo. Set it to crop a photo to the other shape.
-- **The photos page is four full-window sections**, one under the other: the reel, what I shoot, pricing,
-  and about me. Scrolling, swiping or dragging slides to the next one and snaps it into place (a short drag
+- **The photos page is five full-window sections**, one under the other: the reel, what I shoot, pricing,
+  about me, and the inquiry form. Scrolling, swiping or dragging slides to the next one and snaps it into place (a short drag
   springs back). Each section animates as it arrives: the reel's photos pop in again; the shoot photo
   settles from a slight zoom as the heading drops in; the price cards pop up one after another; the about
-  photo comes in from the left and its text from the right. Four dots at the top right jump to each; pointing at a dot shows the section's name.
-  The names are `hero_title`, `services_heading`, `pricing_heading` and `about_tab`. In the editor: the
-  photos page's **Section 1–4** groups.
+  photo comes in from the left and its text from the right. A dot for each at the top right jumps to it; pointing at a dot shows the section's name.
+  The names are `hero_title`, `services_heading`, `pricing_heading`, `about_tab` and `inquiry_heading`. In the
+  editor: the photos page's **Section 1–5** groups.
   - **The window is light peach.** To change the color, edit `--shots-bg` (or the `#ffe8d6` after it) in
     `assets/style.css`, on the line that says "the photos window: light peach".
   - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
     the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
     there for the other sections. Back at the top it grows back into the center. It's always above
     everything (so are the dots). Clicking it goes back to the reel.
-  - **beside the logo** (first section only; they fade away with the slide): `hero_info`, a few short lines
-    on its left (an email address or a phone number in it becomes a tap-to-email / tap-to-call link), and
-    two buttons on its right, one above the other: `portfolio_label`, opening `portfolio_url`, and
-    `instagram_label`, opening `instagram_url`, each in a new tab (leave a label or link empty to hide that
-    button). On a phone there's no room beside the logo, so they sit in a row under it.
+  - **icons on the logo's left** (first section only; they slide away with it): instagram (opening
+    `instagram_url`), portfolio (`portfolio_url`), both in a new tab, and email (writing to `cta_email`, with
+    `cta_subject` as the subject). `instagram_label` / `portfolio_label` are their names, shown when you point
+    at them and read out by screen readers; leave a name or link empty to hide that icon. In a row beside
+    the logo, or in a column on a phone.
   - **the reel:** its photos fill the window under the logo, down to near its bottom. They glide to the
     left; when the page opens, the reel slides in from the window's right side and eases into its glide,
     the photos popping in one after another. As a photo leaves the window (from half of it past the side),
@@ -126,9 +126,23 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
   - **about me:** your photo and intro (`intro_…`) side by side (one above the other on a phone), with the
-    contact block below it.
+    contact block below it: the "interested?" heading, your few lines (`hero_info`: name, email, phone;
+    an email address or phone number in them becomes a tap-to-email / tap-to-call link), then the button.
+    With an inquiry form, its button (`cta_button`) slides to the form; without
+    one, it starts an email.
+  - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
+    email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.
+    Name, email and message are required. `inquiry_intro` is an optional line above it, `inquiry_send` the
+    send button, `inquiry_thanks` what replaces the form once it's sent. It's sent without leaving the page;
+    if sending fails, it says so (with your email) and keeps what was typed.
+    **Where inquiries go: Netlify Forms.** Netlify picks the form up when it deploys (the form is called
+    "inquiry"). Each one sent shows in the Netlify dashboard under the site's **Forms** page. To be emailed
+    each one: Forms → Form notifications → Add notification → Email notification. If no "inquiry" form
+    shows up there after a deploy, turn on form detection on that page and deploy again. A hidden trap
+    field catches most spam bots.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
-  editor's **Section 4: contact** group) show side by side under the "interested?" heading. They're tappable on phones.
+  editor's **Section 4: contact** group) show side by side under your lines in the contact block, unless
+  those lines already have them (then they're not repeated). They're tappable on phones.
   Leave `cta_phone` empty to hide it.
 - **`alt`** describes the photo for people using screen readers. In the reel it's also the photo
   viewer's title. Clicking a reel photo opens it full size in a window shaped exactly like the photo.
@@ -179,7 +193,7 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Layouts** (`type`):
   - `"essay"`: a big cover photo with a heading over it, then text (the about page)
   - `"article"`: sections, each with a heading, text and an optional photo beside it (tinker, hidden for now)
-  - `"photos"`: logo and photo reel, what I shoot, pricing, about me and contact, as four sections (the photos page)
+  - `"photos"`: logo and photo reel, what I shoot, pricing, about me and contact, and the inquiry form, as five sections (the photos page)
   - `"message"`: one short message, like "Under Construction… 🙂" (music)
 
 ## Icons

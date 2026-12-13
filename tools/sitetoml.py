@@ -177,13 +177,13 @@ PAGE_FIELDS = {
                      "the top). Its empty see-through border is cut off automatically. Without a logo\n"
                      "(logo = \"\"), logo_alt shows as a text heading."),
         F("logo_alt", "text", "Logo description", "what screen readers say for the logo"),
-        F("hero_info", "lines", "Header beside the logo", "", [],
-          help="A few short lines to the left of the logo in the first section. An email address or a phone "
-               "number becomes a link (tap to email / call)."),
-        F("portfolio_label", "text", "Portfolio button", "the button to the right of the logo (\"\" hides it)", "portfolio"),
-        F("portfolio_url", "text", "Portfolio link", "where the portfolio button goes (opens in a new tab)", ""),
-        F("instagram_label", "text", "Instagram button", "the button under the portfolio button (\"\" hides it)", "instagram"),
-        F("instagram_url", "text", "Instagram link", "where the instagram button goes (opens in a new tab)", ""),
+        F("hero_info", "lines", "Contact lines", "", [],
+          help="A few short lines (your name, email, phone) in the contact block at the bottom of the about-me "
+               "section. An email address or a phone number becomes a link (tap to email / call)."),
+        F("portfolio_label", "text", "Portfolio icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "portfolio"),
+        F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
+        F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
+        F("instagram_url", "text", "Instagram address", "where the instagram icon goes (opens in a new tab)", ""),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
                                                          "  photo  file name in originals/ (or a web copy already in assets/img)\n"
@@ -195,10 +195,10 @@ PAGE_FIELDS = {
         F("intro_heading", "text", "Intro heading"),
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
         F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
-        F("about_tab", "text", "About section's name", 'the last section: your intro and contact; shown by its dot', "about me"),
+        F("about_tab", "text", "About section's name", 'the section with your intro and contact; shown by its dot', "about me"),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
-          blank_before=True, above_note="The page is four full-window sections you scroll (or swipe) between, each snapping into\n"
-                                        "place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each."),
+          blank_before=True, above_note="The page is five full-window sections you scroll (or swipe) between, each snapping into\n"
+                                        "place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right."),
         F("services", "services", "What you shoot (the dial)", "", [],
           above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
                      "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
@@ -217,6 +217,14 @@ PAGE_FIELDS = {
           help="Shown next to the phone number. Leave it as your site email, or empty to hide it."),
         F("cta_button", "text", "Contact button", "", "get in touch"),
         F("cta_subject", "text", "Its email subject"),
+        F("inquiry_heading", "text", "Inquiry section's name", 'the last section: a form to book a shoot ("" = no form)', "book a shoot",
+          blank_before=True,
+          help="The last section: a form for booking a shoot (name, email, phone, kind of shoot, date, where, and a "
+               "message). What people send lands in Netlify (Forms, in the site's dashboard), which can email each one "
+               "to you. With a form, the contact button above goes to it. Leave this empty for no form."),
+        F("inquiry_intro", "longtext", "Inquiry intro", "a line or two above the form", rows=2, help=TEXT_HELP),
+        F("inquiry_send", "text", "Send button", "", "send"),
+        F("inquiry_thanks", "longtext", "Thank-you message", "shown once the form is sent", "Thanks! I'll get back to you within a day or two.", rows=2),
     ],
     "message": [
         F("message", "longtext", "Message", "", "Under Construction… 🙂", rows=3),

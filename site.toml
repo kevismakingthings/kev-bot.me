@@ -88,10 +88,10 @@ type = "photos"
 logo = "kbsp_logo.png"
 logo_alt = "kev_bot’s shots!"             # what screen readers say for the logo
 hero_info = ["kev_bot's shots! photography", "shots@kev-bot.me", "(949)-459-4238"]
-portfolio_label = "portfolio"             # the button to the right of the logo ("" hides it)
-portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio button goes (opens in a new tab)
-instagram_label = "instagram"             # the button under the portfolio button ("" hides it)
-instagram_url = "https://www.instagram.com/kev_bots_shots/"  # where the instagram button goes (opens in a new tab)
+portfolio_label = "portfolio"             # shown when you point at its icon, left of the logo ("" hides it)
+portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio icon goes (opens in a new tab)
+instagram_label = "instagram"             # shown when you point at its icon, left of the logo ("" hides it)
+instagram_url = "https://www.instagram.com/kev_bots_shots/"  # where the instagram icon goes (opens in a new tab)
 hero_title = "shots"                      # shown by its dot (top right) when you point at it
 # The scrolling reel. Click a photo to see it full size.
 #   photo  file name in originals/ (or a web copy already in assets/img)
@@ -123,10 +123,10 @@ intro_text = """
 I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.
 """
 intro_outline = true                      # dashed outline around the intro text (true / false)
-about_tab = "about me"                    # the last section: your intro and contact; shown by its dot
+about_tab = "about me"                    # the section with your intro and contact; shown by its dot
 
-# The page is four full-window sections you scroll (or swipe) between, each snapping into
-# place: the reel, what I shoot, pricing, about me. Four dots at the top right jump to each.
+# The page is five full-window sections you scroll (or swipe) between, each snapping into
+# place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right.
 services_heading = "what I shoot"         # the section with the dial; shown by its dot
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
 # photo_mobile (optional) is shown instead on phones, and on tablets held upright.
@@ -154,6 +154,11 @@ cta_phone = "(949)-459-4238"              # shown under the heading, tap to call
 cta_email = "shots@kev-bot.me"            # shown next to the phone ("" hides it; leave out = the site email)
 cta_button = "get in touch"
 cta_subject = "Booking a shoot"
+
+inquiry_heading = "book a shoot"          # the last section: a form to book a shoot ("" = no form)
+inquiry_intro = "Tell me a little about what you have in mind, and I'll get back to you with dates and a quote."  # a line or two above the form
+inquiry_send = "send"
+inquiry_thanks = "Thanks! I'll get back to you within a day or two."  # shown once the form is sent
 
 border_text = "frame -> feeling"          # scrolls around the outside of the window on a loop; -> is an arrow ("" = none)
 

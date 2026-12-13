@@ -1153,6 +1153,7 @@
   }
 
   function initContent(body) {
+    for (const form of $$(".inquiry-form", body)) initInquiry(form);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
     for (const track of tracks) {
@@ -1257,14 +1258,6 @@
       hero.hidden = true;
       logo.title = "Back to the top";
       logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
-      // the lines on the logo's left and the button on its right come along (first section only)
-      const side = $$(".hero-info, .hero-buttons", hero);
-      if (side.length) {
-        const row = document.createElement("div");
-        row.className = "overlay-side";
-        row.append(...side);
-        layer.append(row);
-      }
     }
     if (dots) layer.append(dots);
     page.overlay = layer;
@@ -1325,14 +1318,10 @@
         overlay.style.width = body.clientWidth + "px";
         overlay.style.height = body.clientHeight + "px";
         overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
-        if (page.pager) {                       // the logo: centered on the first section, top left on the others
+        if (page.pager) {                       // the logo: big and centered on the first section, small in the top left on the others
           const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
           const p = (t * t * (3 - 2 * t)).toFixed(4);
-          if (overlay._p !== p) {
-            overlay._p = p;
-            overlay.style.setProperty("--p", p);
-            overlay.classList.toggle("is-side-away", p > 0.4);   // (faded out by then: no clicks, no tabbing to it)
-          }
+          if (overlay._p !== p) { overlay._p = p; overlay.style.setProperty("--p", p); }
         }
       }
       if (stickerLayer && page.stickerOn) placeSticker(page);
@@ -2031,7 +2020,7 @@
     // the reel fills what's left under the logo, less a margin at the bottom like the one above the
     // logo (on a tall, narrow screen, no taller than about the width: so photos aren't cropped thin)
     const bottom = Math.round(clamp(body.clientHeight * 0.028, 8, 22));
-    const tallest = Math.max(body.clientWidth * 1.15, 260);
+    const tallest = Math.max(body.clientWidth * 1.45, 260);
     const h = Math.max(100, Math.floor(Math.min(body.clientHeight - logoRoom - bottom, tallest) - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
@@ -2040,33 +2029,36 @@
   // The logo: big and centered above the reel in the first section; small in the top left
   // corner in the others (followLayers moves it between the two as the sections slide).
   // Returns the room it takes at the top of the first section.
+  // Photos page, first section: the logo big and centered at the top (on the other sections it's
+  // small in the top left corner), with the icons on its left. The icons sit in a row, or in a
+  // column if a row doesn't fit (phones). Returns the room taken at the top of the first section.
   function fitLogo(page) {
     const ov = page.overlay, inner = $(".hero-inner", page.body);
     if (!ov || !page.reelSlot || !inner) return 0;
-    const H = page.body.clientHeight;
-    const big = Math.round(clamp(H * 0.17, 44, 140));
-    const small = clamp(innerHeight * 0.06, 30, 48);
+    const H = page.body.clientHeight, W = page.body.clientWidth;
+    const big = Math.round(clamp(Math.min(H * 0.17, W * 0.3), 44, 140));
+    const small = Math.round(clamp(innerHeight * 0.06, 30, 48));
     const pad = Math.round(clamp(H * 0.028, 8, 22));
-    ov.style.setProperty("--logo-h", big + "px");
-    const img = $(".overlay-logo img", ov);     // (its width: the header lines and button sit either side)
+    const img = $(".overlay-logo img", ov);
     const ratio = img && (img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : (+img.getAttribute("width") || 0) / (+img.getAttribute("height") || 1));
-    ov.style.setProperty("--logo-w", Math.round(ratio ? big * ratio : big * 2) + "px");
-    ov.style.setProperty("--logo-top", pad + "px");
+    const logoW = Math.round(ratio ? big * ratio : big * 2);
+    for (const el of [ov, inner]) {
+      el.style.setProperty("--logo-h", big + "px");
+      el.style.setProperty("--logo-w", logoW + "px");
+      el.style.setProperty("--logo-top", pad + "px");
+    }
     ov.style.setProperty("--logo-small", (small / big).toFixed(4));
     ov.classList.add("has-home-logo");
-    let room = big + pad * 2;
-    // the header lines + button: either side of the logo, or (no room there: phones) in a row under it
-    const side = $(".overlay-side", ov);
-    if (side) {
-      const logoW = parseFloat(ov.style.getPropertyValue("--logo-w")) || big * 2;
-      const gap = clamp(page.body.clientWidth * 0.03, 14, 44);
-      const fits = (page.body.clientWidth - logoW) / 2 - gap - 12;
-      side.classList.remove("is-stacked");
-      const wide = Math.max(0, ...[...side.children].map(el => el.offsetWidth));
-      const stacked = wide > fits;
-      side.classList.toggle("is-stacked", stacked);
-      if (stacked) room += Math.round(side.offsetHeight) + Math.round(pad * 0.6);
+    page.win.style.setProperty("--head-h", (12 + small) + "px");   // (the other sections start below the small logo)
+    const icons = $(".hero-icons", inner);
+    if (icons) {
+      const size = Math.round(clamp(big * 0.3, 26, 42));
+      icons.style.setProperty("--icon", size + "px");
+      icons.classList.remove("is-column");
+      const room = (W - logoW) / 2 - clamp(W * 0.03, 12, 40) - 10;
+      if (icons.offsetWidth > room) icons.classList.add("is-column");
     }
+    const room = big + pad * 2;
     inner.style.setProperty("--logo-room", room + "px");
     return room;
   }
@@ -2268,6 +2260,52 @@
     if (win.classList.contains("is-open")) intro();
   }
 
+  /* ---------- the inquiry form (photos page) ----------
+     Sent to Netlify (which keeps it under Forms and can email it on) without leaving the page;
+     then the thank-you message takes the form's place. If it fails, the form stays filled in. */
+  function initInquiry(form) {
+    if (form._inquiry) return;
+    form._inquiry = true;
+    const box = form.parentElement, thanks = $(".inquiry-thanks", box), oops = $(".inquiry-error", box);
+    const send = $('button[type="submit"]', form), status = $(".inquiry-status", form);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      send.disabled = true;
+      status.textContent = "sending…";
+      if (oops) oops.hidden = true;
+      try {
+        const res = await fetch(form.getAttribute("action") || "/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams(new FormData(form)).toString(),
+        });
+        if (!res.ok) throw new Error(res.status);
+        form.hidden = true;
+        thanks.hidden = false;
+        thanks.focus({ preventScroll: true });
+        form.reset();
+      } catch (err) {
+        status.textContent = "";
+        if (oops) oops.hidden = false;
+      } finally {
+        send.disabled = false;
+        if (!form.hidden) status.textContent = "";
+      }
+    });
+  }
+  // a button that goes to one of the photos page's sections (the inquiry button, "get in touch")
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("[data-go-section]");
+    const page = a && PAGES[current];
+    if (!page || !page.pager) return;
+    const secs = $$(".pager > .snap-section", page.body);
+    const k = secs.findIndex(s => s.id === "section-" + a.dataset.goSection);
+    if (k < 0) return;
+    e.preventDefault();
+    page.pager.goTo(k);
+  });
+
   /* ---------- photos page: one full-window section at a time ----------
      The sections slide past like pages: the wheel, a drag (mouse or finger, with some
      resistance), the keyboard or the dots move one section; let go between two and it snaps
@@ -2422,7 +2460,7 @@
     // keyboard
     body.addEventListener("keydown", e => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || viewer.isOpen) return;
-      if (e.target.closest("input, textarea, select, .dial")) return;
+      if (e.target.closest("input, textarea, select, form, .dial")) return;
       const sec = sections[index];
       const dir = { PageDown: 1, ArrowDown: 1, " ": e.shiftKey ? -1 : 1, PageUp: -1, ArrowUp: -1 }[e.key];
       if (dir) {

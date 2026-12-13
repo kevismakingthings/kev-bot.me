@@ -442,7 +442,8 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes"}
+                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
+                     "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks"}   # (inquiry_button: no longer used)
 
 
 def read_site(data, images, notes):
@@ -689,6 +690,11 @@ def read_page(sec, images, notes, site):
         p["cta_email"] = sec.get("cta_email", site["email"]).strip()
         p["cta_button"] = sec.get("cta_button", "get in touch")
         p["cta_subject"] = sec.get("cta_subject", "")
+        # the inquiry form (its own section, last); a heading of "" means no form
+        p["inquiry_heading"] = sec.get("inquiry_heading", "book a shoot").strip()
+        p["inquiry_intro"] = sec.get("inquiry_intro", "")
+        p["inquiry_send"] = sec.get("inquiry_send", "send").strip() or "send"
+        p["inquiry_thanks"] = sec.get("inquiry_thanks", "Thanks! I'll get back to you within a day or two.")
     elif kind == "message":
         p["message"] = sec.get("message", "Under Construction… 🙂")
     elif kind:
@@ -904,7 +910,6 @@ def page_content(p):
         reach.append(f'<a href="tel:{esc(tel)}"><span class="cta-label">phone</span>{esc(p["cta_phone"])}</a>')
     if p["cta_email"]:
         reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
-    contact = ("\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>") if reach else ""
 
     # beside the logo: a few lines on its left (an email / phone number is a link), a button on its right
     def info_line(x):
@@ -914,13 +919,18 @@ def page_content(p):
         if re.fullmatch(r"[\d\s()+.-]{7,}", x) and len(re.sub(r"\D", "", x)) >= 7:
             return f'<a href="tel:{esc(re.sub(r"[^\d+]", "", x))}">{esc(x)}</a>'
         return inline(x)
-    hero_side = ""
-    if p["hero_info"]:
-        hero_side += ("\n              <p class=\"hero-info\">" + "<br>".join(info_line(x) for x in p["hero_info"]) + "</p>")
-    buttons = [f'<a class="btn hero-{kind}" href="{esc(p[kind + "_url"])}" target="_blank" rel="noopener">{esc(p[kind + "_label"])}</a>'
-               for kind in ("portfolio", "instagram") if p[kind + "_label"] and p[kind + "_url"]]
-    if buttons:
-        hero_side += "\n              <div class=\"hero-buttons\">" + "".join(buttons) + "</div>"
+    # icons on the logo's left (in the first section: they slide away with it): instagram,
+    # portfolio, email
+    form_on = bool(p["inquiry_heading"])
+    reach_email = p["cta_email"] or p["email"]
+    icons = []
+    for kind, label, url in (("instagram", p["instagram_label"], p["instagram_url"]),
+                             ("portfolio", p["portfolio_label"], p["portfolio_url"]),
+                             ("email", "email", mailto(reach_email, p["cta_subject"]) if reach_email else "")):
+        if label and url:
+            new_tab = "" if kind == "email" else ' target="_blank" rel="noopener"'
+            icons.append(f'<a class="hero-icon icon-{kind}" href="{esc(url)}"{new_tab} aria-label="{esc(label)}" title="{esc(label)}">{HERO_ICONS[kind]}</a>')
+    hero_icons = ("\n            <nav class=\"hero-icons\" aria-label=\"Find me\">" + "".join(icons) + "</nav>") if icons else ""
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -928,8 +938,8 @@ def page_content(p):
     sections = []
     sections.append(("shots", p["hero_title"], f'''<div class="hero-inner">
             <div class="shots-hero">
-              {hero}{hero_side}
-            </div>
+              {hero}
+            </div>{hero_icons}
             <div class="reel-slot">
               <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
                 <div class="reel-row">
@@ -981,6 +991,23 @@ def page_content(p):
 {chr(10).join(cards)}
             </div>{fine}
           </div>'''))
+    # the contact block: the info lines (an email / phone number is a link), then the phone and
+    # email, unless the lines already have them
+    said = " ".join(p["hero_info"]).lower()
+    digits = re.sub(r"\D", "", said)
+    if p["cta_phone"] and re.sub(r"\D", "", p["cta_phone"]) in digits:
+        reach = [r for r in reach if not r.startswith('<a href="tel:')]
+    if p["cta_email"] and p["cta_email"].lower() in said:
+        reach = [r for r in reach if not r.startswith('<a href="mailto:')]
+    contact = ""
+    if p["hero_info"]:
+        contact += "\n              <p class=\"cta-info\">" + "<br>".join(info_line(x) for x in p["hero_info"]) + "</p>"
+    if reach:
+        contact += "\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>"
+    if form_on:                                # "get in touch" goes to the form; without one, it writes an email
+        cta_btn = f'<a class="btn" href="#section-inquire" data-go-section="inquire">{esc(p["cta_button"])}</a>'
+    else:
+        cta_btn = f'<a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>'
     sections.append(("about", p["about_tab"], f'''<div class="section-inner about-inner">
             <div class="about-me">
               {p["intro_photo"]}
@@ -993,9 +1020,11 @@ def page_content(p):
             </div>
             <div class="shots-cta">
               <h2>{inline(p["cta_heading"])}</h2>{contact}
-              <a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>
+              {cta_btn}
             </div>
           </div>'''))
+    if form_on:
+        sections.append(("inquire", p["inquiry_heading"], inquiry_form(p)))
     body = "\n".join(
         f'        <section class="snap-section {key}-section" id="section-{key}" data-title="{esc(title)}" aria-label="{esc(title)}">\n'
         f'          {inner}\n        </section>' for key, title, inner in sections)
@@ -1010,6 +1039,50 @@ def page_content(p):
 {dots}
         </nav>
       </div>'''
+
+
+HERO_ICONS = {   # the photos page's icons beside the logo: simple line icons (24×24), drawn in the text color
+    "instagram": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/>'
+                 '<circle cx="12" cy="12" r="4.2"/><circle class="dot" cx="17.3" cy="6.7" r="1.15"/></svg>',
+    "portfolio": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/>'
+                 '<circle cx="8.8" cy="10" r="1.7"/><path d="M3.5 17.5l5.2-5 3.8 3.6 3-2.8 5 4.6"/></svg>',
+    "email": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/>'
+             '<path d="M3.8 6.6l8.2 6.6 8.2-6.6"/></svg>',
+}
+
+
+def inquiry_form(p):
+    """The inquiry form. Netlify finds it in the built page (data-netlify) and keeps what's sent
+    (Forms, in Netlify's dashboard, with an email to you for each one); site.js sends it without
+    leaving the page and shows the thank-you message."""
+    kinds = [re.sub(r"\s+", " ", s["name"]).strip() for s in p["services"]] + ["something else"]
+    opts = "".join(f'<option>{esc(k)}</option>' for k in kinds)
+    intro = f'\n            <p class="inquiry-intro">{inline(p["inquiry_intro"])}</p>' if p["inquiry_intro"].strip() else ""
+    reach = p["cta_email"] or p["email"]
+    return f'''<div class="section-inner inquiry-inner">
+            <h2>{inline(p["inquiry_heading"])}</h2>{intro}
+            <form class="inquiry-form" name="inquiry" method="POST" action="/" data-netlify="true" netlify-honeypot="company">
+              <input type="hidden" name="form-name" value="inquiry">
+              <p class="inquiry-trap" aria-hidden="true"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+              <div class="inquiry-grid">
+                <label class="field"><span>name <b aria-hidden="true">*</b></span><input name="name" required autocomplete="name"></label>
+                <label class="field"><span>email <b aria-hidden="true">*</b></span><input name="email" type="email" required autocomplete="email"></label>
+                <label class="field"><span>phone</span><input name="phone" type="tel" autocomplete="tel"></label>
+                <label class="field"><span>kind of shoot</span><select name="shoot">{opts}</select></label>
+                <label class="field"><span>date (if you have one)</span><input name="date" type="date"></label>
+                <label class="field"><span>where</span><input name="location" placeholder="city or venue"></label>
+                <label class="field field-wide"><span>tell me about it <b aria-hidden="true">*</b></span><textarea name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
+              </div>
+              <div class="inquiry-send">
+                <button class="btn" type="submit">{esc(p["inquiry_send"])}</button>
+                <p class="inquiry-status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+            <div class="inquiry-thanks" hidden tabindex="-1">
+              <p>{inline(p["inquiry_thanks"])}</p>
+            </div>
+            <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="{mailto(reach, p["cta_subject"])}">{esc(reach)}</a>.</p>
+          </div>'''
 
 
 def render_page(p, site, images):

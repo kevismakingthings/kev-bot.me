@@ -916,7 +916,7 @@ html:not(.js) #bios { display: none; }
 .pager-dot:hover .dot-label, .pager-dot:focus-visible .dot-label { opacity: 1; translate: 0 -50%; }
 
 /* section 1: the logo, with the reel below it */
-.hero-inner { display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding: clamp(12px, 3vh, 32px) 0; }
+.hero-inner { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding: clamp(12px, 3vh, 32px) 0; }
 .hero-inner .shots-hero { padding-top: 0; }
 .reel-slot { min-height: var(--slot-h, auto); }
 
@@ -991,44 +991,34 @@ html:not(.js) #bios { display: none; }
   cursor: pointer;
 }
 .win-overlay .pager-dots { pointer-events: auto; }
-/* beside the big logo on the first section: a few lines on its left, the portfolio and instagram buttons on its
-   right. They fade away as the logo shrinks into the corner (site.js: is-side-away once gone). */
-.overlay-side {
-  --side-gap: clamp(14px, 3vw, 44px);
+/* the first section's icons (instagram, portfolio, email): on the logo's left, in a row (a
+   column on phones); part of the section, so they slide away with it */
+.hero-icons {
+  --icon: 32px;
   position: absolute;
-  left: 0; right: 0;
-  top: var(--logo-top, 12px);
-  height: var(--logo-h, 48px);
-  pointer-events: none;
-  opacity: max(0, calc(1 - var(--p, 1) * 2.5));
-  translate: 0 calc(var(--p, 1) * -24px);
-}
-.is-side-away .overlay-side { visibility: hidden; }
-.hero-info, .hero-buttons { position: absolute; top: 50%; translate: 0 -50%; pointer-events: auto; }
-.hero-info {
-  right: calc(50% + var(--logo-w, 120px) / 2 + var(--side-gap));
-  margin: 0;
-  text-align: right;
-  font: 400 clamp(15px, min(var(--logo-h, 48px) * .24, 2.1vw), 26px)/1.05 var(--font-pixel);
-  color: var(--ink);
-  white-space: nowrap;
-}
-.hero-info a { color: inherit; text-decoration: none; }
-@media (hover: hover) { .hero-info a:hover { text-decoration: underline; } }
-.hero-buttons { left: calc(50% + var(--logo-w, 120px) / 2 + var(--side-gap)); display: flex; flex-direction: column; gap: 8px; }
-.hero-buttons .btn { min-width: 0; white-space: nowrap; }
-/* no room beside the logo (phones): the lines and the button in a row under it */
-.overlay-side.is-stacked {
-  top: calc(var(--logo-top, 12px) + var(--logo-h, 48px) + var(--logo-top, 12px) * .3);
-  height: auto;
+  z-index: 2;
+  right: calc(50% + var(--logo-w, 120px) / 2 + clamp(12px, 3vw, 40px));
+  top: calc(var(--logo-top, 12px) + var(--logo-h, 48px) / 2);
+  translate: 0 -50%;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-  padding: 0 14px;
+  gap: calc(var(--icon) * .45);
 }
-.overlay-side.is-stacked > * { position: static; translate: none; }
-.overlay-side.is-stacked .hero-info { text-align: left; font-size: 15px; }
+.hero-icons.is-column { flex-direction: column; gap: calc(var(--icon) * .2); }
+.hero-icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--icon) * 1.3);
+  height: calc(var(--icon) * 1.3);
+  margin: calc(var(--icon) * -.15);
+  border-radius: 50%;
+  transition: background-color .2s, translate .2s cubic-bezier(.33, 1, .68, 1);
+}
+.hero-icons .hero-icon, .hero-icons .hero-icon:visited { color: var(--ink); }
+.hero-icon svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hero-icon svg .dot { fill: currentColor; stroke: none; }
+.hero-icon:hover, .hero-icon:focus-visible { background: rgba(0, 0, 0, .07); translate: 0 -2px; }
+.hero-icon:focus-visible { outline: 1px dotted var(--ink); outline-offset: 1px; }
+body.standalone .hero-icons { position: static; translate: none; justify-content: center; margin: 10px 0; }
 
 /* a page's sticker (an animated GIF), lifted out of the window by site.js: it pops out beside
    the window with a stretch and a squash as the window opens, and zips back as it closes */
@@ -1275,8 +1265,65 @@ html:not(.js) #bios { display: none; }
 }
 
 /* room under the logo floating at the window's top left */
-.has-full-reel .pricing-inner { padding-top: calc(clamp(30px, 6vh, 48px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
-@media (max-width: 640px) { .has-full-reel .about-inner { padding-top: calc(clamp(30px, 6vh, 48px) + 12px); } }   /* (phones: the intro photo sits under it) */
+.has-full-reel .pricing-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
+@media (max-width: 640px) { .has-full-reel .about-inner { padding-top: calc(var(--head-h, 60px) + 12px); } }   /* (phones: the intro photo sits under it) */
+
+/* the inquiry form: XP-style text boxes, two columns in a wide window, one on a phone */
+.inquiry-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
+}
+.has-full-reel .inquiry-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
+.inquiry-intro { max-width: 40rem; margin: 0 0 1.1rem; color: #444; font-size: 15px; line-height: 1.6; }
+.inquiry-form { margin: 0; }
+.inquiry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+.inquiry-grid .field-wide { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field > span { font: 400 13px/1.2 var(--font-ui); color: #333; }
+.field b { color: #b6381a; font-weight: 700; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #7f9db9;              /* the XP text box */
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.3 var(--font-ui);          /* (16px+ on phones, below: no zooming in on focus) */
+  box-sizing: border-box;
+}
+.field textarea { resize: vertical; min-height: 5.5em; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid #f6c35d; outline-offset: 0; border-color: #c08a1f; }
+.field input:user-invalid, .field textarea:user-invalid { border-color: #b6381a; }
+.inquiry-send { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.inquiry-send .btn { padding: 9px 30px; font-size: 15px; }
+.inquiry-send .btn:disabled { opacity: .6; cursor: progress; }
+.inquiry-status { margin: 0; color: #555; font-size: 14px; }
+.inquiry-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.inquiry-thanks {
+  padding: 1.25rem 1.5rem;
+  border: 2px dashed #aaa99f;
+  background: #fffef4;
+  font: 400 clamp(18px, 2.2vw, 24px)/1.4 var(--font-pixel);
+  outline: none;
+}
+.inquiry-thanks p { margin: 0; }
+.inquiry-error { margin: 12px 0 0; color: #b6381a; font-size: 14px; }
+@media (max-height: 820px) {
+  .inquiry-grid { gap: 8px 16px; }
+  .field input, .field select, .field textarea { padding: 5px 8px; }
+  .field textarea { min-height: 4.2em; }
+}
+@container win (max-width: 560px) {
+  .inquiry-grid { grid-template-columns: 1fr; }
+  .inquiry-inner { padding-left: 16px; padding-right: 40px; }
+  .field input, .field select, .field textarea { font-size: 16px; }
+}
 
 /* about me: your photo and intro, then the contact strip */
 .about-inner { display: flex; flex-direction: column; min-height: 100%; }
@@ -1319,6 +1366,14 @@ html:not(.js) #bios { display: none; }
   overflow-wrap: anywhere;
 }
 .cta-contact a:hover, .cta-contact a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.cta-info {                                  /* your few lines (name, email, phone), centered */
+  margin: 0 0 1.2rem;
+  font: 400 clamp(16px, 2vw, 22px)/1.45 var(--font-pixel);
+  color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .25);
+}
+.cta-info a { color: inherit; text-decoration: none; }
+.cta-info a:hover, .cta-info a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .cta-contact .cta-label { font: 400 11px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
 @media (max-height: 820px) {          /* short screens (laptops): about me and the contact strip fit without scrolling */
   .about-me { padding-top: 1rem; padding-bottom: 1rem; }
