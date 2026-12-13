@@ -272,6 +272,21 @@ never in this repo, and a change shows up as soon as KBSP Studio saves it, with 
   needs the write key (`TRACKER_KEY`, a Worker secret that KBSP Studio also holds). Reading one needs only
   its code, which is random, so only someone with the link finds it.
 
-Privacy: anyone with a client's link can see their page, so keep out of it anything you wouldn't email
+**Receipts and the signed contract.** Once you make a receipt for the deposit or the final payment in
+KBSP Studio, that step's done line gets a "view receipt" link; once the contract is signed (online, or a
+scan or photo you attach), the contract step gets "view signed contract". KBSP Studio uploads the files
+to the tracker API, which keeps them in an R2 bucket (`kbsp-tracker-files`) under the page's code, and
+removes them when they're no longer wanted or the page comes down. The wording is the last field of
+`TRACK_STEPS` in `tools/build.py`.
+
+One-time setup on Cloudflare (until then KBSP Studio keeps the pages up to date without the files, and
+says the tracker service needs updating), from `cloudflare/tracker-api/`:
+
+1. `npx wrangler r2 bucket create kbsp-tracker-files`
+2. `npx wrangler deploy` (the bucket's binding, `FILES`, is already in `wrangler.toml`)
+
+The API's tests: `node --test cloudflare/tracker-api/worker.test.js`.
+
+Privacy: anyone with a client's link can see their page, and open their receipts and signed contract, so keep out of it anything you wouldn't email
 the client. Search engines are told not to index the pages, and links out of them don't pass the page's
 address on. Deleting the job's tracker in KBSP Studio takes the page down.

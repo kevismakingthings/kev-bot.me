@@ -75,7 +75,7 @@
     const n = STEPS.length;
     const keys = STEPS.map((s) => s.key);
     const at = t.step === "complete" ? n : Math.max(0, keys.indexOf(t.step));
-    const links = t.links || {}, notes = t.notes || {};
+    const links = t.links || {}, notes = t.notes || {}, docs = t.docs || {};
 
     document.title = `your ${shoot} · kev_bot's shots!`;
     $("track-title").textContent = `kev_bot's shots! · your ${shoot}`;
@@ -107,8 +107,12 @@
       if (s.key === "editing" && state === "now" && t.gallery_by)
         text += ` Your gallery should be ready by ${esc(t.gallery_by)}.`;
       const link = safeUrl(links[s.key]);
+      const doc = state === "done" && s.doc ? safeUrl(docs[s.key]) : "";
       let btn = "";
-      if (link && s.action && state !== "next") {
+      if (doc) {
+        // its paperwork, once it's done: the signed contract, a receipt
+        btn = `<a class="track-link" href="${esc(doc)}" target="_blank" rel="noopener noreferrer">${esc(s.doc)}</a>`;
+      } else if (link && s.action && state !== "next") {
         const label = state === "now" ? s.action : s.key === "gallery" ? "open your gallery" : "view";
         const cls = state === "now" || s.key === "gallery" ? "btn track-btn" : "track-link";
         const ext = link.startsWith("/") ? "" : ' target="_blank" rel="noopener noreferrer"';

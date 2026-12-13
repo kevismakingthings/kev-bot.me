@@ -1176,17 +1176,18 @@ def render_redirects(site):
 # kev-bot.me/track/example/ shows made-up details, to see how the page looks.
 TRACK_API = "https://api.kev-bot.me"
 TRACK_STEPS = [
-    # (key, name, now: while it's the current step, done: once it's past, action: its button)
-    ("inquiry", "inquiry", "Got your message! I'll get back to you soon.", "Got your message. Thanks for reaching out!", ""),
-    ("quote", "quote", "I'm putting together your quote.", "Quote sent.", "see your quote"),
-    ("contract", "contract", "Your contract is ready to sign.", "Contract signed.", "sign the contract"),
-    ("deposit", "deposit", "A deposit holds your date (for weddings, a retainer).", "Deposit paid. Your date is booked!", "pay the deposit"),
-    ("planning", "planning", "Tell me about the day: the timeline, the people, and the shots you can't miss.", "Plans made.", "fill out the questionnaire"),
-    ("final_payment", "final payment", "The rest is due before your shoot.", "Paid in full. Thank you!", "pay the balance"),
-    ("shoot", "shoot day", "Almost time! Check the details above, and text me if anything changes.", "Shot!", ""),
-    ("editing", "editing", "I'm going through and editing your photos.", "Edited.", ""),
-    ("gallery", "gallery", "Your photos are ready!", "Delivered.", "open your gallery"),
-    ("review", "review", "If you have a minute, a review helps me a lot.", "Thank you so much for the review!", "leave a review"),
+    # (key, name, now: while it's the current step, done: once it's past, action: its button,
+    #  doc: the link to its paperwork once it's done: the signed contract, a receipt)
+    ("inquiry", "inquiry", "Got your message! I'll get back to you soon.", "Got your message. Thanks for reaching out!", "", ""),
+    ("quote", "quote", "I'm putting together your quote.", "Quote sent.", "see your quote", ""),
+    ("contract", "contract", "Your contract is ready to sign.", "Contract signed.", "sign the contract", "view signed contract"),
+    ("deposit", "deposit", "A deposit holds your date (for weddings, a retainer).", "Deposit paid. Your date is booked!", "pay the deposit", "view receipt"),
+    ("planning", "planning", "Tell me about the day: the timeline, the people, and the shots you can't miss.", "Plans made.", "fill out the questionnaire", ""),
+    ("final_payment", "final payment", "The rest is due before your shoot.", "Paid in full. Thank you!", "pay the balance", "view receipt"),
+    ("shoot", "shoot day", "Almost time! Check the details above, and text me if anything changes.", "Shot!", "", ""),
+    ("editing", "editing", "I'm going through and editing your photos.", "Edited.", "", ""),
+    ("gallery", "gallery", "Your photos are ready!", "Delivered.", "open your gallery", ""),
+    ("review", "review", "If you have a minute, a review helps me a lot.", "Thank you so much for the review!", "leave a review", ""),
 ]
 TRACK_EXAMPLE = {
     "code": "example", "name": "Sam & Alex", "shoot": "wedding", "date": "2027-06-12",
@@ -1195,6 +1196,7 @@ TRACK_EXAMPLE = {
     "links": {"quote": "https://example.com/quote", "contract": "https://example.com/contract",
               "planning": "https://example.com/questionnaire"},
     "notes": {"planning": "No rush: anytime in the next few weeks is great."},
+    "docs": {"contract": "https://example.com/signed-contract.pdf", "deposit": "https://example.com/deposit-receipt.pdf"},
 }
 
 
@@ -1209,7 +1211,7 @@ def render_track(site, images):
         "api": TRACK_API,
         "email": (shots and shots.get("cta_email")) or site["email"],
         "phone": (shots.get("cta_phone", "") if shots else ""),
-        "steps": [{"key": k, "name": n, "now": now, "done": done, "action": a} for k, n, now, done, a in TRACK_STEPS],
+        "steps": [{"key": k, "name": n, "now": now, "done": done, "action": a, "doc": doc} for k, n, now, done, a, doc in TRACK_STEPS],
         "example": TRACK_EXAMPLE,
     }
     # "</" can't appear inside the script block
