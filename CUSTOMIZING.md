@@ -265,8 +265,8 @@ reads the code from the address and loads that client's details from the API. So
 never in this repo, and a change shows up as soon as KBSP Studio saves it, with no deploy.
 
 - **See how it looks:** `kev-bot.me/track/example/` shows made-up details.
-- **The steps:** `inquiry`, `quote`, `contract`, `deposit`, `planning`, `shoot`, `editing`,
-  `final_payment`, `gallery`, `review`, or `complete`. Everything before the current step shows as done.
+- **The steps:** `inquiry`, `quote`, `contract`, `deposit`, `planning`, `final_payment`, `shoot`,
+  `editing`, `gallery`, `review`, or `complete`. Everything before the current step shows as done.
   Their wording is `TRACK_STEPS` in `tools/build.py`.
 - **The API's code** is in `cloudflare/tracker-api/` (blocked from the published site). Saving a tracker
   needs the write key (`TRACKER_KEY`, a Worker secret that KBSP Studio also holds). Reading one needs only

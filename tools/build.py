@@ -1182,9 +1182,9 @@ TRACK_STEPS = [
     ("contract", "contract", "Your contract is ready to sign.", "Contract signed.", "sign the contract"),
     ("deposit", "deposit", "A deposit holds your date (for weddings, a retainer).", "Deposit paid. Your date is booked!", "pay the deposit"),
     ("planning", "planning", "Tell me about the day: the timeline, the people, and the shots you can't miss.", "Plans made.", "fill out the questionnaire"),
+    ("final_payment", "final payment", "The rest is due before your shoot.", "Paid in full. Thank you!", "pay the balance"),
     ("shoot", "shoot day", "Almost time! Check the details above, and text me if anything changes.", "Shot!", ""),
     ("editing", "editing", "I'm going through and editing your photos.", "Edited.", ""),
-    ("final_payment", "final payment", "The rest is due before your gallery is delivered.", "Paid in full. Thank you!", "pay the balance"),
     ("gallery", "gallery", "Your photos are ready!", "Delivered.", "open your gallery"),
     ("review", "review", "If you have a minute, a review helps me a lot.", "Thank you so much for the review!", "leave a review"),
 ]

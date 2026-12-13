@@ -9,8 +9,8 @@
 // GET /track/<code>. Client details live only in the D1 database, never in the site's repo.
 // TRACKER_KEY is a Worker secret; KBSP Studio keeps the same key in its settings.
 
-export const STEPS = ["inquiry", "quote", "contract", "deposit", "planning", "shoot",
-                      "editing", "final_payment", "gallery", "review"];
+export const STEPS = ["inquiry", "quote", "contract", "deposit", "planning", "final_payment",
+                      "shoot", "editing", "gallery", "review"];
 const TEXT = { name: 120, shoot: 60, time: 80, location: 200, package: 120, gallery_by: 60 };
 const CODE = /^[a-z0-9]{8,32}$/;
 
