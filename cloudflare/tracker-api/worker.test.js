@@ -46,8 +46,12 @@ function fakeR2() {
       return o ? { body: o.bytes, size: o.bytes.length, httpMetadata: o.httpMetadata, customMetadata: o.customMetadata } : null;
     },
     async delete(keys) { for (const k of [].concat(keys)) objects.delete(k); },
-    async list({ prefix = "" } = {}) {
-      return { objects: [...objects.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false };
+    async list({ prefix = "", include = [] } = {}) {
+      return {
+        objects: [...objects.entries()].filter(([k]) => k.startsWith(prefix))
+          .map(([key, o]) => ({ key, ...(include.includes("customMetadata") ? { customMetadata: o.customMetadata } : {}) })),
+        truncated: false,
+      };
     },
   };
 }
@@ -135,4 +139,18 @@ test("the page still saves and loads as before", async () => {
   const got = await (await call(e, "GET", `/track/${CODE}`, { key: null })).json();
   assert.equal(got.name, "Sam");
   assert.deepEqual(got.links, { quote: "https://q" });
+});
+
+test("files: the list says what is up, with each file's sha256 (key needed)", async () => {
+  const e = env();
+  const pdf = { body: PDF, headers: { "Content-Type": "application/pdf", "X-File-Name": "r.pdf" } };
+  await call(e, "PUT", `/track/${CODE}/files/deposit_receipt`, pdf);
+  await call(e, "PUT", `/track/zzzzzzzz22/files/final_receipt`, pdf);
+  const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", PDF)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const r = await call(e, "GET", `/track/${CODE}/files`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { code: CODE, files: { deposit_receipt: sha } });
+  assert.equal((await call(e, "GET", `/track/${CODE}/files`, { key: null })).status, 401);
+  assert.deepEqual((await (await call(e, "GET", `/track/yyyyyyyy22/files`)).json()).files, {}, "none yet");
+  assert.equal((await call(e, "GET", `/track/BAD!/files`)).status, 404);
 });

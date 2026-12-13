@@ -9,6 +9,7 @@
 //                                       most; X-File-Name: the name it opens under)
 //   GET    /track/<code>/files/<name>   public, like the tracker: open that file
 //   DELETE /track/<code>/files/<name>   KBSP Studio: remove one (removing a tracker removes its files)
+//   GET    /track/<code>/files          KBSP Studio: what is up, { files: { <name>: <sha256> } }
 //   <name> is deposit_receipt, final_receipt or signed_contract. Files live in R2 (binding FILES,
 //   bucket kbsp-tracker-files) under <code>/<name>; the tracker's "docs" link to them.
 //
@@ -121,7 +122,8 @@ async function file(request, env, code, name) {
     const bytes = await request.arrayBuffer();
     if (bytes.byteLength > MAX_FILE) return fail(413, "the file is over 20 MB");
     const fileName = String(request.headers.get("X-File-Name") || "").trim().slice(0, 200);
-    await env.FILES.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: fileName ? { fileName } : {} });
+    const sha256 = hex(await crypto.subtle.digest("SHA-256", bytes));
+    await env.FILES.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: { sha256, ...(fileName ? { fileName } : {}) } });
     return json({ code, name, size: bytes.byteLength });
   }
   if (request.method === "DELETE") {
@@ -130,6 +132,26 @@ async function file(request, env, code, name) {
     return json({ code, name, deleted: had });
   }
   return fail(405, "method not allowed");
+}
+
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+
+// What is up for a tracker: name -> sha256 of the file, as KBSP Studio last sent it.
+async function listFiles(request, env, code) {
+  if (!CODE.test(code)) return fail(404, "not found");
+  if (request.method !== "GET") return fail(405, "method not allowed");
+  if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
+  const files = {};
+  let cursor;
+  do {
+    const page = await env.FILES.list({ prefix: `${code}/`, cursor, include: ["customMetadata"] });
+    for (const o of page.objects) {
+      const name = o.key.slice(code.length + 1);
+      if (FILE_NAMES.includes(name)) files[name] = (o.customMetadata && o.customMetadata.sha256) || "";
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return json({ code, files });
 }
 
 async function removeFiles(env, code) {
@@ -151,6 +173,8 @@ export default {
 
     const f = url.pathname.match(/^\/track\/([^/]+)\/files\/([^/]+)$/);
     if (f) return file(request, env, f[1].toLowerCase(), f[2]);
+    const l = url.pathname.match(/^\/track\/([^/]+)\/files\/?$/);
+    if (l) return listFiles(request, env, l[1].toLowerCase());
     const m = url.pathname.match(/^\/track(?:\/([^/]+))?\/?$/);
     if (!m) return fail(404, "not found");
     const code = m[1] ? m[1].toLowerCase() : "";
