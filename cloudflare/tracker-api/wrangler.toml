@@ -9,7 +9,7 @@ routes = [{ pattern = "api.kev-bot.me", custom_domain = true }]
 [[d1_databases]]
 binding = "DB"
 database_name = "kbsp-tracker"
-database_id = "fill-in-after-creating"   # set once the database exists
+database_id = "caf1f44d-42be-4d60-bd18-fd9263e90a6f"
 
 # The write key is a secret, never in this file:  npx wrangler secret put TRACKER_KEY
 # For local testing, put TRACKER_KEY=... in a .dev.vars file next to this one (it's git-ignored).
