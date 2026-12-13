@@ -250,3 +250,28 @@ get the calm versions regardless.
 Layout and look (window sizes, spacing, page layouts) are in `assets/style.css`. Behavior (the boot
 sequence, background animation, windows, photo viewer) is in `assets/site.js`. You won't need either for
 text, photos, pages, timings or colors.
+
+## The shoot tracker (private client pages)
+
+Each client gets their own page at `kev-bot.me/track/<code>/` showing where their shoot is at: the date,
+time, place and package (with a countdown and "add to calendar"), a progress bar, and ten steps from
+inquiry to review. Done steps get a green check; the current one is highlighted, with its button (sign
+the contract, pay the deposit, open your gallery…) and an optional note.
+
+**How it works.** KBSP Studio keeps each job's tracker up to date. It sends the details to the tracker
+API, a small Cloudflare Worker at `https://api.kev-bot.me` with its own database (D1, "kbsp-tracker").
+The page itself is one file, `track/index.html` (made by the build), plus `assets/tracker.js`, which
+reads the code from the address and loads that client's details from the API. So client details are
+never in this repo, and a change shows up as soon as KBSP Studio saves it, with no deploy.
+
+- **See how it looks:** `kev-bot.me/track/example/` shows made-up details.
+- **The steps:** `inquiry`, `quote`, `contract`, `deposit`, `planning`, `shoot`, `editing`,
+  `final_payment`, `gallery`, `review`, or `complete`. Everything before the current step shows as done.
+  Their wording is `TRACK_STEPS` in `tools/build.py`.
+- **The API's code** is in `cloudflare/tracker-api/` (blocked from the published site). Saving a tracker
+  needs the write key (`TRACKER_KEY`, a Worker secret that KBSP Studio also holds). Reading one needs only
+  its code, which is random, so only someone with the link finds it.
+
+Privacy: anyone with a client's link can see their page, so keep out of it anything you wouldn't email
+the client. Search engines are told not to index the pages, and links out of them don't pass the page's
+address on. Deleting the job's tracker in KBSP Studio takes the page down.

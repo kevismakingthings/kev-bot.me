@@ -5,3 +5,5 @@ originals/
 # the editor's copy of site.toml from before its last save
 site.toml.bak
 __pycache__/
+# the tracker API's local test secrets (wrangler dev)
+.dev.vars

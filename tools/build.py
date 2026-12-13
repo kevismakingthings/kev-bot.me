@@ -48,7 +48,7 @@ OPTIMIZER = ROOT / "tools" / "optimize-images.py"
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp", ".heic", ".heif"}
 GRAPHIC_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"}
 DEFAULT_LONG, COVER_LONG = 1800, 2400       # longest side of a photo's main web copy
-RESERVED = {"assets", "tools", "originals", "node_modules"}   # can't be page ids
+RESERVED = {"assets", "tools", "originals", "node_modules", "track", "cloudflare"}   # can't be page ids
 
 # Each file this writes carries this stamp; its code is a fingerprint of the
 # file, so a later run can tell whether someone edited the file by hand.
@@ -1159,8 +1159,97 @@ def render_redirects(site):
         for old in p["old_names"]:
             lines += [f"/{old}        /{p['id']}/   301", f"/{old}/       /{p['id']}/   301"]
     lines += ["# The local tools (build script, site editor) aren't part of the published site.",
-              "/tools/*      /404.html   404!"]
+              "/tools/*      /404.html   404!",
+              "# The tracker API's code: it runs on Cloudflare, not on this site.",
+              "/cloudflare/*   /404.html   404!",
+              "# The shoot tracker: every kev-bot.me/track/<code>/ shows the one tracker page, which loads",
+              "# that client's details from the tracker API.",
+              "/track/*      /track/index.html   200"]
     return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- the shoot tracker
+# One page, /track/index.html, shows any client's tracker: kev-bot.me/track/<code>/ is sent to it
+# (see _redirects), and assets/tracker.js loads that client's details from the tracker API
+# (cloudflare/tracker-api, on Cloudflare), which KBSP Studio keeps up to date. So no client
+# details are ever in this repo. The code is random: only someone with the link finds a tracker.
+# kev-bot.me/track/example/ shows made-up details, to see how the page looks.
+TRACK_API = "https://api.kev-bot.me"
+TRACK_STEPS = [
+    # (key, name, now: while it's the current step, done: once it's past, action: its button)
+    ("inquiry", "inquiry", "Got your message! I'll get back to you soon.", "Got your message. Thanks for reaching out!", ""),
+    ("quote", "quote", "I'm putting together your quote.", "Quote sent.", "see your quote"),
+    ("contract", "contract", "Your contract is ready to sign.", "Contract signed.", "sign the contract"),
+    ("deposit", "deposit", "A deposit holds your date (for weddings, a retainer).", "Deposit paid. Your date is booked!", "pay the deposit"),
+    ("planning", "planning", "Tell me about the day: the timeline, the people, and the shots you can't miss.", "Plans made.", "fill out the questionnaire"),
+    ("shoot", "shoot day", "Almost time! Check the details above, and text me if anything changes.", "Shot!", ""),
+    ("editing", "editing", "I'm going through and editing your photos.", "Edited.", ""),
+    ("final_payment", "final payment", "The rest is due before your gallery is delivered.", "Paid in full. Thank you!", "pay the balance"),
+    ("gallery", "gallery", "Your photos are ready!", "Delivered.", "open your gallery"),
+    ("review", "review", "If you have a minute, a review helps me a lot.", "Thank you so much for the review!", "leave a review"),
+]
+TRACK_EXAMPLE = {
+    "code": "example", "name": "Sam & Alex", "shoot": "wedding", "date": "2027-06-12",
+    "time": "3:30 – 10:00 pm", "location": "The Ranch at Laguna Beach", "package": "Wedding, 6 hours",
+    "gallery_by": "mid July", "step": "planning",
+    "links": {"quote": "https://example.com/quote", "contract": "https://example.com/contract",
+              "planning": "https://example.com/questionnaire"},
+    "notes": {"planning": "No rush: anytime in the next few weeks is great."},
+}
+
+
+def render_track(site, images):
+    shots = next((p for p in site["pages"] if p["type"] == "photos"), None)
+    logo = ""
+    if shots and shots.get("logo"):
+        L = shots["logo"]
+        size = f' width="{L.w}" height="{L.h}"' if L.w else ""
+        logo = f'<img class="track-logo" src="{esc(L.url)}" alt="{esc(shots["logo_alt"])}"{size}>'
+    config = {
+        "api": TRACK_API,
+        "email": (shots and shots.get("cta_email")) or site["email"],
+        "phone": (shots.get("cta_phone", "") if shots else ""),
+        "steps": [{"key": k, "name": n, "now": now, "done": done, "action": a} for k, n, now, done, a in TRACK_STEPS],
+        "example": TRACK_EXAMPLE,
+    }
+    # "</" can't appear inside the script block
+    config_json = json.dumps(config, ensure_ascii=False).replace("</", "<\\/")
+    return f'''<!doctype html>
+<!-- {NOTICE} -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>your shoot · kev_bot's shots!</title>
+  {favicon_tag(site, images)}
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/tracker.css">
+  {theme_tag(site)}
+</head>
+<body class="tracker">
+  <main class="window track-window">
+    <div class="titlebar"><span class="title" id="track-title">kev_bot's shots! · your shoot</span><a class="close" href="/" aria-label="Go to kev-bot.me">{CLOSE_X}</a></div>
+    <div class="track-body">
+      <header class="track-head">
+        {logo}
+        <div>
+          <h1 id="track-hello">hey there!</h1>
+          <p id="track-sub">Loading your tracker…</p>
+        </div>
+      </header>
+      <div id="track-app" aria-live="polite">
+        <noscript><p class="track-msg">This page needs JavaScript to show your tracker.</p></noscript>
+      </div>
+      <footer class="track-foot" id="track-foot"></footer>
+    </div>
+  </main>
+  <script type="application/json" id="track-config">{config_json}</script>
+  <script src="/assets/tracker.js" defer></script>
+</body>
+</html>
+'''
 
 
 # ---------------------------------------------------------------- stamps: was a file edited by hand?
@@ -1212,6 +1301,7 @@ def build(check=False, force=False, quiet=False):
              ROOT / "_redirects": render_redirects(site)}
     for p in site["pages"]:
         files[ROOT / p["id"] / "index.html"] = render_page(p, site, images)
+    files[ROOT / "track" / "index.html"] = render_track(site, images)
 
     changed, blocked = [], []
     for path, text in files.items():
@@ -1227,6 +1317,18 @@ def build(check=False, force=False, quiet=False):
         if not check:
             write(path, text)
     removed = []
+    track = ROOT / "track"
+    if track.is_dir():                   # old per-client tracker pages (the tracker is one page now)
+        for d in sorted(track.iterdir()):
+            f = d / "index.html"
+            if d.is_dir() and f.is_file() and file_state(f)[0] == "ours":
+                removed.append(f"track/{d.name}/")
+                if not check:
+                    f.unlink()
+                    try:
+                        d.rmdir()
+                    except OSError:
+                        pass
     for name, f in old_page_folders({p["id"] for p in site["pages"]}):
         state = file_state(f)[0]
         if state == "edited" and not force:
