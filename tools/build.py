@@ -443,7 +443,7 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
-                     "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks"}
+                     "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks"}   # (inquiry_button: no longer used)
 
 
 def read_site(data, images, notes):
@@ -693,7 +693,6 @@ def read_page(sec, images, notes, site):
         # the inquiry form (its own section, last); a heading of "" means no form
         p["inquiry_heading"] = sec.get("inquiry_heading", "book a shoot").strip()
         p["inquiry_intro"] = sec.get("inquiry_intro", "")
-        p["inquiry_button"] = sec.get("inquiry_button", "inquire").strip()
         p["inquiry_send"] = sec.get("inquiry_send", "send").strip() or "send"
         p["inquiry_thanks"] = sec.get("inquiry_thanks", "Thanks! I'll get back to you within a day or two.")
     elif kind == "message":
@@ -920,15 +919,18 @@ def page_content(p):
         if re.fullmatch(r"[\d\s()+.-]{7,}", x) and len(re.sub(r"\D", "", x)) >= 7:
             return f'<a href="tel:{esc(re.sub(r"[^\d+]", "", x))}">{esc(x)}</a>'
         return inline(x)
-    # the header: links in a row beside the logo (on every section; site.js keeps them there)
-    hero_side = ""
-    links = [f'<a class="head-link hero-{kind}" href="{esc(p[kind + "_url"])}" target="_blank" rel="noopener">{esc(p[kind + "_label"])}</a>'
-             for kind in ("portfolio", "instagram") if p[kind + "_label"] and p[kind + "_url"]]
+    # icons on the logo's left (in the first section: they slide away with it): instagram,
+    # portfolio, email
     form_on = bool(p["inquiry_heading"])
-    if form_on and p["inquiry_button"]:        # the inquiry link: slides to the form section
-        links.insert(0, f'<a class="head-link hero-inquire" href="#section-inquire" data-go-section="inquire">{esc(p["inquiry_button"])}</a>')
-    if links:
-        hero_side += "\n              <nav class=\"hero-links\" aria-label=\"Links\">" + "".join(links) + "</nav>"
+    reach_email = p["cta_email"] or p["email"]
+    icons = []
+    for kind, label, url in (("instagram", p["instagram_label"], p["instagram_url"]),
+                             ("portfolio", p["portfolio_label"], p["portfolio_url"]),
+                             ("email", "email", mailto(reach_email, p["cta_subject"]) if reach_email else "")):
+        if label and url:
+            new_tab = "" if kind == "email" else ' target="_blank" rel="noopener"'
+            icons.append(f'<a class="hero-icon icon-{kind}" href="{esc(url)}"{new_tab} aria-label="{esc(label)}" title="{esc(label)}">{HERO_ICONS[kind]}</a>')
+    hero_icons = ("\n            <nav class=\"hero-icons\" aria-label=\"Find me\">" + "".join(icons) + "</nav>") if icons else ""
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -936,8 +938,8 @@ def page_content(p):
     sections = []
     sections.append(("shots", p["hero_title"], f'''<div class="hero-inner">
             <div class="shots-hero">
-              {hero}{hero_side}
-            </div>
+              {hero}
+            </div>{hero_icons}
             <div class="reel-slot">
               <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
                 <div class="reel-row">
@@ -1037,6 +1039,16 @@ def page_content(p):
 {dots}
         </nav>
       </div>'''
+
+
+HERO_ICONS = {   # the photos page's icons beside the logo: simple line icons (24×24), drawn in the text color
+    "instagram": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/>'
+                 '<circle cx="12" cy="12" r="4.2"/><circle class="dot" cx="17.3" cy="6.7" r="1.15"/></svg>',
+    "portfolio": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/>'
+                 '<circle cx="8.8" cy="10" r="1.7"/><path d="M3.5 17.5l5.2-5 3.8 3.6 3-2.8 5 4.6"/></svg>',
+    "email": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/>'
+             '<path d="M3.8 6.6l8.2 6.6 8.2-6.6"/></svg>',
+}
 
 
 def inquiry_form(p):

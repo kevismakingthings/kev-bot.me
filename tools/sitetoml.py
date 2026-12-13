@@ -180,10 +180,10 @@ PAGE_FIELDS = {
         F("hero_info", "lines", "Contact lines", "", [],
           help="A few short lines (your name, email, phone) in the contact block at the bottom of the about-me "
                "section. An email address or a phone number becomes a link (tap to email / call)."),
-        F("portfolio_label", "text", "Portfolio link", "a header link beside the logo (\"\" hides it)", "portfolio"),
-        F("portfolio_url", "text", "Portfolio address", "where the portfolio link goes (opens in a new tab)", ""),
-        F("instagram_label", "text", "Instagram link", "a header link beside the logo (\"\" hides it)", "instagram"),
-        F("instagram_url", "text", "Instagram address", "where the instagram link goes (opens in a new tab)", ""),
+        F("portfolio_label", "text", "Portfolio icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "portfolio"),
+        F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
+        F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
+        F("instagram_url", "text", "Instagram address", "where the instagram icon goes (opens in a new tab)", ""),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
                                                          "  photo  file name in originals/ (or a web copy already in assets/img)\n"
@@ -223,7 +223,6 @@ PAGE_FIELDS = {
                "message). What people send lands in Netlify (Forms, in the site's dashboard), which can email each one "
                "to you. With a form, the contact button above goes to it. Leave this empty for no form."),
         F("inquiry_intro", "longtext", "Inquiry intro", "a line or two above the form", rows=2, help=TEXT_HELP),
-        F("inquiry_button", "text", "Inquiry link", 'the header link beside the logo that goes to the form ("" hides it)', "inquire"),
         F("inquiry_send", "text", "Send button", "", "send"),
         F("inquiry_thanks", "longtext", "Thank-you message", "shown once the form is sent", "Thanks! I'll get back to you within a day or two.", rows=2),
     ],

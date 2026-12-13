@@ -93,13 +93,15 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   editor: the photos page's **Section 1–5** groups.
   - **The window is light peach.** To change the color, edit `--shots-bg` (or the `#ffe8d6` after it) in
     `assets/style.css`, on the line that says "the photos window: light peach".
-  - **the header:** your logo sits in the window's top left corner on every section (clicking it goes back
-    to the reel), with its links in a row beside it: `inquiry_button` ("inquire"), which slides to the
-    inquiry form; `portfolio_label`, opening `portfolio_url`; and `instagram_label`, opening `instagram_url`
-    (those two in a new tab). They're plain text links in the pixel font, with an underline that slides in
-    on hover; over the what-I-shoot photo they turn white. Leave a label or link empty to hide it. On a
-    narrow phone they get a little smaller to fit, and on the smallest ones they go just under the logo.
-    The header, and the section dots on the right, stay above everything.
+  - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
+    the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
+    there for the other sections. Back at the top it grows back into the center. It's always above
+    everything (so are the dots). Clicking it goes back to the reel.
+  - **icons on the logo's left** (first section only; they slide away with it): instagram (opening
+    `instagram_url`), portfolio (`portfolio_url`), both in a new tab, and email (writing to `cta_email`, with
+    `cta_subject` as the subject). `instagram_label` / `portfolio_label` are their names, shown when you point
+    at them and read out by screen readers; leave a name or link empty to hide that icon. In a row beside
+    the logo, or in a column on a phone.
   - **the reel:** its photos fill the window under the logo, down to near its bottom. They glide to the
     left; when the page opens, the reel slides in from the window's right side and eases into its glide,
     the photos popping in one after another. As a photo leaves the window (from half of it past the side),

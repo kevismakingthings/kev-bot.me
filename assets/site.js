@@ -1258,9 +1258,6 @@
       hero.hidden = true;
       logo.title = "Back to the top";
       logo.addEventListener("click", () => { if (page.pager) page.pager.goTo(0); });
-      // the links beside it come along (a header, on every section)
-      const links = $(".hero-links", hero);
-      if (links) layer.append(links);
     }
     if (dots) layer.append(dots);
     page.overlay = layer;
@@ -1321,11 +1318,10 @@
         overlay.style.width = body.clientWidth + "px";
         overlay.style.height = body.clientHeight + "px";
         overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
-        if (page.pager) {                       // over a full-window photo (what I shoot): light header links
-          const secs = page.sections || (page.sections = $$(".pager > .snap-section", body));
-          const sec = secs[Math.round(page.pager.offset() / (body.clientHeight || 1))];
-          const dark = !!sec && sec.classList.contains("shoot-section");
-          if (overlay._dark !== dark) { overlay._dark = dark; overlay.classList.toggle("is-on-photo", dark); }
+        if (page.pager) {                       // the logo: big and centered on the first section, small in the top left on the others
+          const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
+          const p = (t * t * (3 - 2 * t)).toFixed(4);
+          if (overlay._p !== p) { overlay._p = p; overlay.style.setProperty("--p", p); }
         }
       }
       if (stickerLayer && page.stickerOn) placeSticker(page);
@@ -2033,42 +2029,37 @@
   // The logo: big and centered above the reel in the first section; small in the top left
   // corner in the others (followLayers moves it between the two as the sections slide).
   // Returns the room it takes at the top of the first section.
-  // Photos page header: the logo in the top left corner on every section, its links in a row
-  // beside it. They shrink a little to fit a narrow window; with still no room (tiny phones),
-  // the links go under the logo. Returns the room the header takes at the top of the first section.
+  // Photos page, first section: the logo big and centered at the top (on the other sections it's
+  // small in the top left corner), with the icons on its left. The icons sit in a row, or in a
+  // column if a row doesn't fit (phones). Returns the room taken at the top of the first section.
   function fitLogo(page) {
     const ov = page.overlay, inner = $(".hero-inner", page.body);
     if (!ov || !page.reelSlot || !inner) return 0;
     const H = page.body.clientHeight, W = page.body.clientWidth;
-    const logoH = Math.round(clamp(Math.min(H * 0.075, W * 0.11), 34, 58));
-    ov.style.setProperty("--logo-h", logoH + "px");
+    const big = Math.round(clamp(Math.min(H * 0.17, W * 0.3), 44, 140));
+    const small = Math.round(clamp(innerHeight * 0.06, 30, 48));
+    const pad = Math.round(clamp(H * 0.028, 8, 22));
     const img = $(".overlay-logo img", ov);
     const ratio = img && (img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : (+img.getAttribute("width") || 0) / (+img.getAttribute("height") || 1));
-    const logoW = Math.round(ratio ? logoH * ratio : logoH * 2);
-    ov.style.setProperty("--logo-w", logoW + "px");
-    let room = 12 + logoH;
-    const links = $(".hero-links", ov), dots = $(".pager-dots", ov);
-    if (links) {
-      // room for them: from the logo to the dots (down the right edge)
-      const dotsW = dots ? dots.offsetWidth + 18 : 16;
-      const avail = W - (14 + logoW + 16) - dotsW;
-      links.classList.remove("is-under");
-      let size = clamp(W * 0.016, 15, 21);
-      links.style.setProperty("--link-size", size + "px");
-      while (links.scrollWidth > avail && size > 13) {
-        size -= 1;
-        links.style.setProperty("--link-size", size + "px");
-      }
-      if (links.scrollWidth > avail) {
-        links.style.setProperty("--link-size", "15px");
-        links.classList.add("is-under");
-        room += links.offsetHeight + 6;
-      }
+    const logoW = Math.round(ratio ? big * ratio : big * 2);
+    for (const el of [ov, inner]) {
+      el.style.setProperty("--logo-h", big + "px");
+      el.style.setProperty("--logo-w", logoW + "px");
+      el.style.setProperty("--logo-top", pad + "px");
     }
-    const pad = Math.round(clamp(H * 0.022, 8, 18));
-    room += pad;
+    ov.style.setProperty("--logo-small", (small / big).toFixed(4));
+    ov.classList.add("has-home-logo");
+    page.win.style.setProperty("--head-h", (12 + small) + "px");   // (the other sections start below the small logo)
+    const icons = $(".hero-icons", inner);
+    if (icons) {
+      const size = Math.round(clamp(big * 0.3, 26, 42));
+      icons.style.setProperty("--icon", size + "px");
+      icons.classList.remove("is-column");
+      const room = (W - logoW) / 2 - clamp(W * 0.03, 12, 40) - 10;
+      if (icons.offsetWidth > room) icons.classList.add("is-column");
+    }
+    const room = big + pad * 2;
     inner.style.setProperty("--logo-room", room + "px");
-    page.win.style.setProperty("--head-h", (12 + logoH) + "px");   // (the other sections start below it)
     return room;
   }
   /* ---------- text around a window (a page's border_text) ----------

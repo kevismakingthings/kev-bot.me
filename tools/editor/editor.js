@@ -688,12 +688,12 @@
       if (p.type === "photos") {
         const by = k => fields.filter(f => k.includes(f.key));
         main.append(
-          group("Header and section 1: logo, links and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "reel", "reel_speed"]), base),
+          group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "reel", "reel_speed"]), base),
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
           group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
           group("Section 4: contact, at the bottom", by(["cta_heading", "hero_info", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base),
-          group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks"]), base));
+          group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
       } else {
         main.append(group("Content", fields, base));
       }
