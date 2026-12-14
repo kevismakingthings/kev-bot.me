@@ -1539,68 +1539,131 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
 }
 
-/* a big window: pricing and the form are scaled up to fill it (site.js: initFit sets --fit) */
-.pricing-inner > *, .reviews-inner > *, .inquiry-inner > * { zoom: var(--fit, 1); }
+/* a big window: reviews and pricing are scaled up to fill it (site.js: initFit sets --fit) */
+.pricing-inner > *, .reviews-inner > * { zoom: var(--fit, 1); }
 
 /* room under the logo floating at the window's top left */
 .has-full-reel .reviews-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
 .has-full-reel .pricing-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
 
-/* the inquiry form: XP-style text boxes, two columns in a wide window, one on a phone */
-.inquiry-inner {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100%;
-  max-width: calc(50rem * var(--fit, 1));
-  margin: 0 auto;
-  padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
+/* "book a shoot…" under pricing opens the inquiry dialog */
+.pricing-book { margin: 1.1rem 0 0; }
+.pricing-book .btn { padding: 8px 24px; font-size: 15px; }
+
+/* ==========================================================
+   INQUIRY DIALOG: a Windows XP form dialog over the photos page
+   (site.js opens it with showModal; without JavaScript it shows at the page's end)
+   ========================================================== */
+.inquiry-dialog {
+  width: min(540px, calc(100vw - 20px));
+  max-width: none;
+  max-height: calc(100dvh - 20px);
+  margin: auto;
+  overflow: visible;
+  color: #000;
+  font: 13px/1.35 var(--font-ui);
 }
-.has-full-reel .inquiry-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
-.inquiry-intro { max-width: 40rem; margin: 0 0 1.1rem; color: #444; font-size: 15px; line-height: 1.6; }
-.inquiry-form { margin: 0; }
-.inquiry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
-.inquiry-grid .field-wide { grid-column: 1 / -1; }
-.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.field > span { font: 400 13px/1.2 var(--font-ui); color: #333; }
-.field b { color: #b6381a; font-weight: 700; }
-.field input, .field select, .field textarea {
+.inquiry-dialog:not([open]) { display: none; }
+html:not(.js) .inquiry-dialog { display: flex; position: static; margin: 24px auto; }
+.inquiry-dialog::backdrop { background: rgba(20, 28, 10, .38); }
+.inquiry-dialog[open] { animation: inq-in .22s cubic-bezier(.16, 1, .3, 1); }
+@keyframes inq-in { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .inquiry-dialog[open] { animation: none; } }
+.inquiry-dialog .titlebar .title { font-size: 15px; }
+.inquiry-dialog .close { width: 23px; height: 23px; }
+.inquiry-dialog .close svg { width: 11px; height: 11px; }
+
+.inq-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--face);
+  border: 1px solid var(--frame-inner);
+}
+/* the white strip at the top, like an XP wizard's: what this is, and a picture on the right */
+.inq-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px 12px 18px;
+  background: #fff;
+  border-bottom: 1px solid #aca899;
+  box-shadow: 0 1px #fff;
+}
+.inq-banner h2 { margin: 0 0 3px; font: 700 13px/1.3 var(--font-ui); }
+.inq-banner h2::first-letter { text-transform: uppercase; }
+.inq-banner p { margin: 0 0 0 14px; color: #333; }
+.inq-art { flex: none; width: 46px; height: 46px; }
+.inq-logo { flex: none; width: auto; height: 66px; max-width: 36%; object-fit: contain; }
+
+.inquiry-form { margin: 0; padding: 12px 14px 14px; }
+/* group boxes: the etched frame with its title sitting on the line */
+.xp-group {
+  margin: 0 0 10px;
+  padding: 6px 12px 10px;
+  border: 1px solid #d0d0bf;
+  border-radius: 3px;
+  box-shadow: inset 1px 1px #fff, 1px 1px #fff;
+}
+.xp-group legend { padding: 0 4px; color: #0046d5; }
+.xp-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 7px; }
+.xp-row-tall { align-items: start; }
+.xp-row-tall .xp-label { padding-top: 4px; }
+.xp-label { white-space: nowrap; }
+.xp-label b { color: #c1272d; font-weight: 400; }
+.xp-row input, .xp-row select, .xp-row textarea {
   width: 100%;
   min-width: 0;
-  padding: 7px 9px;
-  border: 1px solid #7f9db9;              /* the XP text box */
+  height: 23px;
+  padding: 2px 5px;
+  border: 1px solid #7f9db9;          /* the XP text box */
   border-radius: 0;
   background: #fff;
-  color: var(--ink);
-  font: 15px/1.3 var(--font-ui);          /* (16px+ on phones, below: no zooming in on focus) */
+  color: #000;
+  font: 13px/1.2 var(--font-ui);
   box-sizing: border-box;
 }
-.field textarea { resize: vertical; min-height: 5.5em; }
-.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid #f6c35d; outline-offset: 0; border-color: #c08a1f; }
-.field input:user-invalid, .field textarea:user-invalid { border-color: #b6381a; }
-.inquiry-send { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
-.inquiry-send .btn { padding: 9px 30px; font-size: 15px; }
-.inquiry-send .btn:disabled { opacity: .6; cursor: progress; }
-.inquiry-status { margin: 0; color: #555; font-size: 14px; }
+.xp-row textarea { height: auto; min-height: 76px; padding: 4px 5px; resize: vertical; line-height: 1.35; }
+.xp-row select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 22px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='19'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c2d3fc'/%3E%3Cstop offset='1' stop-color='%23a3bdf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='.5' y='.5' width='16' height='18' rx='2' fill='url(%23g)' stroke='%23b8cbf3'/%3E%3Cpath d='M5 8l3.5 3.5L12 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E") right 1px center / 17px 19px no-repeat,
+    #fff;
+}
+.xp-row input:focus, .xp-row select:focus, .xp-row textarea:focus { outline: none; border-color: #3169c6; box-shadow: 0 0 0 1px #c3d3fd; }
+.xp-row input:user-invalid, .xp-row textarea:user-invalid { border-color: #c1272d; }
+.xp-row input::placeholder, .xp-row textarea::placeholder { color: #9a9a90; }
+
+/* OK / Cancel along the bottom right; the default button has the blue ring */
+.xp-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 12px; }
+.xp-buttons .btn { min-width: 75px; padding: 4px 12px; font: 13px var(--font-ui); }
+.xp-buttons .btn.is-default { box-shadow: inset 0 0 0 1px #98b8ea, inset -1px 1px #cee7ff, inset 1px -1px #6982ee; border-color: #003c74; }
+.xp-buttons .btn:disabled { opacity: .6; cursor: progress; }
+.inquiry-status { flex: 1; margin: 0; color: #555; }
 .inquiry-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.inquiry-thanks {
-  padding: 1.25rem 1.5rem;
-  border: 2px dashed #aaa99f;
-  background: #fffef4;
-  font: 400 clamp(18px, 2.2vw, 24px)/1.4 var(--font-pixel);
-  outline: none;
-}
-.inquiry-thanks p { margin: 0; }
-.inquiry-error { margin: 12px 0 0; color: #b6381a; font-size: 14px; }
-@media (max-height: 820px) {
-  .inquiry-grid { gap: 8px 16px; }
-  .field input, .field select, .field textarea { padding: 5px 8px; }
-  .field textarea { min-height: 4.2em; }
-}
-@container win (max-width: 560px) {
-  .inquiry-grid { grid-template-columns: 1fr; }
-  .inquiry-inner { padding-left: 16px; padding-right: 40px; }
-  .field input, .field select, .field textarea { font-size: 16px; }
+.inquiry-error { margin: 2px 0 0; color: #c1272d; }
+
+/* sent: an XP information message in the form's place */
+.inquiry-thanks { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 22px 20px 16px; outline: none; }
+.inquiry-thanks[hidden] { display: none; }
+.inquiry-thanks p { margin: 0; font-size: 14px; }
+.inquiry-thanks .xp-buttons { grid-column: 1 / -1; justify-content: center; }
+.inq-info { width: 32px; height: 32px; }
+
+/* a phone: labels above their boxes, bigger text (16px: no zooming in on focus) */
+@media (max-width: 480px) {
+  .inq-banner p { margin-left: 0; }
+  .inq-art { width: 38px; height: 38px; }
+  .inq-logo { height: 40px; }
+  .xp-row { grid-template-columns: 1fr; gap: 3px; margin-top: 8px; }
+  .xp-row-tall .xp-label { padding-top: 0; }
+  .xp-row input, .xp-row select, .xp-row textarea { height: 32px; font-size: 16px; }
+  .xp-row textarea { height: auto; min-height: 96px; }
+  .xp-buttons .btn { min-width: 0; flex: 1; padding: 7px 12px; font-size: 15px; }
 }
 
 /* about me: your intro, big, filling the window (its photos pop up all around it): a large

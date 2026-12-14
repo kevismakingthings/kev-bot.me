@@ -190,7 +190,7 @@ PAGE_FIELDS = {
         F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
         F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
         F("instagram_url", "text", "Instagram address", "where the instagram icon goes (opens in a new tab)", ""),
-        F("book_label", "text", "? icon's name", 'the ? icon goes to the inquiry form; shown when you point at it ("" hides it)',
+        F("book_label", "text", "? icon's name", 'the ? icon opens the inquiry form; shown when you point at it ("" hides it)',
           "Contact me / Book a Shoot"),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
@@ -224,7 +224,7 @@ PAGE_FIELDS = {
         F("popup_feature_size", "number", "Featured photo's size", "the featured one (feature = true): its height beside the heading, in heading letters", 1.3, step=0.05),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
           blank_before=True, above_note="The page is full-window sections you scroll (or swipe) between, each snapping into place: the\n"
-                                        "reel, what I shoot, reviews, pricing, about me, and the inquiry form. A dot for each, at the top right."),
+                                        "reel, what I shoot, reviews, pricing and about me. A dot for each, at the top right. (The inquiry form pops up as a window.)"),
         F("services", "services", "What you shoot (the dial)", "", [],
           above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
                      "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
@@ -254,7 +254,7 @@ PAGE_FIELDS = {
                "and the address shown if the form fails and on the order-tracking page. Leave it out to use your "
                "site email; empty hides it."),
         F("cta_subject", "text", "Email subject", "the subject those emails start with"),
-        F("inquiry_heading", "text", "Inquiry section's name", 'the last section: a form to book a shoot ("" = no form)', "book a shoot",
+        F("inquiry_heading", "text", "Inquiry form's title", 'a pop-up window with a form to book a shoot; also its title and the button under pricing ("" = no form)', "book a shoot",
           blank_before=True,
           help="The last section: a form for booking a shoot (name, email, phone, kind of shoot, date, where, and a "
                "message). What people send lands in Netlify (Forms, in the site's dashboard), which can email each one "

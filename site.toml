@@ -91,7 +91,7 @@ portfolio_label = "portfolio"             # shown when you point at its icon, le
 portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio icon goes (opens in a new tab)
 instagram_label = "instagram"             # shown when you point at its icon, left of the logo ("" hides it)
 instagram_url = "https://www.instagram.com/kev_bots_shots/"  # where the instagram icon goes (opens in a new tab)
-book_label = "Contact me / Book a Shoot"  # the ? icon goes to the inquiry form; shown when you point at it ("" hides it)
+book_label = "Contact me / Book a Shoot"  # the ? icon opens the inquiry form; shown when you point at it ("" hides it)
 hero_title = "shots"                      # shown by its dot (top right) when you point at it
 # The scrolling reel. Click a photo to see it full size.
 #   photo  file name in originals/ (or a web copy already in assets/img)
@@ -153,7 +153,7 @@ popup_flip_s = 4                          # seconds before the one photo glitche
 popup_feature_size = 3.25                 # the featured one (feature = true): its height beside the heading, in heading letters
 
 # The page is full-window sections you scroll (or swipe) between, each snapping into place: the
-# reel, what I shoot, reviews, pricing, about me, and the inquiry form. A dot for each, at the top right.
+# reel, what I shoot, reviews, pricing and about me. A dot for each, at the top right. (The inquiry form pops up as a window.)
 services_heading = "what I shoot"         # the section with the dial; shown by its dot
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
 # photo_mobile (optional) is shown instead on phones, and on tablets held upright.
@@ -192,7 +192,7 @@ cta_phone = "(949)-459-4238"              # left of the logo, and on order track
 cta_email = "shots@kev-bot.me"            # left of the logo, the email icon, the form, order tracking (leave out = the site email)
 cta_subject = "Booking a shoot"           # the subject those emails start with
 
-inquiry_heading = "book a shoot"          # the last section: a form to book a shoot ("" = no form)
+inquiry_heading = "book a shoot"          # a pop-up window with a form to book a shoot; also its title and the button under pricing ("" = no form)
 inquiry_intro = "Tell me a little about what you have in mind, and I'll get back to you with dates and a quote."  # a line or two above the form
 inquiry_send = "send"
 inquiry_thanks = "Thanks! I'll get back to you within a day or two."  # shown once the form is sent

@@ -1156,7 +1156,7 @@
   // then scaled up (style.css: --fit, up to twice) as far as the room around it allows, so on a
   // large screen they fill the window instead of sitting small in the middle of it.
   function initFit(body) {
-    const blocks = $$(".pricing-inner, .reviews-inner, .inquiry-inner", body);
+    const blocks = $$(".pricing-inner, .reviews-inner", body);
     if (!blocks.length) return;
     const fit = () => {
       for (const el of blocks) {
@@ -1243,6 +1243,7 @@
 
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
+    for (const dlg of $$("dialog.inquiry-dialog", body)) initInquiryDialog(dlg);
     initPricing(body);
     initFit(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
@@ -2996,8 +2997,51 @@
   }
 
   /* ---------- the inquiry form (photos page) ----------
-     Sent to Netlify (which keeps it under Forms and can email it on) without leaving the page;
-     then the thank-you message takes the form's place. If it fails, the form stays filled in. */
+     An XP-style dialog over the page: the ? icon by the logo, "book a shoot…" under pricing, or
+     a #kbsp/inquire link opens it (a modal <dialog>: the page behind can't be used meanwhile).
+     It's moved to the document's end so its clicks, drags and keys never reach the page's pager. */
+  let inquiryDialog = null;
+  function initInquiryDialog(dlg) {
+    if (dlg._inquiry || typeof dlg.showModal !== "function") return;
+    dlg._inquiry = true;
+    if (inquiryDialog && inquiryDialog !== dlg) inquiryDialog.remove();
+    inquiryDialog = dlg;
+    document.body.appendChild(dlg);
+    for (const type of ["pointerdown", "wheel", "touchstart"])
+      dlg.addEventListener(type, e => e.stopPropagation(), { passive: true });
+    dlg.addEventListener("keydown", e => {
+      e.stopPropagation();                      // Esc closes the dialog, not the page behind it
+      if (e.key === "Escape") { e.preventDefault(); closeInquiry(); }
+    });
+    dlg.addEventListener("cancel", e => { e.preventDefault(); closeInquiry(); });
+    dlg.addEventListener("click", e => {
+      if (e.target.closest("[data-close-inquiry]")) { e.preventDefault(); closeInquiry(); }
+      else if (e.target === dlg) {              // a click on the dimmed page around it
+        const r = dlg.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeInquiry();
+      }
+    });
+  }
+  function openInquiry() {
+    const dlg = inquiryDialog;
+    if (!dlg || dlg.open) return !!dlg;
+    const form = $(".inquiry-form", dlg), thanks = $(".inquiry-thanks", dlg), oops = $(".inquiry-error", dlg);
+    if (form && thanks && !thanks.hidden) { thanks.hidden = true; form.hidden = false; }   // sent before: a fresh form
+    if (oops) oops.hidden = true;
+    dlg._back = document.activeElement;
+    dlg.showModal();
+    const first = $("input:not([type=hidden]):not([tabindex='-1'])", dlg);
+    if (first && matchMedia("(hover: hover)").matches) first.focus({ preventScroll: true });   // (no keyboard popping up on phones)
+    else $(".inq-body", dlg).scrollTop = 0;
+    return true;
+  }
+  function closeInquiry() {
+    const dlg = inquiryDialog;
+    if (!dlg || !dlg.open) return;
+    dlg.close();
+    const back = dlg._back;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+  }
   function initInquiry(form) {
     if (form._inquiry) return;
     form._inquiry = true;
@@ -3018,7 +3062,7 @@
         if (!res.ok) throw new Error(res.status);
         form.hidden = true;
         thanks.hidden = false;
-        thanks.focus({ preventScroll: true });
+        ($("button", thanks) || thanks).focus({ preventScroll: true });
         form.reset();
       } catch (err) {
         status.textContent = "";
@@ -3029,16 +3073,10 @@
       }
     });
   }
-  // a button that goes to one of the photos page's sections (the ? icon by the logo: the inquiry form)
+  // the ? icon by the logo and "book a shoot…" open the inquiry dialog
   document.addEventListener("click", e => {
-    const a = e.target.closest && e.target.closest("[data-go-section]");
-    const page = a && PAGES[current];
-    if (!page || !page.pager) return;
-    const secs = $$(".pager > .snap-section", page.body);
-    const k = secs.findIndex(s => s.id === "section-" + a.dataset.goSection);
-    if (k < 0) return;
-    e.preventDefault();
-    page.pager.goTo(k);
+    const a = e.target.closest && e.target.closest("[data-open-inquiry]");
+    if (a && openInquiry()) e.preventDefault();
   });
 
   /* ---------- photos page: one full-window section at a time ----------
@@ -3279,6 +3317,7 @@
   function goSection(page, sec) {
     if (!page || !sec) return;
     if (!page.pager) { page.wantSection = sec; return; }
+    if (sec === "inquire") { openInquiry(); return; }     // the inquiry form is a dialog now
     const secs = $$(".pager > .snap-section", page.body);
     const k = secs.findIndex(s => s.id === "section-" + sec);
     if (k > 0) page.pager.goTo(k, { instant: true });
@@ -3319,6 +3358,7 @@
   }
 
   function closeWindow() {
+    closeInquiry();
     const page = PAGES[current];
     if (!page) return;
     if (viewer.isOpen) viewer.close();

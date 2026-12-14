@@ -733,7 +733,7 @@
           group("Section 5: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
           group("Section 5: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base),
           group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
-          group("Section 6: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
+          group("Inquiry form (pop-up window)", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
       } else {
         main.append(group("Content", fields, base));
       }

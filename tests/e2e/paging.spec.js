@@ -13,25 +13,31 @@ test("up and down keys move between sections", async ({ page }, info) => {
     await settle(page);
     seen.push(await current(page));
   }
-  expect(seen).toEqual(["section-shoot", "section-pricing", "section-shoot", "section-pricing", "section-shots"]);
+  expect(seen).toEqual(["section-shoot", "section-reviews", "section-shoot", "section-reviews", "section-shots"]);
 });
 
-test("typing in the form doesn't change section", async ({ page }, info) => {
+test("typing in the inquiry dialog doesn't move the page behind it", async ({ page }, info) => {
   test.skip(kind(info).touch, "keyboards: desktop only");
-  await openPhotos(page, "inquire");
-  const field = page.locator("#section-inquire textarea, #section-inquire input[type=text]").first();
-  await field.click();
+  await openPhotos(page);
+  await page.locator(".sub-window .icon-book").click();
+  const dlg = page.locator("dialog.inquiry-dialog");
+  await expect(dlg).toHaveJSProperty("open", true);
+  await dlg.locator("textarea").click();
   await page.keyboard.type("hello");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("PageDown");
   await page.waitForTimeout(600);
-  expect(await current(page)).toBe("section-inquire");
+  expect(await current(page)).toBe("section-shots");
+  await page.keyboard.press("Escape");                  // closes the dialog, not the page
+  await expect(dlg).toHaveJSProperty("open", false);
+  await expect(page.locator(".sub-window.is-open")).toBeVisible();
 });
 
 test("the dots go to their sections", async ({ page }) => {
   await openPhotos(page);
   const dots = page.locator(".pager-dot");
-  const ids = ["section-shots", "section-shoot", "section-pricing", "section-about", "section-inquire"];
+  const ids = ["section-shots", "section-shoot", "section-reviews", "section-pricing", "section-about"];
   for (const k of [2, 4, 1, 0]) {
     await dots.nth(k).click();
     await settle(page);

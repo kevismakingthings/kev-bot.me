@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 002ab1ac4ab0] -->
+<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build bd25d8aab400] -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -23,7 +23,7 @@
               <h1 class="shots-logo"><img src="/assets/img/kbsp_logo.png" alt="kev_bot’s shots!" width="634" height="350"></h1>
             </div>
             <address class="hero-contact"><a href="mailto:shots@kev-bot.me?subject=Booking%20a%20shoot">shots@kev-bot.me</a><a href="tel:9494594238">(949)-459-4238</a></address>
-            <nav class="hero-icons" aria-label="Find me"><a class="hero-icon icon-instagram" href="https://www.instagram.com/kev_bots_shots/" target="_blank" rel="noopener" aria-label="instagram" title="instagram"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle class="dot" cx="17.3" cy="6.7" r="1.15"/></svg></a><a class="hero-icon icon-portfolio" href="https://kbsp.pic-time.com/client" target="_blank" rel="noopener" aria-label="portfolio" title="portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.8" cy="10" r="1.7"/><path d="M3.5 17.5l5.2-5 3.8 3.6 3-2.8 5 4.6"/></svg></a><a class="hero-icon icon-email" href="mailto:shots@kev-bot.me?subject=Booking%20a%20shoot" aria-label="email" title="email"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.8 6.6l8.2 6.6 8.2-6.6"/></svg></a><a class="hero-icon icon-book" href="#section-inquire" data-go-section="inquire" aria-label="Contact me / Book a Shoot" title="Contact me / Book a Shoot"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4"/><circle class="dot" cx="12" cy="17.3" r="1.15"/></svg></a></nav>
+            <nav class="hero-icons" aria-label="Find me"><a class="hero-icon icon-instagram" href="https://www.instagram.com/kev_bots_shots/" target="_blank" rel="noopener" aria-label="instagram" title="instagram"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle class="dot" cx="17.3" cy="6.7" r="1.15"/></svg></a><a class="hero-icon icon-portfolio" href="https://kbsp.pic-time.com/client" target="_blank" rel="noopener" aria-label="portfolio" title="portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.8" cy="10" r="1.7"/><path d="M3.5 17.5l5.2-5 3.8 3.6 3-2.8 5 4.6"/></svg></a><a class="hero-icon icon-email" href="mailto:shots@kev-bot.me?subject=Booking%20a%20shoot" aria-label="email" title="email"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.8 6.6l8.2 6.6 8.2-6.6"/></svg></a><a class="hero-icon icon-book" href="#inquiry" data-open-inquiry aria-label="Contact me / Book a Shoot" title="Contact me / Book a Shoot"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4"/><circle class="dot" cx="12" cy="17.3" r="1.15"/></svg></a></nav>
             <div class="reel-slot">
               <section class="reel" aria-label="Sample shots" style="--reel-time: 312s">
                 <div class="reel-row">
@@ -130,6 +130,7 @@
               <button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-kbsp-fine"><span class="price-name">good to know</span></button>
               <div class="price-body" id="price-kbsp-fine"><div class="price-inner"><ul class="price-notes"><li>A deposit holds your date (for weddings, a retainer). The rest is due before your shoot.</li><li>Travel beyond about 25 miles, weekends and holidays may add a fee.</li><li>Rush editing is available for a fee.</li></ul></div></div>
             </div>
+            <p class="pricing-book"><a class="btn" href="#inquiry" data-open-inquiry>book a shoot…</a></p>
           </div>
         </section>
         <section class="snap-section about-section" id="section-about" data-title="about me" aria-label="about me">
@@ -158,33 +159,6 @@
             </div>
           </div>
         </section>
-        <section class="snap-section inquire-section" id="section-inquire" data-title="book a shoot" aria-label="book a shoot">
-          <div class="section-inner inquiry-inner">
-            <h2>book a shoot</h2>
-            <p class="inquiry-intro">Tell me a little about what you have in mind, and I'll get back to you with dates and a quote.</p>
-            <form class="inquiry-form" name="inquiry" method="POST" action="/" data-netlify="true" netlify-honeypot="company">
-              <input type="hidden" name="form-name" value="inquiry">
-              <p class="inquiry-trap" aria-hidden="true"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
-              <div class="inquiry-grid">
-                <label class="field"><span>name <b aria-hidden="true">*</b></span><input name="name" required autocomplete="name"></label>
-                <label class="field"><span>email <b aria-hidden="true">*</b></span><input name="email" type="email" required autocomplete="email"></label>
-                <label class="field"><span>phone</span><input name="phone" type="tel" autocomplete="tel"></label>
-                <label class="field"><span>kind of shoot</span><select name="shoot"><option>weddings</option><option>proposals / engagements</option><option>family events</option><option>portraits</option><option>pet shoots</option><option>maternity shoots</option><option>something else</option></select></label>
-                <label class="field"><span>date (if you have one)</span><input name="date" type="date"></label>
-                <label class="field"><span>where</span><input name="location" placeholder="city or venue"></label>
-                <label class="field field-wide"><span>tell me about it <b aria-hidden="true">*</b></span><textarea name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
-              </div>
-              <div class="inquiry-send">
-                <button class="btn" type="submit">send</button>
-                <p class="inquiry-status" role="status" aria-live="polite"></p>
-              </div>
-            </form>
-            <div class="inquiry-thanks" hidden tabindex="-1">
-              <p>Thanks! I'll get back to you within a day or two.</p>
-            </div>
-            <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="mailto:shots@kev-bot.me?subject=Booking%20a%20shoot">shots@kev-bot.me</a>.</p>
-          </div>
-        </section>
         </div>
         <nav class="pager-dots" aria-label="Sections">
           <button type="button" class="pager-dot" data-go="0" aria-label="shots"><span class="dot-label">shots</span></button>
@@ -192,8 +166,51 @@
           <button type="button" class="pager-dot" data-go="2" aria-label="kind words"><span class="dot-label">kind words</span></button>
           <button type="button" class="pager-dot" data-go="3" aria-label="pricing"><span class="dot-label">pricing</span></button>
           <button type="button" class="pager-dot" data-go="4" aria-label="about me"><span class="dot-label">about me</span></button>
-          <button type="button" class="pager-dot" data-go="5" aria-label="book a shoot"><span class="dot-label">book a shoot</span></button>
         </nav>
+        <dialog class="window inquiry-dialog" id="inquiry" aria-labelledby="inquiry-title">
+          <div class="titlebar">
+            <svg class="title-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="4" width="17" height="12" rx="1.5" fill="#fffbe9" stroke="#6b5a26"/><path d="M2.2 4.8l7.8 6 7.8-6" fill="none" stroke="#6b5a26" stroke-width="1.2"/></svg>
+            <span class="title" id="inquiry-title">book a shoot</span>
+            <button class="close" type="button" data-close-inquiry aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg></button>
+          </div>
+          <div class="inq-body">
+            <div class="inq-banner">
+              <div>
+                <h2>book a shoot</h2>
+                <p>Tell me a little about what you have in mind, and I'll get back to you with dates and a quote.</p>
+              </div>
+              <img class="inq-logo" src="/assets/img/kbsp_logo.png" alt="" width="634" height="350">
+            </div>
+            <form class="inquiry-form" name="inquiry" method="POST" action="/" data-netlify="true" netlify-honeypot="company">
+              <input type="hidden" name="form-name" value="inquiry">
+              <p class="inquiry-trap" aria-hidden="true"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+              <fieldset class="xp-group">
+                <legend>About you</legend>
+                <label class="xp-row" for="inq-name"><span class="xp-label"><u>N</u>ame: <b aria-hidden="true">*</b></span><input id="inq-name" name="name" required autocomplete="name"></label>
+                <label class="xp-row" for="inq-email"><span class="xp-label"><u>E</u>mail: <b aria-hidden="true">*</b></span><input id="inq-email" name="email" type="email" required autocomplete="email"></label>
+                <label class="xp-row" for="inq-phone"><span class="xp-label"><u>P</u>hone:</span><input id="inq-phone" name="phone" type="tel" autocomplete="tel"></label>
+              </fieldset>
+              <fieldset class="xp-group">
+                <legend>The shoot</legend>
+                <label class="xp-row" for="inq-shoot"><span class="xp-label"><u>K</u>ind of shoot:</span><select id="inq-shoot" name="shoot"><option>weddings</option><option>proposals / engagements</option><option>family events</option><option>portraits</option><option>pet shoots</option><option>maternity shoots</option><option>something else</option></select></label>
+                <label class="xp-row" for="inq-date"><span class="xp-label"><u>D</u>ate:</span><input id="inq-date" name="date" type="date"></label>
+                <label class="xp-row" for="inq-location"><span class="xp-label"><u>W</u>here:</span><input id="inq-location" name="location" placeholder="city or venue"></label>
+                <label class="xp-row xp-row-tall" for="inq-message"><span class="xp-label"><u>T</u>ell me about it: <b aria-hidden="true">*</b></span><textarea id="inq-message" name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
+              </fieldset>
+              <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="mailto:shots@kev-bot.me?subject=Booking%20a%20shoot">shots@kev-bot.me</a>.</p>
+              <div class="xp-buttons">
+                <p class="inquiry-status" role="status" aria-live="polite"></p>
+                <button class="btn is-default" type="submit">send</button>
+                <button class="btn" type="button" data-close-inquiry>Cancel</button>
+              </div>
+            </form>
+            <div class="inquiry-thanks" hidden tabindex="-1">
+              <svg class="inq-info" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#2c6ed5" stroke="#163f8f"/><path d="M5 13a12 12 0 0 1 22 0c-6-2.5-16-2.5-22 0z" fill="#fff" opacity=".3"/><circle cx="16" cy="9.5" r="2.1" fill="#fff"/><path d="M13 14h4.2v9H19v2h-6v-2h1.6v-7H13z" fill="#fff"/></svg>
+              <p>Thanks! I'll get back to you within a day or two.</p>
+              <div class="xp-buttons"><button class="btn is-default" type="button" data-close-inquiry>OK</button></div>
+            </div>
+          </div>
+        </dialog>
         <p class="ring-text" data-arrows><span class="ring-unit">frame <svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false"><path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg><span class="sr-only">to</span> feeling</span></p>
       </div>
     </div>
