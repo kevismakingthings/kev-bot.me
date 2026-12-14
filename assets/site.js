@@ -2305,8 +2305,8 @@
   // corner in the others (followLayers moves it between the two as the sections slide).
   // Returns the room it takes at the top of the first section.
   // Photos page, first section: the logo big and centered at the top (on the other sections it's
-  // small in the top left corner), with the icons on its left. The icons sit in a row, or in a
-  // column if a row doesn't fit (phones). Returns the room taken at the top of the first section.
+  // small in the top left corner), with your email and phone on its left and the icons on its right.
+  // The email and phone, then the icons, go in rows under the logo if they don't fit beside it (phones). Returns the room taken at the top of the first section.
   function fitLogo(page) {
     const ov = page.overlay, inner = $(".hero-inner", page.body);
     if (!ov || !page.reelSlot || !inner) return 0;
@@ -2325,22 +2325,35 @@
     ov.style.setProperty("--logo-small", (small / big).toFixed(4));
     ov.classList.add("has-home-logo");
     page.win.style.setProperty("--head-h", (12 + small) + "px");   // (the other sections start below the small logo)
+    const side = (W - logoW) / 2 - clamp(W * 0.03, 12, 40) - 10;   // the room on each side of the logo
+    const contact = $(".hero-contact", inner);
+    let below = 0;
+    if (contact) {
+      contact.classList.remove("is-below");
+      let fs = Math.round(clamp(big * 0.24, 16, 30));
+      contact.style.setProperty("--contact-size", fs + "px");
+      while (fs > 15 && contact.offsetWidth > side) contact.style.setProperty("--contact-size", --fs + "px");
+      if (contact.offsetWidth > side) {
+        contact.classList.add("is-below");
+        contact.style.setProperty("--contact-size", "16px");
+        below = contact.offsetHeight + 8;
+      }
+    }
     const icons = $(".hero-icons", inner);
     if (icons) {
       const size = Math.round(clamp(big * 0.3, 26, 42));
       icons.style.setProperty("--icon", size + "px");
-      icons.classList.remove("is-column");
-      const room = (W - logoW) / 2 - clamp(W * 0.03, 12, 40) - 10;
-      if (icons.offsetWidth > room) {
-        icons.classList.add("is-column");
-        // a column no taller than the logo's band (a little smaller each try)
-        for (let s = size; s > 18 && icons.offsetHeight > big + pad * 2 - 8; ) {
-          s -= 2;
-          icons.style.setProperty("--icon", s + "px");
-        }
+      icons.classList.remove("is-below");
+      icons.style.removeProperty("--below-top");
+      const dotsW = page.overlay && $(".pager-dots", page.overlay) ? 36 : 0;   // (the dots are on that side too)
+      if (icons.offsetWidth > side - dotsW) {   // no room beside the logo (phones): a row under it
+        icons.classList.add("is-below");
+        icons.style.setProperty("--icon", "24px");
+        icons.style.setProperty("--below-top", pad + big + 8 + below + "px");
+        below += icons.offsetHeight + 8;
       }
     }
-    const room = big + pad * 2;
+    const room = big + pad * 2 + below;
     inner.style.setProperty("--logo-room", room + "px");
     return room;
   }

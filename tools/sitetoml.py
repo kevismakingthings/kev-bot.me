@@ -228,11 +228,13 @@ PAGE_FIELDS = {
         F("pricing", "pricing", "Price list", "", [],
           help="Each group is one card: a name, a short note, and rows of what it is and what it costs."),
         F("pricing_notes", "lines", "Fine print", "", [], help="Short notes under the price cards (deposits, travel…)."),
-        F("cta_phone", "text", "Business phone", 'on the order-tracking page ("" hides it)', blank_before=True,
-          help="Shown on the order-tracking page. Leave it empty to hide it."),
-        F("cta_email", "text", "Business email", "the email icon, the form and order tracking (leave out = the site email)",
-          help="Where the email icon by the logo writes to, and the address shown if the form fails and on the "
-               "order-tracking page. Leave it out to use your site email."),
+        F("cta_phone", "text", "Business phone", 'left of the logo, and on order tracking ("" hides it)', blank_before=True,
+          help="Shown left of the logo in the first section (tap to call) and on the order-tracking page. "
+               "Leave it empty to hide it."),
+        F("cta_email", "text", "Business email", "left of the logo, the email icon, the form, order tracking (leave out = the site email)",
+          help="Shown left of the logo in the first section (tap to email); also where the email icon writes to, "
+               "and the address shown if the form fails and on the order-tracking page. Leave it out to use your "
+               "site email; empty hides it."),
         F("cta_subject", "text", "Email subject", "the subject those emails start with"),
         F("inquiry_heading", "text", "Inquiry section's name", 'the last section: a form to book a shoot ("" = no form)', "book a shoot",
           blank_before=True,

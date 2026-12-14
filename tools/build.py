@@ -938,7 +938,7 @@ def page_content(p):
     reel = "\n".join("              " + box for box in p["reel"])
     seconds = max(10, round(p["reel_speed"] * max(1, len(p["reel"]))))
     box = ' class="intro-box"' if p["intro_outline"] else ""
-    # icons on the logo's left (in the first section: they slide away with it): instagram,
+    # icons on the logo's right (in the first section: they slide away with it): instagram,
     # portfolio, email, and a ? that goes to the inquiry form
     form_on = bool(p["inquiry_heading"])
     reach_email = p["cta_email"] or p["email"]
@@ -954,6 +954,13 @@ def page_content(p):
         icons.append(f'<a class="hero-icon icon-book" href="#section-inquire" data-go-section="inquire" aria-label="{esc(label)}" '
                      f'title="{esc(label)}">{HERO_ICONS["book"]}</a>')
     hero_icons = ("\n            <nav class=\"hero-icons\" aria-label=\"Find me\">" + "".join(icons) + "</nav>") if icons else ""
+    # on the logo's left: your business email and phone (tap to email / call)
+    lines = []
+    if p["cta_email"]:
+        lines.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}">{esc(p["cta_email"])}</a>')
+    if p["cta_phone"]:
+        lines.append(f'<a href="tel:{esc(re.sub(r"[^\d+]", "", p["cta_phone"]))}">{esc(p["cta_phone"])}</a>')
+    hero_contact = ("\n            <address class=\"hero-contact\">" + "".join(lines) + "</address>") if lines else ""
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -962,7 +969,7 @@ def page_content(p):
     sections.append(("shots", p["hero_title"], f'''<div class="hero-inner">
             <div class="shots-hero">
               {hero}
-            </div>{hero_icons}
+            </div>{hero_contact}{hero_icons}
             <div class="reel-slot">
               <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
                 <div class="reel-row">

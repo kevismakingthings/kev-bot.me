@@ -174,8 +174,8 @@ pricing_notes = [
   "Rush editing is available for a fee.",
 ]
 
-cta_phone = "(949)-459-4238"              # on the order-tracking page ("" hides it)
-cta_email = "shots@kev-bot.me"            # the email icon, the form and order tracking (leave out = the site email)
+cta_phone = "(949)-459-4238"              # left of the logo, and on order tracking ("" hides it)
+cta_email = "shots@kev-bot.me"            # left of the logo, the email icon, the form, order tracking (leave out = the site email)
 cta_subject = "Booking a shoot"           # the subject those emails start with
 
 inquiry_heading = "book a shoot"          # the last section: a form to book a shoot ("" = no form)

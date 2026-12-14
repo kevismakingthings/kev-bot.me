@@ -97,13 +97,15 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
     there for the other sections. Back at the top it grows back into the center. It's always above
     everything (so are the dots). Clicking it goes back to the reel.
-  - **icons on the logo's left** (first section only; they slide away with it): instagram (opening
+  - **your email and phone on the logo's left** (`cta_email`, `cta_phone`; first section only, tap to
+    email / call; under the logo on a phone, where there's no room beside it).
+  - **icons on the logo's right** (first section only; they slide away with it): instagram (opening
     `instagram_url`), portfolio (`portfolio_url`), both in a new tab, and email (writing to `cta_email`, with
     `cta_subject` as the subject), then a **?** that slides down to the inquiry form (only with a form;
     `book_label`, "Contact me / Book a Shoot", is its name). `instagram_label` / `portfolio_label` /
     `book_label` are their names, shown when you point at them and read out by screen readers; leave a name
     or link empty to hide that icon. In a row beside
-    the logo, or in a column on a phone.
+    the logo, or under it on a phone.
   - **the reel:** its photos fill the window under the logo, down to near its bottom. They glide to the
     left; when the page opens, the reel slides in from the window's right side and eases into its glide,
     the photos popping in one after another. As a photo leaves the window (from half of it past the side),
@@ -157,9 +159,8 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     shows up there after a deploy, turn on form detection on that page and deploy again. A hidden trap
     field catches most spam bots.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
-  editor's **Section 4: contact** group) show side by side under your lines in the contact block, unless
-  those lines already have them (then they're not repeated). They're tappable on phones.
-  Leave `cta_phone` empty to hide it.
+  editor's **Contact details** group) show on the logo's left in the first section, tappable on phones.
+  Leave either empty to hide it.
 - **`alt`** describes the photo for people using screen readers. In the reel it's also the photo
   viewer's title. Clicking a reel photo opens it full size in a window shaped exactly like the photo.
   Visitors can also drag the reel with the mouse or swipe it with a finger; it glides on its own otherwise.
