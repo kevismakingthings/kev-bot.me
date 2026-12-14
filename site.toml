@@ -171,8 +171,9 @@ reviews_heading = "kind words"            # testimonials, between what I shoot a
 #   name   who wrote it, as on Google     text   what they wrote (a blank line starts a paragraph)
 #   shoot  what you shot (optional)       date   when, e.g. "2026-12" (optional, not shown)
 reviews = [
-  { name = "rodrigo", shoot = "wedding", stars = 5, date = "2026-12", text = "Kevin did such an amazing job as our wedding photographer! The photos turned out absolutely…" },
-  { name = "Celine Thanh Truc", shoot = "70th birthday", stars = 5, date = "2026-12", text = "We had a great experience working with Kevin! We hired him to photograph my aunt’s 70th birthday…" },
+  { name = "Client name", shoot = "wedding", stars = 5, text = "Placeholder: paste a 5-star review from Google here." },
+  { name = "Client name", shoot = "family event", stars = 5, text = "Placeholder: paste a 5-star review from Google here." },
+  { name = "Client name", shoot = "portraits", stars = 5, text = "Placeholder: paste a 5-star review from Google here." },
 ]
 reviews_link = ""                         # a link under the quotes, e.g. your Google reviews ("" = none)
 reviews_link_label = "read more on Google"
@@ -182,7 +183,7 @@ pricing_intro = """
 Starting rates for Orange County and nearby. Every shoot is a little different, so tell me what you have in mind and I'll put together a quote.
 """
 pricing_notes = [
-  "A deposit holds your date (for weddings, a retainer). The rest is due before your gallery is delivered.",
+  "A deposit holds your date (for weddings, a retainer). The rest is due before your shoot.",
   "Travel beyond about 25 miles, weekends and holidays may add a fee.",
   "Rush editing is available for a fee.",
 ]
