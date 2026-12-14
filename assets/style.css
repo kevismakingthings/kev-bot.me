@@ -1439,10 +1439,13 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   flex-direction: column;
   justify-content: center;
   min-height: 100%;
-  max-width: 66rem;
+  max-width: calc(66rem * var(--fit, 1));
   margin: 0 auto;
   padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
 }
+
+/* a big window: pricing and the form are scaled up to fill it (site.js: initFit sets --fit) */
+.pricing-inner > *, .inquiry-inner > * { zoom: var(--fit, 1); }
 
 /* room under the logo floating at the window's top left */
 .has-full-reel .pricing-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
@@ -1453,7 +1456,7 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   flex-direction: column;
   justify-content: center;
   min-height: 100%;
-  max-width: 50rem;
+  max-width: calc(50rem * var(--fit, 1));
   margin: 0 auto;
   padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
 }

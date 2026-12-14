@@ -129,6 +129,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
+    On a big screen it scales up (up to twice its size) to fill the window; so does the inquiry form.
     On a phone each card folds to one row, its name and its first price as written (so put the starting
     price first), and a tap opens it; one card is open at a time. The fine print folds the same way, under
     "good to know".

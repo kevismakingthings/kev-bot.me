@@ -1152,6 +1152,34 @@
     });
   }
 
+  // Pricing and the inquiry form grow with a big window: each is laid out at its normal size,
+  // then scaled up (style.css: --fit, up to twice) as far as the room around it allows, so on a
+  // large screen they fill the window instead of sitting small in the middle of it.
+  function initFit(body) {
+    const blocks = $$(".pricing-inner, .inquiry-inner", body);
+    if (!blocks.length) return;
+    const fit = () => {
+      for (const el of blocks) {
+        el.style.setProperty("--fit", "1");
+        const sec = el.closest(".snap-section") || body, cs = getComputedStyle(el);
+        const availH = sec.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const padW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        const availW = sec.clientWidth - padW, natW = el.clientWidth - padW;
+        let natH = 0;
+        for (const k of el.children) {
+          const ks = getComputedStyle(k);
+          natH += k.offsetHeight + parseFloat(ks.marginTop) + parseFloat(ks.marginBottom);
+        }
+        if (availH <= 0 || natW <= 0 || natH <= 0) continue;
+        const k = clamp(Math.min(availW / natW, (availH * 0.94) / natH), 1, 2);
+        el.style.setProperty("--fit", k.toFixed(3));
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(body);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
+
   // Price cards: on phones (a window 480px wide or less) each card folds to its name and first
   // price, and a tap opens it, one at a time, so the list fits without scrolling. Wider, the
   // cards are always open and their names are plain headings (the button is disabled).
@@ -1192,6 +1220,7 @@
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
     initPricing(body);
+    initFit(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
     for (const track of tracks) {
@@ -1874,7 +1903,16 @@
       entering = -1;
     };
     layers.forEach(l => l.addEventListener("animationend", e => { if (e.animationName === "photo-reveal" && layers.indexOf(l) === entering) settle(); }));
+    // load every photo (the one this screen shows: phone or desktop) up front, so a wipe never
+    // reveals one that's still loading
+    let warm = false;
+    const preload = () => {
+      if (warm) return;
+      warm = true;
+      for (const img of $$("img", panel)) if (getComputedStyle(img).display !== "none") img.loading = "eager";
+    };
     return {
+      preload,
       show(i) {
         if (!layers[i] || i === (entering >= 0 ? entering : base)) return;
         if (entering >= 0) layers[entering].classList.remove("is-entering");   // cut short: drop the half-revealed one
@@ -1934,11 +1972,12 @@
     };
     const click = t => { const c = 1.25; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // ease out, a hair past
     function stepTo(k, now = performance.now()) {
+      photos.show((((k % n) + n) % n) % n0);   // its photo wipes in as the dial heads there, with its name
       const dist = Math.abs(k - pos);
       tween = { from: pos, to: k, start: now, dur: reduceMotion ? 0 : SETTINGS.dialStepMs * (1 + 0.32 * Math.min(3, dist)) };
       wake();
     }
-    // fully on an item and stopped: now its photo wipes in
+    // fully on an item and stopped (its photo is already wiping in: stepTo; after a drag, now)
     function settle(now) {
       pos = ((Math.round(pos) % n) + n) % n;
       settledAt = now;
@@ -1999,6 +2038,7 @@
       raf = 0;
       const shown = dial.isConnected && (!win || win.classList.contains("is-open")) && !dial.closest(".snap-section:not(.is-current)");
       if (!shown) { last = 0; return; }        // sleeps while its window or tab is closed
+      photos.preload();
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       if (!last && !tween) settledAt = now;      // just woke up (window opened, section arrived): a full rest first
       last = now;
@@ -2313,7 +2353,7 @@
       introAt = performance.now() + 140;
       v = 0;
       if (track.closest(".reel-layer")) { enterAt = performance.now(); enterFrom = DIR * row.clientWidth; }   // from past the edge it glides away from
-      staggerTiles(offset);                    // (where they'll be once it's in)
+      staggerTiles(offset, distance);          // (where they'll be once it's in, and where the launch carries it)
       reel.classList.remove("is-entering");
       void reel.offsetWidth;                   // restart the entrance animation
       reel.classList.add("is-entering");
@@ -2324,12 +2364,15 @@
 
     // back on the first section: the photos in view pop in again (no launch)
     // the pop-in order: the photos in view, leading edge first (the side it glides toward)
-    function staggerTiles(shift) {
+    // Photos out of view (and out of the launch's reach) pop in straight away, off screen, so
+    // one gliding in from the side is never held back as an empty gap.
+    function staggerTiles(shift, ahead = 0) {
       const w = row.clientWidth, base = track.children[0] ? track.children[0].offsetLeft : 0;
+      const lo = DIR < 0 ? -ahead : 0, hi = DIR > 0 ? w + ahead : w;
       let n = 0;
       [...track.children].map(el => [el, el.offsetLeft - base - shift, el.offsetWidth])
         .sort((a, b) => DIR < 0 ? b[1] - a[1] : a[1] - b[1])
-        .forEach(([el, x, tw]) => el.style.setProperty("--i", x + tw > 0 && x < w ? Math.min(n++, 14) : 14));
+        .forEach(([el, x, tw]) => el.style.setProperty("--i", x + tw > lo && x < hi ? Math.min(n++, 14) : 0));
     }
     function pop() {
       if (reduceMotion) return;
@@ -2856,7 +2899,10 @@
     }
     function goTo(i, opts = {}) {
       i = clamp(i, 0, sections.length - 1);
-      if (setIndex(i) && !opts.instant) arrive(sections[i]);
+      // a section a drag has already pulled into view just slides the rest of the way: its
+      // content is on screen, so restarting its entrance would make it jump and blink
+      const inView = Math.abs(y - i * H()) < H() * 0.9;
+      if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
       const dur = reduceMotion || opts.instant ? 0 : SETTINGS.sectionMs * (opts.snapBack ? 0.55 : 1);
       anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic };
       if (!raf) raf = requestAnimationFrame(tick);
