@@ -1096,6 +1096,7 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 .pop[hidden] { display: none; }
 .pop.is-hover { z-index: 1; }
 .pop-grow, .pop-zoom, .pop-card { position: absolute; inset: 0; }
+.pop-grow { will-change: transform, opacity; }   /* (its own layer throughout: no repaint when the grow ends) */
 .pop-zoom { perspective: 700px; transform: scale(var(--hz, 1)); transition: transform var(--popup-zoom, .55s) cubic-bezier(.16, 1, .3, 1); }
 .pop-card {
   overflow: hidden;

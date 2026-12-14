@@ -1340,13 +1340,24 @@
     function source(it) {
       const img = $("img", it.tile);
       if (img) return img.complete && img.naturalWidth ? img : null;
-      if (!it.phCanvas) {
-        const c = document.createElement("canvas"), w = 240, h = Math.round(240 * it.el.offsetHeight / (it.el.offsetWidth || 1)) || 240;
-        c.width = w; c.height = h;
+      const W = it.el.offsetWidth || 1, H = it.el.offsetHeight || 1;
+      if (!it.phCanvas || it.phCanvas.cssW !== W || it.phCanvas.cssH !== H) {
+        // drawn like the placeholder box itself (its stripes and its small name), so handing over
+        // to the box at the end of the sharpening changes nothing
+        const k = 2, c = document.createElement("canvas");
+        c.width = Math.round(W * k); c.height = Math.round(H * k); c.cssW = W; c.cssH = H;
         const g = c.getContext("2d");
-        g.fillStyle = "#d4d0c8"; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#6b675e"; g.font = "16px Tahoma, Verdana, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillText(photoName(it.tile), w / 2, h / 2, w - 20);
+        g.scale(k, k);
+        g.fillStyle = "#d4d0c8"; g.fillRect(0, 0, W, H);
+        g.save();
+        g.beginPath(); g.rect(0, 0, W, H); g.clip();
+        g.translate(0, H); g.rotate(-Math.PI / 4);        // 45deg stripes: 12px clear, 12px a touch darker
+        g.fillStyle = "rgba(0, 0, 0, .05)";
+        const L = W + H;
+        for (let x = -L; x < L; x += 24) g.fillRect(x, -L, 12, 2 * L);
+        g.restore();
+        g.fillStyle = "#6b675e"; g.font = "11px Tahoma, Verdana, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(photoName(it.tile), W / 2, H / 2, W - 16);
         it.phCanvas = c;
       }
       return it.phCanvas;
@@ -1455,7 +1466,7 @@
         it.el.style.height = h + "px";
         it.el.style.opacity = "";
         it.el.style.pointerEvents = "";
-        it.card.style.boxShadow = "";
+        it.card.style.boxShadow = POP_SHADOW;   // (its resting shadow from the start: nothing changes when the animation ends)
         it.cv.width = it.cv.height = 0;
         const delay = T.delayMs + i * T.staggerMs;
         if (reduceMotion) {
@@ -1466,7 +1477,9 @@
         }
         // grows in place with one ease-out, never past full size: its height leads its width a
         // little (a hint of stretch), both arriving at 100% together
-        const opts = { duration: T.inMs, delay, fill: "both" };
+        // (fill "backwards": held at the start during the delay, then simply over: its last frame is
+        // the resting style already set, so nothing is cancelled or swapped when it ends)
+        const opts = { duration: T.inMs, delay, fill: "backwards" };
         const grow = it.grow.animate([
           { offset: 0,   opacity: 0, transform: "scale(.15, .22)", easing: "cubic-bezier(.2, .7, .3, 1)" },
           { offset: .15, opacity: 1 },
@@ -1478,10 +1491,7 @@
           { offset: 1,   boxShadow: POP_SHADOW },
         ], opts);
         grow.finished.then(() => {
-          if (my !== gen) return;
-          grow.cancel(); lift.cancel();
-          it.card.style.boxShadow = POP_SHADOW;
-          it.el.classList.add("is-in");
+          if (my === gen) it.el.classList.add("is-in");
         }, () => {});
         if (pixelate(it, 19)) it.el.classList.add("is-pix");   // blocks from the start, until it sharpens
         timers.push(setTimeout(() => sharpen(it, my), delay));
