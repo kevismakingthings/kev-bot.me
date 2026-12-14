@@ -2090,7 +2090,7 @@
     src.remove();
     const id = "ring-path-" + (++ringIds);
     // its own layer beside the window (not in it: it doesn't scale open with the window, it
-    // sweeps in round it instead)
+    // fades in round it instead)
     const ring = document.createElement("div");
     ring.className = "win-ring is-hidden";
     ring.setAttribute("aria-hidden", "true");
@@ -2101,7 +2101,7 @@
     win.classList.add("has-ring");
     const svg = $("svg", ring), path = $("path", ring), text = $("text", ring), arrowBox = $(".ring-arrows", ring);
     const mEl = $(".ring-m", ring);
-    let P = 0, L = 0, offset = 0, v = 0, last = 0, raf = 0, startAt = 0, key = "", sweepAt = -1, pos = "";
+    let P = 0, L = 0, offset = 0, v = 0, last = 0, raf = 0, startAt = 0, key = "", pos = "";
     let arrowAt = [], arrowEls = [], textAt = [], textEls = [], aw = 0, band = 0, geo = null, lift = 0;
     function measure(str) {                     // a run of text's length, in the ring's font
       const t = document.createElementNS(SVGNS, "text");
@@ -2209,22 +2209,15 @@
       const k = x + "," + y;
       if (k !== pos) { pos = k; ring.style.left = x + "px"; ring.style.top = y + "px"; }
     }
-    const SWEEP_MS = 520, SWEEP_SOFT = 70;      // the sweep in: how long, and how soft its leading edge (degrees)
     function frame(now) {
       raf = 0;
       if (!win.isConnected || !win.classList.contains("is-open")) {
         last = 0;
         ring.classList.add("is-hidden");
-        ring.classList.remove("is-entering", "is-sweeping");
-        sweepAt = -1;
+        ring.classList.remove("is-entering");
         return;
       }
       place();
-      if (sweepAt >= 0) {                       // fading in clockwise from the top, round the window
-        const t = clamp((now - sweepAt) / SWEEP_MS, 0, 1), e = 1 - Math.pow(1 - t, 2.2);
-        ring.style.setProperty("--sweep", (e * (360 + SWEEP_SOFT)).toFixed(1) + "deg");
-        if (t >= 1) { sweepAt = -1; ring.classList.remove("is-sweeping"); }
-      }
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       const g = win._glide = win._glide || {};
@@ -2238,17 +2231,15 @@
       raf = requestAnimationFrame(frame);
     }
     const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-    function intro() {                          // the window opening: it sweeps in, starting still, and eases into its glide
+    function intro() {                          // the window opening: it fades in all at once, starting still, and eases into its glide
       layout();
       place();
       v = 0;
       startAt = performance.now() + 140;
-      ring.classList.remove("is-hidden", "is-entering", "is-sweeping");
+      ring.classList.remove("is-hidden", "is-entering");
       if (!reduceMotion) {
-        ring.style.setProperty("--sweep", "0deg");
-        void ring.offsetWidth;                  // (restart the bounce)
-        ring.classList.add("is-entering", "is-sweeping");
-        sweepAt = performance.now() + 60;
+        void ring.offsetWidth;                  // (restart the fade-in)
+        ring.classList.add("is-entering");
       }
       wake();
     }

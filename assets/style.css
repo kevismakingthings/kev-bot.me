@@ -1553,10 +1553,6 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
 .ring-m { position: absolute; width: 0; height: var(--ring-m); }   /* (site.js reads the band's size off this) */
 .ring-svg { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 50% 50%; }
 .win-ring.is-entering .ring-svg { animation: ring-in .62s cubic-bezier(.33, 1, .68, 1) 60ms both; }
-.win-ring.is-sweeping .ring-svg {
-  -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, #000 calc(var(--sweep, 0deg) - 70deg), transparent var(--sweep, 0deg));
-  mask-image: conic-gradient(from 0deg at 50% 50%, #000 calc(var(--sweep, 0deg) - 70deg), transparent var(--sweep, 0deg));
-}
 @keyframes ring-in {
   0%   { transform: scale(.95); opacity: 0; }
   35%  { opacity: 1; }
