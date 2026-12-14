@@ -2490,6 +2490,21 @@
     if (page) page.pager = api;
     setIndex(0);
     apply();
+    if (page && page.wantSection) {             // a deep link (#kbsp/inquire) asked for a section
+      const sec = page.wantSection;
+      page.wantSection = null;
+      goSection(page, sec);
+    }
+  }
+
+  // Show one of a page's sections at once (e.g. "inquire" for #kbsp/inquire). Before the page's
+  // content has loaded, it is remembered and done once the pager is ready.
+  function goSection(page, sec) {
+    if (!page || !sec) return;
+    if (!page.pager) { page.wantSection = sec; return; }
+    const secs = $$(".pager > .snap-section", page.body);
+    const k = secs.findIndex(s => s.id === "section-" + sec);
+    if (k > 0) page.pager.goTo(k, { instant: true });
   }
 
   function openPage(id) {
@@ -2564,12 +2579,14 @@
     }
   }
 
-  // Old links still work, e.g. /#photos and /#gallery open the photos page (#kbsp)
+  // Old links still work, e.g. /#photos and /#gallery open the photos page (#kbsp).
+  // #<page>/<section> opens a page on one of its sections, e.g. /#kbsp/inquire (the inquiry form).
   const ALIASES = SETTINGS.aliases || {};
-  const pageFromHash = () => {
-    let id = "";
-    try { id = decodeURIComponent(location.hash.slice(1)); } catch (err) { /* malformed address */ }
-    return Object.prototype.hasOwnProperty.call(ALIASES, id) ? ALIASES[id] : id;
+  const hashParts = () => {
+    let raw = "";
+    try { raw = decodeURIComponent(location.hash.slice(1)); } catch (err) { /* malformed address */ }
+    const [id, sec = ""] = raw.split("/");
+    return [Object.prototype.hasOwnProperty.call(ALIASES, id) ? ALIASES[id] : id, sec];
   };
 
   function syncFromUrl() {
@@ -2578,10 +2595,11 @@
     const st = history.state;
     const wantsViewer = st && st.viewer != null;
     if (viewer.isOpen && !wantsViewer) viewer.close();
-    const id = pageFromHash();
+    const [id, sec] = hashParts();
     if (PAGES[id]) {
       if (location.hash !== "#" + id) history.replaceState(st, "", "#" + id);   // old #photos -> #kbsp
       openPage(id);
+      goSection(PAGES[id], sec);
       if (wantsViewer && !viewer.isOpen) viewer.open(st.viewer, false);
     } else if (current) closeWindow();
   }
@@ -2665,7 +2683,8 @@
 
     // A link straight to a page (kev-bot.me/kbsp, or /#kbsp): no BIOS or splash, and no HOME
     // entrance either; once it's loaded, that page's window opens (HOME waits behind it)
-    const deep = PAGES[pageFromHash()] ? pageFromHash() : "";
+    const [deepId, deepSection] = hashParts();
+    const deep = PAGES[deepId] ? deepId : "";
     const logoEl = bios && $(".splash-logo", bios);
     const logoReady = deep ? null : loadImage(logoEl && logoEl.dataset.src);
     try {
@@ -2701,6 +2720,7 @@
       history.replaceState(null, "", cleanUrl());
       history.pushState({ page: deep }, "", "#" + deep);
       openPage(deep);
+      goSection(PAGES[deep], deepSection);
       return;
     }
     try {
@@ -2716,11 +2736,12 @@
     typing.start();
 
     // Deep link (e.g. /#about or a redirect from /about/)
-    const id = pageFromHash();
+    const [id, sec] = hashParts();
     if (PAGES[id]) {
       history.replaceState(null, "", cleanUrl());
       history.pushState({ page: id }, "", "#" + id);
       openPage(id);
+      goSection(PAGES[id], sec);
     } else if (location.hash) {
       history.replaceState(null, "", cleanUrl());
     }
