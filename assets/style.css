@@ -860,7 +860,7 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
 .pager.is-paged > .snap-section.is-arriving .price-card { animation: card-pop .6s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(120ms + var(--n, 0) * 90ms); }
 .price-card:nth-child(2) { --n: 1; } .price-card:nth-child(3) { --n: 2; } .price-card:nth-child(4) { --n: 3; }
 .price-card:nth-child(5) { --n: 4; } .price-card:nth-child(6) { --n: 5; }
-.pager.is-paged > .snap-section.is-arriving .section-inner > .price-notes { animation-delay: 520ms; }
+.pager.is-paged > .snap-section.is-arriving .section-inner > .price-fine { animation-delay: 520ms; }
 .pager.is-paged > .snap-section.is-arriving .section-inner > .about-me { animation: none; }
 .pager.is-paged > .snap-section.is-arriving .about-me > :first-child { animation: section-slide-right .8s cubic-bezier(.16, 1, .3, 1) both; }
 .pager.is-paged > .snap-section.is-arriving .about-me > :last-child { animation: section-slide-left .8s cubic-bezier(.16, 1, .3, 1) 90ms both; }
@@ -1233,6 +1233,40 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
   background: linear-gradient(180deg, #fff, #f6f5ef);
 }
 .price-card h3 { margin: 0 0 4px; font: 700 21px/1.2 var(--font-title); color: #0a2a7c; }
+/* the card's name is a button that folds the card on phones (site.js: initPricing); wider, it is just the heading */
+.price-toggle { all: unset; display: block; width: 100%; box-sizing: border-box; font: inherit; color: inherit; }
+.price-toggle:disabled { cursor: auto; }
+.price-peek, .price-fine > .price-toggle { display: none; }
+@container win (max-width: 480px) {      /* phones: every card folds to one row, name and first price; a tap opens it */
+  .pricing-inner .price-intro { margin: 0 0 .8rem; font-size: 14px; line-height: 1.5; }
+  .pricing-inner .price-grid { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .pricing-inner .price-card { padding: 0 14px; }
+  .pricing-inner .price-card h3 { margin: 0; font-size: 18px; }
+  .price-toggle { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .pricing-inner .price-fine { margin-top: 10px; }
+  .pricing-inner .price-fine > .price-toggle { display: flex; padding: 4px 0; font-size: 14px; color: #555; }
+  .price-fine > .price-toggle::after { width: 5px; height: 5px; border-color: #555; }
+  .price-fine .price-notes { margin: 6px 0 0; font-size: 13px; line-height: 1.45; }
+  .price-toggle:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  .price-name { flex: 1; min-width: 0; }
+  .price-peek { display: inline; font: 700 15px/1.2 var(--font-title); color: var(--select); white-space: nowrap; }
+  .price-toggle::after {
+    content: ""; flex: none; align-self: center; width: 7px; height: 7px; margin: 0 2px 4px 2px;
+    border: solid #0a2a7c; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .25s ease;
+  }
+  .is-open > .price-toggle::after, .is-open > h3 > .price-toggle::after { transform: translateY(3px) rotate(-135deg); }
+  .price-card.is-open .price-peek { visibility: hidden; }
+  .price-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
+  .price-inner { min-height: 0; overflow: hidden; }
+  .price-inner > .price-rows { padding-bottom: 5px; }
+  .pricing-inner .price-note { margin: -3px 0 4px; font-size: 13px; }
+  .pricing-inner .price-rows div { padding: 5px 0; }
+  .pricing-inner h2 { margin-bottom: .3rem; }
+}
+@media (max-height: 700px) {             /* small phones: a smaller intro, so the folded cards fit */
+  @container win (max-width: 480px) { .pricing-inner .price-intro { font-size: 13px; line-height: 1.4; } }
+  .is-open > .price-body { grid-template-rows: 1fr; }
+}
 .price-note { margin: 0 0 10px; color: #555; font-size: 14px; line-height: 1.45; }
 .price-rows { margin: 0; }
 .price-rows div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px dotted #c9c7bb; }

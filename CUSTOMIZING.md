@@ -125,6 +125,9 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
+    On a phone each card folds to one row, its name and its first price as written (so put the starting
+    price first), and a tap opens it; one card is open at a time. The fine print folds the same way, under
+    "good to know".
   - **about me:** your photo and intro (`intro_…`) side by side (one above the other on a phone), with the
     contact block below it: the "interested?" heading, your few lines (`hero_info`: name, email, phone;
     an email address or phone number in them becomes a tap-to-email / tap-to-call link), then the button.

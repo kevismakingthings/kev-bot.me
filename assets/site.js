@@ -1152,8 +1152,46 @@
     });
   }
 
+  // Price cards: on phones (a window 480px wide or less) each card folds to its name and first
+  // price, and a tap opens it, one at a time, so the list fits without scrolling. Wider, the
+  // cards are always open and their names are plain headings (the button is disabled).
+  function initPricing(body) {
+    const cards = $$(".price-card, .price-fine", body);
+    if (!cards.length) return;
+    const toggles = cards.map(c => $(".price-toggle", c));
+    const setOpen = (card, open) => {
+      card.classList.toggle("is-open", open);
+      const t = $(".price-toggle", card);
+      if (!t.disabled) t.setAttribute("aria-expanded", String(open));
+    };
+    for (const card of cards) {
+      $(".price-toggle", card).addEventListener("click", () => {
+        const open = !card.classList.contains("is-open");
+        for (const c of cards) setOpen(c, c === card && open);
+        // on a small phone an opened card can run past the bottom: once it has unfolded, bring it into view
+        const sec = card.closest(".snap-section");
+        if (open && sec) setTimeout(() => {
+          const over = card.getBoundingClientRect().bottom - sec.getBoundingClientRect().bottom;
+          if (over > 0) sec.scrollBy({ top: over + 12, behavior: reduceMotion ? "auto" : "smooth" });
+        }, 300);
+      });
+    }
+    const fold = () => {
+      const phone = body.clientWidth > 0 && body.clientWidth <= 480;
+      for (const t of toggles) {
+        if (t.disabled === !phone) continue;
+        t.disabled = !phone;
+        if (phone) t.setAttribute("aria-expanded", String(t.closest(".price-card").classList.contains("is-open")));
+        else t.removeAttribute("aria-expanded");
+      }
+    };
+    fold();
+    if (typeof ResizeObserver === "function") new ResizeObserver(fold).observe(body);
+  }
+
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
+    initPricing(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
     for (const track of tracks) {
