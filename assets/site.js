@@ -2331,7 +2331,14 @@
       icons.style.setProperty("--icon", size + "px");
       icons.classList.remove("is-column");
       const room = (W - logoW) / 2 - clamp(W * 0.03, 12, 40) - 10;
-      if (icons.offsetWidth > room) icons.classList.add("is-column");
+      if (icons.offsetWidth > room) {
+        icons.classList.add("is-column");
+        // a column no taller than the logo's band (a little smaller each try)
+        for (let s = size; s > 18 && icons.offsetHeight > big + pad * 2 - 8; ) {
+          s -= 2;
+          icons.style.setProperty("--icon", s + "px");
+        }
+      }
     }
     const room = big + pad * 2;
     inner.style.setProperty("--logo-room", room + "px");
@@ -2569,7 +2576,7 @@
       }
     });
   }
-  // a button that goes to one of the photos page's sections (the inquiry button, "get in touch")
+  // a button that goes to one of the photos page's sections (the ? icon by the logo: the inquiry form)
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("[data-go-section]");
     const page = a && PAGES[current];
@@ -2583,7 +2590,7 @@
 
   /* ---------- photos page: one full-window section at a time ----------
      The sections slide past like pages: the wheel, a drag (mouse or finger, with some
-     resistance), the keyboard or the dots move one section; let go between two and it snaps
+     following it), the keyboard or the dots move one section; let go between two and it snaps
      to the nearer one. A section taller than the window scrolls inside itself first. */
   function initPager(pager, body, page) {
     if (pager._pager) return;
@@ -2594,7 +2601,7 @@
     body.classList.add("has-pager");
     let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
     const H = () => body.clientHeight || 1;
-    const RESIST = 0.85;                       // a drag moves the sections this much of the way (a little resistance)
+    const RESIST = 1;                          // a drag moves the sections this much of the way (1 = with the finger)
     const apply = () => { pager.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; };
     function setIndex(i) {
       const changed = i !== index;
@@ -2654,10 +2661,10 @@
       wheelSum += dy;
       clearTimeout(wheelReset);
       wheelReset = setTimeout(() => { wheelSum = 0; }, 220);
-      if (Math.abs(wheelSum) > 24) {
+      if (Math.abs(wheelSum) > 8) {        // (a light nudge is enough)
         const to = clamp(index + Math.sign(wheelSum), 0, sections.length - 1);
         wheelSum = 0;
-        if (to !== index) { goTo(to); wheelLock = now + SETTINGS.sectionMs * 0.85; }
+        if (to !== index) { goTo(to); wheelLock = now + SETTINGS.sectionMs * 0.6; }
       }
     }
     body.addEventListener("wheel", onWheel, { passive: false });
@@ -2724,8 +2731,8 @@
       const off = y - index * H();
       if (Math.abs(off) < 1 && was.inner && Math.abs(v) > 200) { fling = { v: -v, last: performance.now() }; if (!raf) raf = requestAnimationFrame(tick); return; }
       let to = index;
-      if (off > H() * 0.14 || v < -500) to = index + 1;
-      else if (off < -H() * 0.14 || v > 500) to = index - 1;
+      if (off > H() * 0.07 || v < -280) to = index + 1;          // a short drag or a light flick is enough
+      else if (off < -H() * 0.07 || v > 280) to = index - 1;
       to = clamp(to, 0, sections.length - 1);
       goTo(to, { snapBack: to === index });
     };
