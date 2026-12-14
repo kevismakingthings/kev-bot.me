@@ -1538,25 +1538,27 @@
       step(t0);
     }
 
-    // what they keep clear of: the about section's text, heading and contact lines (where they'll
-    // be once the section has slid in), the logo and dots, and the window's close button
+    // what they keep clear of: the about section's text and heading (where they'll be once the
+    // section has slid in to the top of the window), the dots, and the window's close button
     function keepOut(sec) {
-      const k = page.body.getBoundingClientRect().height / (page.body.offsetHeight || 1);   // (the window's scale)
-      const dy = page.pager ? (page.pager.offset() - sec.offsetTop) * k : 0;
+      const body = page.body, br = body.getBoundingClientRect();
+      const k = br.height / (body.offsetHeight || 1);   // (the window's scale)
+      // (from the boxes on screen, not offsetTop: browsers measure that from different places)
+      const dy = page.pager ? br.top + body.clientTop * k - sec.getBoundingClientRect().top : 0;
       const pad = 12, out = [];
       const add = (el, shift) => {
         if (!el || !el.offsetWidth) return;
+        // (where it'll rest: an entrance animation still running is read at its end, then put back)
+        const anims = el.getAnimations ? el.getAnimations() : [];
+        const was = anims.map(a => a.currentTime);
+        for (const a of anims) { const end = a.effect && a.effect.getComputedTiming().endTime; if (isFinite(end)) a.currentTime = end; }
         const q = el.getBoundingClientRect();
+        anims.forEach((a, i) => { a.currentTime = was[i]; });
         out.push({ l: q.left - pad, t: q.top + shift - pad, r: q.right + pad, b: q.bottom + shift + pad });
       };
-      for (const el of $$(".about-me > div > *", sec)) add(el, dy);
+      for (const el of $$(".about-me > div > *, .intro-logo", sec)) add(el, dy);
       const ov = page.overlay;
-      if (ov) {                                 // (the logo as it'll be: small, in the corner)
-        const was = ov.style.getPropertyValue("--p");
-        ov.style.setProperty("--p", 1);
-        for (const el of $$(".overlay-logo, .pager-dots", ov)) add(el, 0);
-        ov.style.setProperty("--p", was);
-      }
+      if (ov) for (const el of $$(".pager-dots", ov)) add(el, 0);   // (the photos-page logo is only on the first section)
       add($(".titlebar .close", page.win), 0);
       return out;
     }
@@ -1774,6 +1776,31 @@
     (page.win._extraFocus = page.win._extraFocus || []).push(layer);
     if (page.win._onTab) layer.addEventListener("keydown", page.win._onTab);
 
+    // (while the window is still opening, growing or moving, wait for it to settle: they're placed
+    // around the text where it will rest, which can only be measured once the window does)
+    let settleRaf = 0;
+    function whenSettled(sec) {
+      cancelAnimationFrame(settleRaf);
+      let last = "", same = 0, tries = 0;
+      const check = () => {
+        settleRaf = 0;
+        if (here !== sec || shown.length) return;
+        if (document.fonts && document.fonts.status !== "loaded" && tries < 120) {   // (the heading's size, and the logo's with it, depend on its font)
+          tries += 10;
+          document.fonts.ready.then(() => { if (!settleRaf) settleRaf = requestAnimationFrame(check); });
+          return;
+        }
+        const r = page.body.getBoundingClientRect();
+        const k = r.height / (page.body.offsetHeight || 1);
+        const now = [r.left, r.top, r.width, r.height].map(v => v.toFixed(1)).join();
+        same = now === last && Math.abs(k - 1) < 0.002 ? same + 1 : 0;
+        last = now;
+        if (same >= 2 || ++tries > 120) show(sec);
+        else settleRaf = requestAnimationFrame(check);
+      };
+      check();
+    }
+
     let here = null;                            // the section the page is on
     page.pops = {
       layer,
@@ -1781,7 +1808,7 @@
         here = sec;
         const about = sec && sec.id === "section-about";
         if (about) {
-          if (!shown.length) show(sec);
+          if (!shown.length) whenSettled(sec);
         } else {
           if (shown.length) hide();
           stopFlip();
@@ -1917,11 +1944,14 @@
     const all = st => { for (const sp of chars) set(sp, st); };
     const run = (ms, frame, done) => {
       cancelAnimationFrame(raf);
-      let t0 = 0;                               // (from the first frame drawn: arriving can hold up the first one)
+      // (its clock moves at most 50ms a frame: a frame held up by other work, like the photos
+      // being placed as you arrive, slows it down for a moment instead of skipping text)
+      let prev = 0, spent = 0;
       const tick = () => {
-        const now = performance.now();          // (not the frame's time stamp: it can predate a hold-up)
-        if (!t0) t0 = now;
-        const t = Math.min(1, (now - t0) / ms);
+        const now = performance.now();
+        if (prev) spent += Math.min(now - prev, 50);
+        prev = now;
+        const t = Math.min(1, spent / ms);
         frame(t);
         if (t < 1) raf = requestAnimationFrame(tick);
         else { raf = 0; if (done) done(); }

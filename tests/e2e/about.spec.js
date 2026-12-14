@@ -22,11 +22,33 @@ test("the blurb types in on arrival and out on leaving", async ({ page }) => {
   await page.waitForTimeout(150);
   s = await typing(page);
   expect(s.off, "still typing a moment after arriving").toBeGreaterThan(0);
-  await expect.poll(async () => (await typing(page)).off, { timeout: 2500 }).toBe(0);
+  // (about a second; longer while a slow machine is busy popping the photos in)
+  await expect.poll(async () => (await typing(page)).off, { timeout: 6000 }).toBe(0);
   // screen readers get the plain text
   await expect(page.locator("#section-about .intro-text + .sr-only")).toContainText(/\w{4,}/);
   await page.locator(".pager-dot").nth(2).click();
   await expect.poll(async () => (await typing(page)).off, { timeout: 1500 }).toBe(s.n);
+});
+
+test("the pop-up photos keep clear of the text, the heading and the logo", async ({ page }, info) => {
+  test.skip(kind(info).phone, "phones show one photo instead");
+  for (const from of ["", "pricing"]) {                 // (straight there, and sliding in)
+    if (from) { await openPhotos(page, from); await page.locator(".pager-dot").nth(3).click(); }
+    else await openPhotos(page, "about");
+    await page.waitForTimeout(3000);
+    const clash = await page.evaluate(() => {
+      const box = e => e.getBoundingClientRect();
+      const keep = [...document.querySelectorAll("#section-about #intro-heading, #section-about .intro-text, .intro-logo")].map(e => [e.className || e.id, box(e)]);
+      const out = [];
+      for (const p of document.querySelectorAll(".pop-layer .pop.is-in:not([hidden])")) {
+        const r = box(p);
+        for (const [name, k] of keep)
+          if (r.left < k.right - 2 && r.right > k.left + 2 && r.top < k.bottom - 2 && r.bottom > k.top + 2) out.push(`${p.getAttribute("aria-label")} covers ${name}`);
+      }
+      return out;
+    });
+    expect(clash, from ? "after sliding in" : "opened there").toEqual([]);
+  }
 });
 
 test("pointing at the logo tilts it without zooming; other photos zoom", async ({ page }, info) => {
