@@ -152,8 +152,8 @@ popup_glitch_s = 15                       # on average, seconds between one phot
 popup_flip_s = 4                          # seconds before the one photo glitches to the next
 popup_feature_size = 3.25                 # the featured one (feature = true): its height beside the heading, in heading letters
 
-# The page is five full-window sections you scroll (or swipe) between, each snapping into
-# place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right.
+# The page is full-window sections you scroll (or swipe) between, each snapping into place: the
+# reel, what I shoot, reviews, pricing, about me, and the inquiry form. A dot for each, at the top right.
 services_heading = "what I shoot"         # the section with the dial; shown by its dot
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
 # photo_mobile (optional) is shown instead on phones, and on tablets held upright.
@@ -165,6 +165,17 @@ services = [
   { name = "pet shoots", photo = "konka.jpg", photo_mobile = "konka2.jpg" },
   { name = "maternity shoots", photo = "jaxonedits_0021.jpg", photo_mobile = "jaxon1.jpg" },
 ]
+
+reviews_heading = "kind words"            # testimonials, between what I shoot and pricing; shown by its dot
+# Reviews from your Google Business Profile, shown as quotes. Only 5-star ones are shown (stars = 5).
+#   name   who wrote it, as on Google     text   what they wrote (a blank line starts a paragraph)
+#   shoot  what you shot (optional)       date   when, e.g. "2026-12" (optional, not shown)
+reviews = [
+  { name = "rodrigo", shoot = "wedding", stars = 5, date = "2026-12", text = "Kevin did such an amazing job as our wedding photographer! The photos turned out absolutely…" },
+  { name = "Celine Thanh Truc", shoot = "70th birthday", stars = 5, date = "2026-12", text = "We had a great experience working with Kevin! We hired him to photograph my aunt’s 70th birthday…" },
+]
+reviews_link = ""                         # a link under the quotes, e.g. your Google reviews ("" = none)
+reviews_link_label = "read more on Google"
 
 pricing_heading = "pricing"
 pricing_intro = """

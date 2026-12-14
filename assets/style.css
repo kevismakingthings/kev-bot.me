@@ -1382,6 +1382,81 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 .shoot-stage:has(.dial:not(.is-live)) { height: auto; }
 .dial:not(.is-live) .dial-list li { padding: 6px 0; }
 
+/* reviews (testimonials): a quote card per 5-star review, side by side; on phones, swipe through them */
+.reviews-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  max-width: calc(66rem * var(--fit, 1));
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
+}
+.reviews-intro { max-width: 44rem; margin: 0 0 1.5rem; color: #444; font-size: 15px; line-height: 1.6; }
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(min(var(--cards, 3), 3), minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.review-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 22px 22px 18px;
+  border: 1px solid #b9b8ad;
+  border-top: 4px solid var(--select);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fff, #f6f5ef);
+}
+.review-card::before {                   /* a big quotation mark behind the top right corner */
+  content: "\201C";
+  position: absolute;
+  top: -6px;
+  right: 14px;
+  font: 700 84px/1 Georgia, "Times New Roman", serif;
+  color: var(--select);
+  opacity: .16;
+  pointer-events: none;
+}
+.review-stars { color: #e8a317; font-size: 19px; letter-spacing: 2px; line-height: 1; text-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
+.review-text { flex: 1; margin: 0; font-size: 15.5px; line-height: 1.6; color: #222; }
+.review-text p { margin: 0; }
+.review-text p + p { margin-top: .7em; }
+.review-by { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; border-top: 1px dotted #c9c7bb; }
+.review-name { font: 700 17px/1.2 var(--font-title); color: #0a2a7c; }
+.review-shoot { color: #666; font-size: 13px; }
+.reviews-more { margin: 1.1rem 0 0; font-size: 14px; }
+.reviews-more a { color: var(--link, #0b5fd7); }
+@container win (max-width: 720px) {     /* narrower: two side by side, the rest under them */
+  .review-grid { grid-template-columns: repeat(min(var(--cards, 2), 2), minmax(0, 1fr)); }
+}
+@container win (max-width: 480px) {     /* phones: one card at a time; swipe sideways for the next */
+  .review-grid {
+    display: flex;
+    gap: 12px;
+    margin: 0 -40px 0 -16px;
+    padding: 4px 40px 10px 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 16px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: pan-x;               /* up/down swipes still turn the page (site.js) */
+  }
+  .review-grid::-webkit-scrollbar { display: none; }
+  .review-card { flex: 0 0 86%; scroll-snap-align: start; padding: 18px 18px 14px; }
+  .review-text { font-size: 15px; }
+}
+@media (max-height: 820px) {
+  .reviews-inner h2 { font-size: 28px; margin-bottom: .35rem; }
+  .reviews-intro { margin: 0 0 .8rem; }
+  .review-card { padding: 16px 18px 12px; }
+  .review-text { font-size: 14.5px; line-height: 1.5; }
+}
+
 /* pricing: one card per kind of shoot */
 .price-intro { max-width: 44rem; margin: 0 0 1.5rem; color: #444; font-size: 15px; line-height: 1.6; }
 /* all the cards in one row in a wide window, two by two in a narrower one, one under another on phones */
@@ -1465,9 +1540,10 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 }
 
 /* a big window: pricing and the form are scaled up to fill it (site.js: initFit sets --fit) */
-.pricing-inner > *, .inquiry-inner > * { zoom: var(--fit, 1); }
+.pricing-inner > *, .reviews-inner > *, .inquiry-inner > * { zoom: var(--fit, 1); }
 
 /* room under the logo floating at the window's top left */
+.has-full-reel .reviews-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
 .has-full-reel .pricing-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
 
 /* the inquiry form: XP-style text boxes, two columns in a wide window, one on a phone */
@@ -1622,7 +1698,7 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   .shoot-stage { height: clamp(320px, 58vh, 460px); }
 }
 @container win (max-width: 480px) {
-  .pricing-inner { padding-left: 16px; padding-right: 40px; }
+  .pricing-inner, .reviews-inner { padding-left: 16px; padding-right: 40px; }
   .about-me { padding-left: 16px; padding-right: 40px; }
   .about-me p, .intro-box p:first-child { font-size: 16.5px; line-height: 1.65; }
   .about-me .intro-text p, .about-me .intro-text p:first-child { font-size: 15px; line-height: 1.7; }

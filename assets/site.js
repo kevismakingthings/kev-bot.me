@@ -1152,11 +1152,11 @@
     });
   }
 
-  // Pricing and the inquiry form grow with a big window: each is laid out at its normal size,
+  // Reviews, pricing and the inquiry form grow with a big window: each is laid out at its normal size,
   // then scaled up (style.css: --fit, up to twice) as far as the room around it allows, so on a
   // large screen they fill the window instead of sitting small in the middle of it.
   function initFit(body) {
-    const blocks = $$(".pricing-inner, .inquiry-inner", body);
+    const blocks = $$(".pricing-inner, .reviews-inner, .inquiry-inner", body);
     if (!blocks.length) return;
     const fit = () => {
       for (const el of blocks) {

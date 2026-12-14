@@ -223,14 +223,24 @@ PAGE_FIELDS = {
         F("popup_flip_s", "number", "Phones: next photo", "seconds before the one photo glitches to the next", 4, step=0.5),
         F("popup_feature_size", "number", "Featured photo's size", "the featured one (feature = true): its height beside the heading, in heading letters", 1.3, step=0.05),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
-          blank_before=True, above_note="The page is five full-window sections you scroll (or swipe) between, each snapping into\n"
-                                        "place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right."),
+          blank_before=True, above_note="The page is full-window sections you scroll (or swipe) between, each snapping into place: the\n"
+                                        "reel, what I shoot, reviews, pricing, about me, and the inquiry form. A dot for each, at the top right."),
         F("services", "services", "What you shoot (the dial)", "", [],
           above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
                      "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
           help="The dial in the what-I-shoot section, in order. Each one's photo fills the section while it's in the middle. "
                "Each kind can have a second photo for phones (and tablets held upright), which have a tall screen: "
                "a tall photo usually fits better there."),
+        F("reviews_heading", "text", "Reviews section's name", "testimonials, between what I shoot and pricing; shown by its dot", "kind words",
+          blank_before=True),
+        F("reviews_intro", "longtext", "Reviews intro", "", rows=2, help=TEXT_HELP),
+        F("reviews", "reviews", "Reviews", "", [],
+          above_note="Reviews from your Google Business Profile, shown as quotes. Only 5-star ones are shown (stars = 5).\n"
+                     "  name   who wrote it, as on Google     text   what they wrote (a blank line starts a paragraph)\n"
+                     "  shoot  what you shot (optional)       date   when, e.g. \"2026-12\" (optional, not shown)",
+          help="Copy them from your Google Business Profile (Reviews). Only the ones with 5 stars are shown. No reviews: no section."),
+        F("reviews_link", "text", "All reviews link", 'a link under the quotes, e.g. your Google reviews ("" = none)'),
+        F("reviews_link_label", "text", "Its text", "", "read more on Google"),
         F("pricing_heading", "text", "Pricing section's name", "", "pricing", blank_before=True),
         F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
         F("pricing", "pricing", "Price list", "", [],

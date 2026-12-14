@@ -454,6 +454,7 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
+                     "reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
                      "popup_breathe", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"}   # (inquiry_button, popup_orbit_s, popup_breathe,
@@ -722,6 +723,24 @@ def read_page(sec, images, notes, site):
         p["instagram_label"] = sec.get("instagram_label", "instagram").strip()
         p["book_label"] = sec.get("book_label", "Contact me / Book a Shoot").strip()
         p["instagram_url"] = sec.get("instagram_url", "").strip()
+        p["reviews_heading"] = sec.get("reviews_heading", "kind words")
+        p["reviews_intro"] = sec.get("reviews_intro", "")
+        p["reviews_link"] = sec.get("reviews_link", "").strip()
+        p["reviews_link_label"] = sec.get("reviews_link_label", "read more on Google").strip()
+        if p["reviews_link"] and not re.match(r"https?://", p["reviews_link"]):
+            notes.error(f'{where}: reviews_link should be a web address (https://…).')
+        # testimonials: reviews from your Google Business Profile; only 5-star ones are shown
+        p["reviews"] = []
+        for j, raw in enumerate(sec.get("reviews", [], "list")):
+            if not isinstance(raw, dict):
+                notes.error(f'{where}: review {j + 1} should look like  {{ name = "Sam", text = "…", stars = 5 }}')
+                continue
+            rv = Section(raw, f"{where}, review {j + 1}", notes)
+            r = {"name": rv.get("name", "", required=True).strip(), "text": rv.get("text", "", required=True).strip(),
+                 "stars": rv.get("stars", 5, "int"), "shoot": rv.get("shoot", "").strip(), "date": rv.get("date", "").strip()}
+            rv.finish()
+            if r["stars"] == 5 and r["name"] and r["text"]:
+                p["reviews"].append(r)
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
         p["pricing"] = []
@@ -1021,6 +1040,25 @@ def page_content(p):
 {items}
               </ul>
             </div>
+          </div>'''))
+    if p["reviews"]:
+        stars = '<span class="review-stars" aria-label="5 out of 5 stars">' + "★" * 5 + "</span>"
+        quotes = []
+        for r in p["reviews"]:
+            who = f'<span class="review-shoot">{esc(r["shoot"])}</span>' if r["shoot"] else ""
+            quotes.append(f'''              <figure class="review-card">
+                {stars}
+                <blockquote class="review-text">{paragraphs(r["text"], "                  ").strip()}</blockquote>
+                <figcaption class="review-by"><span class="review-name">{esc(r["name"])}</span>{who}</figcaption>
+              </figure>''')
+        intro = f'\n            <p class="reviews-intro">{inline(p["reviews_intro"])}</p>' if p["reviews_intro"].strip() else ""
+        more = (f'\n            <p class="reviews-more"><a href="{esc(p["reviews_link"])}" target="_blank" rel="noopener">'
+                f'{esc(p["reviews_link_label"])}</a></p>') if p["reviews_link"] else ""
+        sections.append(("reviews", p["reviews_heading"], f'''<div class="section-inner reviews-inner">
+            <h2>{inline(p["reviews_heading"])}</h2>{intro}
+            <div class="review-grid" style="--cards: {len(quotes)}" tabindex="0" aria-label="{esc(p["reviews_heading"])}">
+{chr(10).join(quotes)}
+            </div>{more}
           </div>'''))
     if p["pricing"]:
         cards = []
