@@ -1733,14 +1733,15 @@
       flip.tile = cur.tile;
       flip.ar = cur.ar;
       flip.feature = cur.feature;
-      // its own shape: about a fifth of the screen tall, at most half its width
-      const M = 14, H = clamp(innerHeight * 0.22, 120, 200);
+      // its own shape: big, about two fifths of the screen tall (at most its width), centered
+      // along the bottom
+      const M = 14, H = clamp(innerHeight * 0.4, 220, 440);
       let w = H * cur.ar, h = H;
-      if (w > innerWidth * 0.5) { w = innerWidth * 0.5; h = w / cur.ar; }
+      if (w > innerWidth - 2 * M) { w = innerWidth - 2 * M; h = w / cur.ar; }
       const el = flip.el;
       el.style.width = w.toFixed(1) + "px";
       el.style.height = h.toFixed(1) + "px";
-      el.style.transform = `translate(${(innerWidth - w - M).toFixed(1)}px, ${(innerHeight - h - M).toFixed(1)}px)`;
+      el.style.transform = `translate(${((innerWidth - w) / 2).toFixed(1)}px, ${(innerHeight - h - M).toFixed(1)}px)`;
       el.classList.toggle("is-feature", cur.feature);
       el.setAttribute("aria-label", cur.feature ? cur.label : `View photo: ${cur.label.replace(/^View photo: /, "")}`);
       el.setAttribute("role", cur.feature ? "img" : "button");
@@ -2922,7 +2923,7 @@
       i = clamp(i, 0, sections.length - 1);
       // a section a drag has already pulled into view just slides the rest of the way: its
       // content is on screen, so restarting its entrance would make it jump and blink
-      const inView = Math.abs(y - i * H()) < H() * 0.9;
+      const inView = Math.abs(y - i * H()) < H() * 0.97;
       if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
       const dur = reduceMotion || opts.instant ? 0 : SETTINGS.sectionMs * (opts.snapBack ? 0.55 : 1);
       anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic };
@@ -3056,8 +3057,9 @@
     document.addEventListener("selectstart", e => { if (drag && (drag.moved || drag.vertical)) e.preventDefault(); });
     pager.addEventListener("lostpointercapture", e => { if (e.target === pager) release(e); });
 
-    // keyboard
-    body.addEventListener("keydown", e => {
+    // keyboard: up/down (and Page Up/Down, Space, Home/End) turn the page, wherever the focus is
+    // while the window is open: inside it, or nowhere in particular (after clicking the page)
+    const onKey = e => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || viewer.isOpen) return;
       if (e.target.closest("input, textarea, select, form, .dial")) return;
       const sec = sections[index];
@@ -3070,6 +3072,14 @@
         e.preventDefault();
         goTo(e.key === "Home" ? 0 : sections.length - 1);
       }
+    };
+    body.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", e => {
+      if (body.contains(e.target) || !page || !page.win.classList.contains("is-open")) return;
+      const t = e.target instanceof Element ? e.target : null;
+      if (t && (t.closest("input, textarea, select, [contenteditable]") || t.isContentEditable)) return;   // typing
+      if (t && e.key === " " && t.closest("button, a")) return;   // Space presses the button (e.g. a dot)
+      onKey(e);
     });
     // Tab into another section: go to it; the window body itself never scrolls
     body.addEventListener("focusin", e => {

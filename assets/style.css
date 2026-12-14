@@ -852,7 +852,14 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
    price cards pop up one after another; the about photo comes from the left and its text from
    the right */
 .pager.is-paged > .snap-section.is-arriving .shoot-photos { animation: section-settle 1s cubic-bezier(.16, 1, .3, 1) both; }
-.pager.is-paged > .snap-section.is-arriving .dial-heading { animation: section-drop var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 120ms both; }
+.pager.is-paged > .snap-section.is-arriving .dial-heading { animation: section-drop-t var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 120ms both; }
+/* (the header's contact lines and icons and the dial's heading are centered with translate, so
+   they come in with transform instead: an animated translate would replace their centering, and
+   they'd sit off to one side until it ended, then jump into place) */
+.pager.is-paged > .snap-section.is-arriving .hero-inner > .hero-contact,
+.pager.is-paged > .snap-section.is-arriving .hero-inner > .hero-icons {
+  animation: section-rise-t var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) both;
+}
 .pager.is-paged > .snap-section.is-arriving .dial { animation-delay: 60ms; }
 .pager.is-paged > .snap-section.is-arriving .dial-turn.is-prev { animation: dial-turn-in-r var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 200ms both; }
 .pager.is-paged > .snap-section.is-arriving .dial-turn.is-next { animation: dial-turn-in-l var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 200ms both; }
@@ -867,6 +874,9 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
 @keyframes section-slide-left { from { opacity: 0; translate: 48px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes section-slide-right { from { opacity: 0; translate: -48px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes section-drop { from { opacity: 0; translate: 0 -24px; } to { opacity: 1; translate: 0 0; } }
+@keyframes price-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes section-drop-t { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+@keyframes section-rise-t { from { opacity: 0; transform: translateY(44px); } to { opacity: 1; transform: none; } }
 @keyframes section-settle { from { opacity: .4; scale: 1.08; } to { opacity: 1; scale: 1; } }
 @keyframes dial-turn-in-l { from { opacity: 0; translate: 40px -50%; } to { opacity: .8; translate: 0 -50%; } }   /* (the arrows are centered with translate) */
 @keyframes dial-turn-in-r { from { opacity: 0; translate: -40px -50%; } to { opacity: .8; translate: 0 -50%; } }
@@ -1203,9 +1213,9 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 }
 .intro-logo > .pop { width: 100%; height: 100%; }
 .pop-card > .ph[hidden] { display: none; }
-@media (max-width: 640px), (max-height: 500px) {   /* phones: just the one photo, at the bottom right */
+@media (max-width: 640px), (max-height: 500px) {   /* phones: just the one photo, big, centered at the bottom */
   .pop-flip.is-feature { cursor: default; }
-  .snap-section .about-me { padding-bottom: calc(clamp(120px, 22vh, 200px) + 28px); }   /* (the text can scroll clear of it) */
+  .snap-section .about-me { padding-bottom: calc(clamp(220px, 40vh, 440px) + 28px); }   /* (the text can scroll clear of it) */
   .intro-logo { --lh: calc(.8em * var(--fs, 1.3)); }   /* smaller here */
 }
 @media (prefers-reduced-motion: reduce) { .pop-slab, .pop-sheen { animation: none; } }
@@ -1401,8 +1411,10 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   }
   .is-open > .price-toggle::after, .is-open > h3 > .price-toggle::after { transform: translateY(3px) rotate(-135deg); }
   .price-card.is-open .price-peek { visibility: hidden; }
-  .price-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
-  .price-inner { min-height: 0; overflow: hidden; }
+  /* (shown and hidden outright, with a short fade-down as it opens: an unfolding height
+     transition doesn't open at all in Safari) */
+  .price-body { display: none; }
+  .is-open > .price-body { display: block; animation: price-open .26s cubic-bezier(.2, .8, .3, 1) both; }
   .price-inner > .price-rows { padding-bottom: 5px; }
   .pricing-inner .price-note { margin: -3px 0 4px; font-size: 13px; }
   .pricing-inner .price-rows div { padding: 5px 0; }
@@ -1410,7 +1422,6 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 }
 @media (max-height: 700px) {             /* small phones: a smaller intro, so the folded cards fit */
   @container win (max-width: 480px) { .pricing-inner .price-intro { font-size: 13px; line-height: 1.4; } }
-  .is-open > .price-body { grid-template-rows: 1fr; }
 }
 .price-note { margin: 0 0 10px; color: #555; font-size: 14px; line-height: 1.45; }
 .price-rows { margin: 0; }
@@ -1679,6 +1690,7 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 @media (prefers-reduced-motion: reduce) {
   .shoot-photo.is-entering, .shoot-photo.is-leaving { animation: none; }
   .pager.is-paged > .snap-section.is-arriving * { animation: none !important; }
+  .is-open > .price-body { animation: none; }
   .reel.is-entering .reel-track > .ph { animation: none; }
   .sticker-layer.is-in .page-sticker, .sticker-layer.is-in.is-above .page-sticker { animation: sticker-fade .2s linear both; }
   .sticker-layer.is-out .page-sticker, .sticker-layer.is-out.is-above .page-sticker { animation: sticker-fade .15s linear reverse both; }

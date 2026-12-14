@@ -156,7 +156,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     They stay put once they're in; now and then (on average every `popup_glitch_s` seconds, each on its
     own) one glitches for a moment, with a little static and jitter (`popup_glitch_ms`). On computers the
     photos window is a bit smaller than the others to leave room for them. On phones there's no room
-    around the window, so one photo floats at the bottom right of the screen instead (the text scrolls
+    around the window, so one big photo floats centered at the bottom of the screen instead (the text scrolls
     under it), glitching to the next every `popup_flip_s` seconds (`popup_flip_ms`), and pixelating away
     like the others when you move on; tap it to see it full size.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
