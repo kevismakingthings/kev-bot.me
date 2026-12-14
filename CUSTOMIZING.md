@@ -92,11 +92,12 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   The names are `hero_title`, `services_heading`, `pricing_heading`, `about_tab` and `inquiry_heading`. In the
   editor: the photos page's **Section 1–5** groups.
   - **The window has a dark background**: dark gray and dark orange gradients with film grain on top.
-    There are three designs: `ember` (the default: an orange glow in the center fading to charcoal),
-    `dusk` (a glow rising from the bottom left, a fainter one top right) and `spot` (a warm spotlight
-    from above with an ember-colored floor). To switch, set `--shots-bg` in `assets/style.css` (see "the
-    photos window's background") to `var(--kbsp-dusk)` or `var(--kbsp-spot)`. A plain color works too;
-    for a light one, delete the "light text for the dark backgrounds" block under it.
+    Set it with the photos page's `bg_*` settings (in the editor: the photos page's **Background** group):
+    `bg_style` is `"ember"` (an orange glow in the center fading to charcoal), `"dusk"` (a glow rising from
+    the bottom left, a fainter one top right), `"spot"` (a warm spotlight from above with an ember-colored
+    floor) or `"flat"` (just the gray); `bg_gray` and `bg_orange` are its two colors (#hex); `bg_glow` is how
+    far the orange spreads (0.3 tight … 1 … 2 wide); `bg_grain` is the film grain (0 none … 1 heavy). The
+    page's text is light, so keep both colors dark. The inquiry window and the price and review cards stay light.
   - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
     the next section, it fades away, drifting up a little; the other sections have no logo. Back at the
     top it fades back in. It's above everything (so are the dots).

@@ -726,6 +726,7 @@
       if (p.type === "photos") {
         const by = k => fields.filter(f => k.includes(f.key));
         main.append(
+          group("Background", by(["bg_style", "bg_gray", "bg_orange", "bg_glow", "bg_grain"]), base),
           group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base),
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: reviews", by(["reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label"]), base),

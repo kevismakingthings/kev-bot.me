@@ -457,7 +457,7 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
-                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"}   # (inquiry_button, popup_orbit_s, popup_breathe,
+                     "popup_breathe", "popup_hover_tilt", "bg_style", "bg_gray", "bg_orange", "bg_glow", "bg_grain", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"}   # (inquiry_button, popup_orbit_s, popup_breathe,
                      # cta_heading, cta_button, hero_info: no longer used)
 
 
@@ -661,6 +661,7 @@ def read_page(sec, images, notes, site):
             p["reel"].append(photo_box(img, ref, shape, alt or Path(ref).stem))
             it.finish()
         p["reel_speed"] = sec.get("reel_speed", 17, "number")
+        p["bg"] = read_photos_bg(sec, where, notes)
         # about me: photos that pop up all around the window and slowly circle it. (An older
         # site.toml's intro_photo, if there's no list yet, becomes the first one, always shown.)
         raws = sec.get("popup_photos", None, "list")
@@ -791,12 +792,88 @@ def favicon_tag(site, images):
     return f'<link rel="icon" href="{esc(url)}" type="{kind}">'
 
 
+HEX_RE = re.compile(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
+PHOTOS_BG_STYLES = ("ember", "dusk", "spot", "flat")
+
+
+def read_photos_bg(sec, where, notes):
+    """The photos window's background: a style, its two colors, the glow's size and the grain."""
+    style = sec.get("bg_style", "ember")
+    if style not in PHOTOS_BG_STYLES:
+        notes.error(f'{where}: "bg_style" should be one of {", ".join(PHOTOS_BG_STYLES)}.')
+        style = "ember"
+    colors = {}
+    for k, d in (("bg_gray", "#1e1d1e"), ("bg_orange", "#7a3412")):
+        v = sec.get(k, d).strip()
+        if not HEX_RE.fullmatch(v):
+            notes.error(f'{where}: "{k}" should be a color like "{d}".')
+            v = d
+        colors[k] = v
+    glow = min(2.0, max(0.3, sec.get("bg_glow", 1, "number")))
+    grain = min(1.0, max(0.0, sec.get("bg_grain", 0.5, "number")))
+    return {"style": style, "gray": colors["bg_gray"], "orange": colors["bg_orange"], "glow": glow, "grain": grain}
+
+
+def _rgb(h):
+    h = h.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def _mix(a, b, t):
+    """Color a, moved t of the way (0-1) toward color b, as #rrggbb."""
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(_rgb(a), _rgb(b)))
+
+
+def _rgba(h, alpha):
+    r, g, b = _rgb(h)
+    return f"rgba({r}, {g}, {b}, {alpha:g})"
+
+
+def photos_bg_css(bg):
+    """The CSS background layers (and their blend modes) for a photos window."""
+    o, g, k = bg["orange"], bg["gray"], bg["glow"]
+    deep = _mix(g, "#000000", .4)                        # the gray, darker: the far edges
+    hot = _mix(o, "#ff9a50", .3)                         # the orange, brighter: the hottest spot
+    pc = lambda v: f"{v * k:.0f}%"
+    if bg["style"] == "ember":       # an orange glow in the center, fading to charcoal at the edges
+        layers = [f"radial-gradient(ellipse {pc(75)} {pc(80)} at 50% 48%, {o} 0%, {_mix(o, g, .35)} 22%, "
+                  f"{_mix(o, g, .75)} 48%, {g} 74%, {deep} 100%)"]
+    elif bg["style"] == "dusk":      # a glow rising from the bottom left, a fainter one top right
+        layers = [f"radial-gradient(ellipse {pc(55)} {pc(45)} at 88% 8%, {_rgba(o, .45)}, transparent 70%)",
+                  f"radial-gradient(ellipse {pc(95)} {pc(85)} at 12% 100%, {_mix(o, hot, .3)} 0%, {_mix(o, g, .3)} 20%, "
+                  f"{_mix(o, g, .75)} 45%, {g} 70%, {deep} 100%)"]
+    elif bg["style"] == "spot":      # a spotlight from above, with an ember-colored floor
+        layers = [f"radial-gradient(ellipse {pc(60)} {pc(75)} at 50% -12%, {_rgba(hot, .7)} 0%, {_rgba(o, .42)} 35%, transparent 70%)",
+                  f"radial-gradient(ellipse {pc(110)} {pc(40)} at 50% 115%, {_rgba(o, .6)}, transparent 70%)",
+                  f"linear-gradient(180deg, {_mix(g, o, .12)} 0%, {g} 55%, {deep} 100%)"]
+    else:                            # flat: just the gray
+        layers = [f"linear-gradient({g}, {g})"]
+    blend = ["normal"] * len(layers)
+    if bg["grain"] > 0:              # film grain on top, blended in with soft-light
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><filter id="g" x="0" y="0" width="100%" height="100%">'
+               '<feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="7" stitchTiles="stitch"/>'
+               '<feColorMatrix type="saturate" values="0"/><feComponentTransfer>'
+               '<feFuncR type="linear" slope="1.8" intercept="-.4"/><feFuncG type="linear" slope="1.8" intercept="-.4"/>'
+               f'<feFuncB type="linear" slope="1.8" intercept="-.4"/><feFuncA type="linear" slope="0" intercept="{bg["grain"]:g}"/>'
+               '</feComponentTransfer></filter><rect width="256" height="256" filter="url(#g)"/></svg>')
+        layers.insert(0, f'url("data:image/svg+xml,{urllib.parse.quote(svg, safe=" =:/-.,")}") 0 0 / 256px repeat')
+        blend.insert(0, "soft-light")
+    return ", ".join(layers), ", ".join(blend)
+
+
 def theme_tag(site):
     """The colors, fonts and window timings, as CSS variables (they override assets/style.css)."""
     css = [f"--{k.replace('_', '-')}: {v}" for k, v in site["theme"].items()]
     css += [f"--win-open: {site['win_open']:g}ms", f"--win-close: {site['win_close']:g}ms"]
     css += [f"{k}: {v:g}ms" for k, v in site.get("anim_css", {}).items()]
-    return f'<style id="kb-theme">:root {{ {"; ".join(css)}; }}</style>'
+    rules = [f':root {{ {"; ".join(css)}; }}']
+    for p in site["pages"]:           # each photos window's background (see "the photos window's background" in style.css)
+        if p.get("bg"):
+            layers, blend = photos_bg_css(p["bg"])
+            rules.append(f'.sub-window[data-window="{p["id"]}"] {{ --shots-bg: {layers}; --shots-blend: {blend}; }}')
+    return f'<style id="kb-theme">{" ".join(rules)}</style>'
 
 
 def settings_tag(site):
@@ -1231,7 +1308,7 @@ def render_page(p, site, images):
   {theme_tag(site)}
 </head>
 <body class="standalone">
-  <div class="window sub-window">
+  <div class="window sub-window" data-window="{p["id"]}">
     <div class="titlebar"><span class="title">{esc(p["title"])}</span><a class="close" href="/" aria-label="Back home">{CLOSE_X}</a></div>
     <div class="win-body">
 {page_body(p)}

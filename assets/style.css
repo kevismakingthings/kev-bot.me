@@ -832,39 +832,21 @@ html:not(.js) #bios { display: none; }
    slide past one at a time; dots at the top right jump between them. Without JavaScript
    the sections simply follow each other. */
 .page.shots { position: relative; }
-/* the photos window's background: dark gray and dark orange gradients, with film grain on top.
-   Three designs:
-     ember    a dark-orange glow in the center, fading out to charcoal at the edges
-     dusk     a low glow rising from the bottom left, a fainter one in the top right
-     spot     a spotlight from above, warm in the middle, with an ember-colored floor
-   Choose one by setting --shots-bg to var(--kbsp-ember), var(--kbsp-dusk) or var(--kbsp-spot)
-   (or to any plain color). The grain (assets/img/kbsp-bg/grain.svg) is the first layer and is
-   blended in with soft-light; to drop it, take var(--kbsp-grain), out of the three below. */
-:root {
-  --kbsp-grain: url(/assets/img/kbsp-bg/grain.svg) 0 0 / 256px repeat;
-  --kbsp-ember: var(--kbsp-grain),
-    radial-gradient(ellipse 75% 80% at 50% 48%, #7a3412 0%, #57260f 22%, #33231d 48%, #1e1d1e 74%, #121213 100%);
-  --kbsp-dusk: var(--kbsp-grain),
-    radial-gradient(ellipse 55% 45% at 88% 8%, rgba(122, 52, 18, .45), transparent 70%),
-    radial-gradient(ellipse 95% 85% at 12% 100%, #8a3a12 0%, #5e2a10 20%, #352420 45%, #202021 70%, #141415 100%);
-  --kbsp-spot: var(--kbsp-grain),
-    radial-gradient(ellipse 60% 75% at 50% -12%, rgba(176, 82, 30, .7) 0%, rgba(110, 48, 18, .42) 35%, transparent 70%),
-    radial-gradient(ellipse 110% 40% at 50% 115%, rgba(122, 52, 18, .6), transparent 70%),
-    linear-gradient(180deg, #2a2523 0%, #1c1c1d 55%, #161617 100%);
+/* the photos window's background: dark gray and dark orange gradients with film grain on top.
+   It's set in site.toml (the photos page's bg_style, bg_gray, bg_orange, bg_glow, bg_grain, or
+   "Background" in the editor): the build writes it as --shots-bg / --shots-blend for the window.
+   This is the fallback: the "ember" style, without grain. */
+.sub-window.has-full-reel .win-body {
+  background: var(--shots-bg, radial-gradient(ellipse 75% 80% at 50% 48%, #7a3412 0%, #57260f 22%, #33231d 48%, #1e1d1e 74%, #121213 100%));
+  background-blend-mode: var(--shots-blend, normal);
 }
-.sub-window.has-full-reel .win-body { background: var(--shots-bg, var(--kbsp-ember)); background-blend-mode: soft-light, normal, normal, normal; }
 /* light text for the dark backgrounds (going back to a light color? delete this block) */
 .has-full-reel .win-body { --ink: #f1e9e1; color: var(--ink); }
 .has-full-reel .hero-icon:hover, .has-full-reel .hero-icon:focus-visible { background: rgba(255, 255, 255, .1); }
-.has-full-reel .price-intro, .has-full-reel .inquiry-intro, .has-full-reel .about-me p { color: #d6ccc2; }
-.has-full-reel .price-notes, .has-full-reel .inquiry-status,
-.has-full-reel .pricing-inner .price-fine > .price-toggle { color: #b9aea4; }
+.has-full-reel .price-intro, .has-full-reel .about-me p { color: #d6ccc2; }
+.has-full-reel .price-notes, .has-full-reel .pricing-inner .price-fine > .price-toggle { color: #b9aea4; }
 .has-full-reel .price-fine > .price-toggle::after { border-color: #b9aea4; }
-.has-full-reel .field > span { color: #e2d8ce; }
-.has-full-reel .field b, .has-full-reel .inquiry-error { color: #ff9a5c; }
-.has-full-reel .price-card { --ink: #161616; color: var(--ink); }          /* (the cards and text boxes stay light) */
-.has-full-reel .field input, .has-full-reel .field select, .has-full-reel .field textarea { --ink: #161616; }
-.has-full-reel .inquiry-thanks { border-color: rgba(255, 255, 255, .35); }
+.has-full-reel .price-card, .has-full-reel .inquiry-dialog { --ink: #161616; color: var(--ink); }   /* (the cards and the inquiry window stay light) */
 .win-body.has-pager { overflow: hidden; }
 .pager.is-paged { will-change: transform; }
 .pager.is-paged > .snap-section {
