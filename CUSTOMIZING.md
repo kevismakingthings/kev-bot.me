@@ -91,8 +91,12 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   photo comes in from the left and its text from the right. A dot for each at the top right jumps to it; pointing at a dot shows the section's name.
   The names are `hero_title`, `services_heading`, `pricing_heading`, `about_tab` and `inquiry_heading`. In the
   editor: the photos page's **Section 1–5** groups.
-  - **The window is light peach.** To change the color, edit `--shots-bg` (or the `#ffe8d6` after it) in
-    `assets/style.css`, on the line that says "the photos window: light peach".
+  - **The window has a dark background**: dark gray and dark orange gradients with film grain on top.
+    There are three designs: `ember` (the default: an orange glow in the center fading to charcoal),
+    `dusk` (a glow rising from the bottom left, a fainter one top right) and `spot` (a warm spotlight
+    from above with an ember-colored floor). To switch, set `--shots-bg` in `assets/style.css` (see "the
+    photos window's background") to `var(--kbsp-dusk)` or `var(--kbsp-spot)`. A plain color works too;
+    for a light one, delete the "light text for the dark backgrounds" block under it.
   - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
     the next section, it fades away, drifting up a little; the other sections have no logo. Back at the
     top it fades back in. It's above everything (so are the dots).
