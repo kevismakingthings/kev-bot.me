@@ -80,6 +80,12 @@ SECTIONS = [
         F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
         F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),
         F("photo_fade_ms", "ms", "Photo fade-out", "  the old photo fading and losing its color", 900),
+        F("popup_delay_ms", "ms", "Pop-up photos: wait", "about me's pop-up photos: wait after reaching the section", 300),
+        F("popup_in_ms", "ms", "Pop-up photos: pop in", "  each photo growing in, with its little stretch and settle", 720),
+        F("popup_stagger_ms", "ms", "Pop-up photos: stagger", "  delay between one photo and the next", 110),
+        F("popup_sharpen_ms", "ms", "Pop-up photos: sharpen", "  each photo sharpening out of big pixels as it grows", 430),
+        F("popup_zoom_ms", "ms", "Pop-up photos: hover zoom", "  a photo zooming in when you point at it", 550),
+        F("popup_out_ms", "ms", "Pop-up photos: leave", "  pixelating and fading away when you move to another section", 340),
         F("sticker_in_ms", "ms", "Sticker pop-out", "a page's sticker popping out beside its window", 750),
         F("sticker_out_ms", "ms", "Sticker exit", "  ...and zipping back as the window closes", 260),
         F("typing_type_ms", "ms", "Typing: per letter", "the typed ending after the HOME heading: per letter typed", 170),
@@ -190,12 +196,27 @@ PAGE_FIELDS = {
                                                          "  alt    what's in the photo; also the photo viewer's title\n"
                                                          "  shape  \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo"),
         F("reel_speed", "number", "Reel speed", "seconds per photo (bigger = slower); with border_text set, it matches that text instead", 17, step=1),
-        F("intro_photo", "photo", "Intro photo", "", blank_before=True),
-        F("intro_photo_alt", "text", "Intro photo description"),
-        F("intro_heading", "text", "Intro heading"),
+        F("intro_heading", "text", "Intro heading", "", blank_before=True),
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
         F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
         F("about_tab", "text", "About section's name", 'the section with your intro and contact; shown by its dot', "about me"),
+        F("popup_photos", "popups", "Pop-up photos", "", [],
+          above_note="About me: photos that pop up all around the window (they can go outside it), sharpening out of\n"
+                     "pixels, then slowly circle it. Point at one: it tilts toward the pointer; click it to see it full size.\n"
+                     "  photo   file name in originals/ (or a web copy already in assets/img)\n"
+                     "  alt     what's in the photo; also the photo viewer's title\n"
+                     "  shape   \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo\n"
+                     "  always  true = always one of them, even when popup_count picks a few at random",
+          help="They pop up one after another when you reach the about-me section, keep clear of its text, and "
+               "pixelate away when you move on. Each visit they land somewhere new."),
+        F("popup_count", "int", "How many at once", "0 = all; fewer = a random few each visit (always ones included)", 0),
+        F("popup_size", "number", "Size", "in pixels, the long side, on a computer (phones show them smaller)", 150, step=10),
+        F("popup_size_vary", "number", "Size variety", "0 = all the same size; 0.3 = up to 30% smaller or 15% bigger", 0.3, step=0.05),
+        F("popup_spread", "number", "How evenly spread", "0 = fully random (clumps allowed) … 1 = evenly spread", 1, step=0.1),
+        F("popup_orbit_s", "number", "Orbit", "seconds for one slow turn around the window (0 = they stay put)", 240, step=10),
+        F("popup_breathe", "number", "Grow and shrink", "how much they grow and shrink as they go round (0.05 = 5%)", 0.05, step=0.01),
+        F("popup_hover_tilt", "number", "Hover tilt", "degrees a photo leans toward the pointer (0 = none)", 14, step=1),
+        F("popup_hover_zoom", "number", "Hover zoom", "how big a pointed-at photo gets (1.12 = 12% bigger; 1 = none)", 1.12, step=0.01),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
           blank_before=True, above_note="The page is five full-window sections you scroll (or swipe) between, each snapping into\n"
                                         "place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right."),

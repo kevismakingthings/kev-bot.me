@@ -1064,6 +1064,40 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
   100% { opacity: 0; transform: translate(0, 45%) scale(.3, 1.3); }
 }
 
+/* about me: photos popping up all around the window (site.js lifts them out of it, places them and
+   moves them). Each one: .pop (its place on the slow orbit) > .pop-grow (growing in) > .pop-zoom
+   (the hover zoom) > .pop-card (the hover tilt, its shadow, the photo, and the pixel copy shown
+   while it sharpens in or pixelates away). Above the window, under the logo and the dots. */
+.pop-photos { display: none; }
+.pop-layer { position: fixed; inset: 0; z-index: 35; pointer-events: none; }
+.pop { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; will-change: transform; outline: none; }
+.pop[hidden] { display: none; }
+.pop.is-hover { z-index: 1; }
+.pop-grow, .pop-zoom, .pop-card { position: absolute; inset: 0; }
+.pop-zoom { perspective: 700px; transform: scale(var(--hz, 1)); transition: transform var(--popup-zoom, .55s) cubic-bezier(.16, 1, .3, 1); }
+.pop-card {
+  overflow: hidden;
+  background: #d4d0c8;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .5s cubic-bezier(.2, .8, .3, 1), box-shadow .5s cubic-bezier(.2, .8, .3, 1);
+}
+.pop.is-hover .pop-card { transition-duration: .12s, .3s; }
+.pop-card > .ph { position: absolute; inset: 0; padding: .5rem; }
+.pop-pix { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; visibility: hidden; }
+.pop.is-pix .pop-pix { visibility: visible; }
+.pop.is-pix .pop-card > .ph { visibility: hidden; }
+.pop-glare {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 60%);
+  mix-blend-mode: soft-light;
+}
+.pop.is-hover .pop-glare { opacity: 1; }
+.pop:focus-visible .pop-card { outline: 2px dotted var(--ink); outline-offset: 3px; }
+.pop-card > .ph span::before { display: none; }   /* (a placeholder: just its file name, it's small) */
+@media (max-width: 640px), (max-height: 500px) {   /* phones: no room around the window, so they float over it; taps go through to it */
+  .pop { pointer-events: none; }
+}
+
 /* what I shoot: a big photo filling the window, with the dial along the bottom: a big wheel
    centered below the bottom edge, its names standing on the rim. The name in the middle is
    largest, and its photo wipes in from the top-left corner (site.js). Drag it (or swipe)
@@ -1339,6 +1373,7 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
   margin: 0 auto;
   padding: clamp(1.25rem, 4vh, 3rem) 56px clamp(1.25rem, 4vh, 3rem) 24px;
 }
+.about-me:has(> :only-child) { grid-template-columns: minmax(0, 1fr); max-width: 44rem; }   /* (its photos pop up round the window) */
 .intro-photo { aspect-ratio: 4 / 5; }
 .pager.is-paged .about-me .intro-photo { width: min(100%, calc(var(--body-h, 600px) * .42)); justify-self: center; }
 .intro-box {
@@ -1549,6 +1584,11 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
   opacity: 0;
   visibility: hidden;
   transition: opacity calc(var(--win-close, .44s) * .5) linear, visibility 0s linear calc(var(--win-close, .44s) * .5);
+}
+/* computers: the photos window is smaller, leaving room all around it for about me's photos */
+@media (min-width: 641px) and (min-height: 501px) {
+  .sub-window.has-full-reel { width: min(74vw, 1280px); height: 76vh; height: 76dvh; }
+  .sub-window.has-full-reel.has-ring { width: min(74vw, 1280px, calc(100vw - var(--ring-m) * 2)); height: min(76vh, calc(100vh - var(--ring-m) * 2)); height: min(76dvh, calc(100dvh - var(--ring-m) * 2)); }
 }
 .ring-m { position: absolute; width: 0; height: var(--ring-m); }   /* (site.js reads the band's size off this) */
 .ring-svg { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 50% 50%; }

@@ -1183,6 +1183,7 @@
     if (page) {
       popOutReel(page);                         // the photos page reel runs the full width of the screen
       popOutSticker(page);                      // a page's sticker pops out beside its window
+      popOutPopups(page);                       // the photos page: about me's photos, all around the window
     }
     for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
     for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
@@ -1287,6 +1288,329 @@
     layer.classList.remove("is-in", "is-out");
     void layer.offsetWidth;                   // restart the animation
     layer.classList.add(on ? "is-in" : "is-out");
+  }
+
+  /* ---------- about me: photos popping up all around the window ----------
+     Lifted out of the window into their own layer over the whole screen. Reaching the about-me
+     section, they pop up one after another at random spots spread around the window (clear of
+     its text), each growing in place with a little stretch and settle while it sharpens out of
+     big pixels. Then they all circle the window, ever so slowly, along a rounded rectangle shaped
+     like the screen, growing and shrinking a touch as they go. Pointed at, one zooms in a little
+     and tilts toward the pointer; clicked, it opens in the photo viewer. Leaving the section (or
+     closing the window), they pixelate and fade away. Every visit they land somewhere new.
+     Settings: site.toml's popup_* (the page) and popup_*_ms ([timing]). */
+  const POP_SHADOW = "5px 11px 18px rgba(0, 0, 0, .34)";
+  const POP_ROUND = 4;                         // the orbit's shape: 2 = an ellipse, bigger = squarer
+  function popOutPopups(page) {
+    const src = $(".pop-photos", page.body);
+    if (!src || page.pops) return;
+    let cfg = {};
+    try { cfg = JSON.parse(src.dataset.popups || "{}"); } catch (err) { /* defaults */ }
+    cfg = Object.assign({ count: 0, size: 150, vary: 0.3, spread: 1, orbitS: 240, breathe: 0.05, tilt: 14, zoom: 1.12 }, cfg);
+    const T = Object.assign({ delayMs: 300, inMs: 720, staggerMs: 110, sharpenMs: 430, outMs: 340 }, SETTINGS.popup || {});
+    const layer = document.createElement("div");
+    layer.className = "pop-layer";
+    windowsRoot.append(layer);
+    const items = [...src.children].filter(t => t.classList.contains("ph")).map((tile, i) => {
+      const el = document.createElement("div");
+      el.className = "pop";
+      el.hidden = true;
+      const img = $("img", tile);
+      if (img) img.loading = "eager";           // (hidden until it pops up: load it ahead)
+      const label = img && img.alt ? img.alt : photoName(tile);
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("aria-label", `View photo: ${label}`);
+      el.innerHTML = '<div class="pop-grow"><div class="pop-zoom"><div class="pop-card"><canvas class="pop-pix" aria-hidden="true"></canvas><div class="pop-glare"></div></div></div></div>';
+      $(".pop-card", el).prepend(tile);
+      layer.append(el);
+      const it = { el, tile, i, always: tile.classList.contains("is-always"), wide: tile.classList.contains("wide"),
+                   grow: $(".pop-grow", el), zoom: $(".pop-zoom", el), card: $(".pop-card", el), cv: $(".pop-pix", el) };
+      // its starting size (for picking the right web copy ahead of time)
+      el.style.width = (it.wide ? cfg.size : cfg.size * 0.75) + "px";
+      el.style.height = (it.wide ? cfg.size / 1.5 : cfg.size) + "px";
+      bindPopHover(it, cfg);
+      return it;
+    });
+    src.remove();
+    if (!items.length) { layer.remove(); return; }
+    let shown = [], raf = 0, turn = 0, last = 0, geo = null, gen = 0, timers = [];
+
+    // a photo, or a placeholder box drawn like the page's gray ones, for the pixel effect
+    function source(it) {
+      const img = $("img", it.tile);
+      if (img) return img.complete && img.naturalWidth ? img : null;
+      if (!it.phCanvas) {
+        const c = document.createElement("canvas"), w = 240, h = Math.round(240 * it.el.offsetHeight / (it.el.offsetWidth || 1)) || 240;
+        c.width = w; c.height = h;
+        const g = c.getContext("2d");
+        g.fillStyle = "#d4d0c8"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#6b675e"; g.font = "16px Tahoma, Verdana, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(photoName(it.tile), w / 2, h / 2, w - 20);
+        it.phCanvas = c;
+      }
+      return it.phCanvas;
+    }
+    // the photo as blocks of `block` px (a tiny copy blown back up with hard pixel edges)
+    function pixelate(it, block) {
+      const s = source(it);
+      if (!s) return false;
+      const W = it.el.offsetWidth, H = it.el.offsetHeight;
+      const cw = Math.max(1, Math.round(W / block)), ch = Math.max(1, Math.round(H / block));
+      if (it.cv.width !== cw || it.cv.height !== ch) {
+        it.cv.width = cw; it.cv.height = ch;
+        const nw = s.naturalWidth || s.width, nh = s.naturalHeight || s.height, k = Math.max(W / nw, H / nh), sw = W / k, sh = H / k;
+        const g = it.cv.getContext("2d");
+        g.imageSmoothingEnabled = true;
+        g.drawImage(s, (nw - sw) / 2, (nh - sh) / 2, sw, sh, 0, 0, cw, ch);
+      }
+      return true;
+    }
+    function sharpen(it, my) {                  // big blocks -> sharp, as it grows in
+      if (reduceMotion || !T.sharpenMs) return;
+      const t0 = performance.now();
+      const step = now => {
+        if (my !== gen) return;
+        const t = clamp((now - t0) / T.sharpenMs, 0, 1), block = Math.round(1 + (1 - ease.outCubic(t)) * 18);
+        if (block <= 1 || !pixelate(it, block)) { it.el.classList.remove("is-pix"); return; }
+        it.el.classList.add("is-pix");
+        requestAnimationFrame(step);
+      };
+      step(t0);
+    }
+
+    // The orbit: a rounded rectangle around the window's middle, as big as the screen (scaled by
+    // each photo's own "distance out", r). A photo's place on it is u (0..1 of the way round),
+    // measured along the path, so every photo goes round at the same even speed and they keep
+    // their spacing. r stays the same: they never leave the screen or cross the text.
+    function measureOrbit() {
+      const r = page.win.getBoundingClientRect();
+      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      c.ax = Math.max(c.x, innerWidth - c.x); c.ay = Math.max(c.y, innerHeight - c.y);
+      const N = 720, th = [], len = [0];
+      let prev = null;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N * TAU, pt = squircle(1, t, { x: 0, y: 0, ax: c.ax, ay: c.ay });
+        if (prev) len.push(len[i - 1] + Math.hypot(pt[0] - prev[0], pt[1] - prev[1]));
+        th.push(t); prev = pt;
+      }
+      c.angle = u => {                          // u (1 = once round) -> the angle along the path
+        const d = (((u % 1) + 1) % 1) * len[N];
+        let lo = 0, hi = N;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (len[m] <= d) lo = m; else hi = m; }
+        return th[lo] + (th[hi] - th[lo]) * ((d - len[lo]) / ((len[hi] - len[lo]) || 1));
+      };
+      return c;
+    }
+    function squircle(r, t, c) {
+      const cs = Math.cos(t), sn = Math.sin(t), e = 2 / POP_ROUND;
+      return [c.x + c.ax * r * Math.sign(cs) * Math.pow(Math.abs(cs), e), c.y + c.ay * r * Math.sign(sn) * Math.pow(Math.abs(sn), e)];
+    }
+
+    // the about section's text (and contact strip) where it will be once the section has slid in
+    function textBox(sec) {
+      const kids = $$(".about-me > *, .shots-cta > *", sec).filter(k => k.offsetWidth);
+      if (!kids.length) return null;
+      const k = page.body.getBoundingClientRect().height / (page.body.offsetHeight || 1);   // (the window's scale)
+      const dy = page.pager ? (page.pager.offset() - sec.offsetTop) * k : 0;
+      const b = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
+      for (const k of kids) {
+        const q = k.getBoundingClientRect();
+        b.l = Math.min(b.l, q.left); b.t = Math.min(b.t, q.top + dy); b.r = Math.max(b.r, q.right); b.b = Math.max(b.b, q.bottom + dy);
+      }
+      const pad = 14;
+      return { l: b.l - pad, t: b.t - pad, r: b.r + pad, b: b.b + pad };
+    }
+
+    function pick() {                           // which ones this visit: the always ones, then a random few
+      const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const n = cfg.count > 0 ? Math.max(cfg.count, items.filter(x => x.always).length) : items.length;
+      const rest = shuffle(items.filter(x => !x.always));
+      return shuffle([...items.filter(x => x.always), ...rest].slice(0, n));
+    }
+
+    function show(sec) {
+      hide(true);
+      const my = ++gen;
+      const c = geo = measureOrbit(), box = textBox(sec);
+      const small = Math.min(innerWidth, innerHeight) < 700;
+      const base = small ? Math.min(cfg.size, Math.max(56, Math.min(innerWidth, innerHeight) * 0.2)) : cfg.size;
+      const grow = 1 + cfg.breathe, M = 8;
+      // how far out (r) a photo this size has to be to stay clear of the text all the way round;
+      // and how far out it can be and still stay on screen
+      const clearR = (w, h) => {
+        if (!box) return 0;
+        const hw = w * grow / 2, hh = h * grow / 2;
+        const hits = r => {
+          for (let i = 0; i < 96; i++) {
+            const [x, y] = squircle(r, i / 96 * TAU, c);
+            if (x + hw > box.l && x - hw < box.r && y + hh > box.t && y - hh < box.b) return true;
+          }
+          return false;
+        };
+        let lo = 0, hi = 1.5;
+        for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (hits(m)) lo = m; else hi = m; }
+        return hi;
+      };
+      const maxR = (w, h) => Math.max(0.05, Math.min(1 - (w * grow / 2 + M) / c.ax, 1 - (h * grow / 2 + M) / c.ay));
+      const placed = [];
+      shown = pick();
+      shown.forEach((it, i) => {
+        const k = 1 - cfg.vary + Math.random() * cfg.vary * 1.5;
+        const L = base * k;
+        let w = it.wide ? L : L * 0.75, h = it.wide ? L / 1.5 : L;
+        // a cramped screen: a little smaller, so it fits between the text and the screen's edge
+        // (down to about two-thirds; past that it may cover a little of the window's edge)
+        for (let f = 0.95; f >= 0.649 && clearR(w, h) > maxR(w, h); f -= 0.05) { w = w / (f + 0.05) * f; h = h / (f + 0.05) * f; }
+        const rMax = maxR(w, h), rMin = Math.min(rMax, clearR(w, h));
+        // best of many random spots: the one farthest from the others (spread 1) or just any (spread 0)
+        let best = null, bestScore = -Infinity;
+        for (let n = 0; n < 60; n++) {
+          const r = Math.sqrt(rMin * rMin + Math.random() * (rMax * rMax - rMin * rMin)), u = Math.random();
+          const [x, y] = squircle(r, c.angle(u), c);
+          let near = 1e6;                       // (the orbit already keeps them on screen)
+          for (const o of placed) near = Math.min(near, Math.hypot(x - o.x, y - o.y) - (o.size + Math.max(w, h)) / 2);
+          const score = cfg.spread * near + (1 - cfg.spread) * Math.random() * 1000;
+          if (score > bestScore) { bestScore = score; best = { r, u, x, y, size: Math.max(w, h) }; }
+        }
+        placed.push(best);
+        Object.assign(it, { r: best.r, u: best.u, w, h, phase: Math.random() * TAU, leaving: false });
+        it.el.hidden = false;
+        it.el.classList.remove("is-in", "is-leaving", "is-pix", "is-hover");
+        it.el.style.width = w + "px";
+        it.el.style.height = h + "px";
+        it.el.style.opacity = "";
+        it.el.style.pointerEvents = "";
+        it.card.style.boxShadow = "";
+        it.cv.width = it.cv.height = 0;
+        const delay = T.delayMs + i * T.staggerMs;
+        if (reduceMotion) {
+          const a = it.grow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: "both" });
+          it.card.style.boxShadow = POP_SHADOW;
+          a.finished.then(() => { if (my === gen) it.el.classList.add("is-in"); }, () => {});
+          return;
+        }
+        // grows in place: a little stretch while it scales up (ease-out), then a small settle
+        const opts = { duration: T.inMs, delay, fill: "both" };
+        const grow = it.grow.animate([
+          { offset: 0,   opacity: 0, transform: "scale(.15, .22)", easing: "cubic-bezier(.15, .8, .3, 1)" },
+          { offset: .15, opacity: 1 },
+          { offset: .5,  opacity: 1, transform: "scale(.97, 1.07)", easing: "cubic-bezier(.3, 0, .4, 1)" },
+          { offset: .68, opacity: 1, transform: "scale(1.04)", easing: "ease-in-out" },
+          { offset: .85, opacity: 1, transform: "scale(.99)", easing: "ease-in-out" },
+          { offset: 1,   opacity: 1, transform: "scale(1)" },
+        ], opts);
+        const lift = it.card.animate([      // its shadow: lifted high as it grows, then settling
+          { offset: 0,   boxShadow: "0 0 0 rgba(0, 0, 0, 0)" },
+          { offset: .5,  boxShadow: "9px 18px 26px rgba(0, 0, 0, .3)" },
+          { offset: .68, boxShadow: "6px 13px 20px rgba(0, 0, 0, .33)" },
+          { offset: 1,   boxShadow: POP_SHADOW },
+        ], opts);
+        grow.finished.then(() => {
+          if (my !== gen) return;
+          grow.cancel(); lift.cancel();
+          it.card.style.boxShadow = POP_SHADOW;
+          it.el.classList.add("is-in");
+        }, () => {});
+        if (pixelate(it, 19)) it.el.classList.add("is-pix");   // blocks from the start, until it sharpens
+        timers.push(setTimeout(() => sharpen(it, my), delay));
+      });
+      pickPhotos(layer);
+      turn = 0; last = performance.now();
+      place();
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+
+    function place() {
+      if (!geo) return;
+      for (const it of shown) {
+        const t = geo.angle(it.u + turn), [x, y] = squircle(it.r, t, geo);
+        const k = reduceMotion ? 1 : 1 + cfg.breathe * Math.sin(t * 2 + it.phase);
+        it.el.style.transform = `translate(${(x - it.w / 2).toFixed(2)}px, ${(y - it.h / 2).toFixed(2)}px) scale(${k.toFixed(4)})`;
+      }
+    }
+    function frame(now) {
+      raf = 0;
+      if (!shown.length) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (!reduceMotion && cfg.orbitS > 0) { turn += dt / cfg.orbitS; place(); }
+      raf = requestAnimationFrame(frame);
+    }
+
+    // a quick pixelate + fade out (instant: gone at once)
+    function hide(instant) {
+      gen++;
+      timers.forEach(clearTimeout); timers = [];
+      const going = shown;
+      shown = [];
+      for (const it of going) {
+        it.el.getAnimations({ subtree: true }).forEach(a => { try { a.commitStyles(); } catch (err) { /* (not rendered) */ } a.cancel(); });
+        it.el.classList.add("is-leaving");
+        it.el.classList.remove("is-hover", "is-in");
+        it.el.style.pointerEvents = "none";
+        if (instant || reduceMotion || !T.outMs) {
+          if (!instant) { it.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => { if (!shown.includes(it)) it.el.hidden = true; }, () => {}); }
+          else it.el.hidden = true;
+          continue;
+        }
+        const t0 = performance.now(), wait = Math.random() * 60, my = gen;
+        const step = now => {
+          if (shown.includes(it) || my !== gen) return;   // (popped up again meanwhile)
+          const t = clamp((now - t0 - wait) / T.outMs, 0, 1);
+          if (pixelate(it, Math.max(1, Math.round(1 + Math.pow(t, 1.2) * 30)))) it.el.classList.add("is-pix");
+          it.el.style.opacity = String(1 - Math.pow(Math.max(0, (t - 0.25) / 0.75), 1.4));
+          if (t < 1) requestAnimationFrame(step);
+          else { it.el.hidden = true; it.el.style.opacity = ""; }
+        };
+        requestAnimationFrame(step);
+      }
+    }
+
+    // click (or Enter / Space): it opens in the photo viewer
+    const openFrom = el => {
+      const i = shown.findIndex(it => it.el === el);
+      if (i >= 0 && !viewer.isOpen) viewer.open(i, true, "pops");
+    };
+    layer.addEventListener("click", e => { const el = e.target.closest(".pop"); if (el) openFrom(el); });
+    layer.addEventListener("keydown", e => {
+      const el = e.target.closest(".pop");
+      if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFrom(el); }
+    });
+    (page.win._extraFocus = page.win._extraFocus || []).push(layer);
+    if (page.win._onTab) layer.addEventListener("keydown", page.win._onTab);
+
+    page.pops = {
+      layer,
+      section(sec) { if (sec && sec.id === "section-about") { if (!shown.length) show(sec); } else if (shown.length) hide(); },
+      hide: () => hide(),
+      tiles: () => shown.map(it => it.tile),
+      resize() { if (shown.length) { geo = measureOrbit(); place(); } },
+    };
+  }
+  // pointed at (a mouse): it zooms in a little and tilts toward the pointer, with a soft light
+  // where the pointer is and its shadow falling away from it
+  function bindPopHover(it, cfg) {
+    const { el, zoom, card } = it;
+    el.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse" || !el.classList.contains("is-in") || reduceMotion) return;
+      const r = card.getBoundingClientRect();
+      const x = clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5), y = clamp((e.clientY - r.top) / r.height - 0.5, -0.5, 0.5);
+      el.classList.add("is-hover");
+      zoom.style.setProperty("--hz", cfg.zoom);
+      card.style.setProperty("--ry", (x * 2 * cfg.tilt).toFixed(2) + "deg");
+      card.style.setProperty("--rx", (-y * 2 * cfg.tilt).toFixed(2) + "deg");
+      card.style.setProperty("--gx", ((x + 0.5) * 100).toFixed(1) + "%");
+      card.style.setProperty("--gy", ((y + 0.5) * 100).toFixed(1) + "%");
+      card.style.boxShadow = `${(-x * 16 + 6).toFixed(1)}px ${(-y * 16 + 18).toFixed(1)}px 30px rgba(0, 0, 0, .32)`;
+    });
+    el.addEventListener("pointerleave", () => {
+      el.classList.remove("is-hover");
+      zoom.style.removeProperty("--hz");
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+      if (el.classList.contains("is-in")) card.style.boxShadow = POP_SHADOW;
+    });
   }
 
   // The layers lifted out of a window (the reel, the logo + dots, the sticker) follow it
@@ -1948,9 +2272,11 @@
       fit();
     }
 
-    function openViewer(i, push) {
+    // set: "reel" (the photos page reel) or "pops" (about me's pop-up photos that are up)
+    function openViewer(i, push, set = "reel") {
       if (open || !current) return;
-      const tiles = reelTiles();
+      const page = PAGES[current];
+      const tiles = set === "pops" ? (page.pops ? page.pops.tiles() : []) : reelTiles();
       if (!tiles.length) return;
       if (!win) build();
       // the viewer wears the photos page's title-bar icon
@@ -1967,7 +2293,7 @@
       win.classList.add("is-open");
       shade.classList.add("is-on");
       open = true;
-      if (push) history.pushState({ page: current, viewer: index }, "", location.href);
+      if (push) history.pushState({ page: current, viewer: index, set }, "", location.href);
       requestAnimationFrame(() => { if (open) body.focus({ preventScroll: true }); });
     }
 
@@ -1978,7 +2304,7 @@
       win.classList.remove("is-open");
       shade.classList.remove("is-on");
       if (owner) { owner.inert = false; owner.classList.remove("is-viewing"); }
-      const target = item && item.tile && item.tile.isConnected ? item.tile : returnFocus;
+      const target = item && item.tile && item.tile.isConnected ? item.tile.closest(".pop") || item.tile : returnFocus;
       if (target && target.focus) target.focus({ preventScroll: true });
     }
 
@@ -2327,6 +2653,7 @@
       sections.forEach((sec, k) => sec.classList.toggle("is-current", k === i));
       dots.forEach((d, k) => d.setAttribute("aria-current", String(k === i)));
       for (const d of $$(".dial", sections[i])) if (d._dial) d._dial.wake();
+      if (page && page.pops) page.pops.section(sections[i]);   // about me: its photos pop up (elsewhere: away)
       return changed;
     }
     function arrive(sec) {                     // the new section's content comes in (style.css: is-arriving)
@@ -2385,7 +2712,7 @@
       }
     }
     body.addEventListener("wheel", onWheel, { passive: false });
-    if (page && page.reelLayer) page.reelLayer.addEventListener("wheel", onWheel, { passive: false });
+    for (const l of [page && page.reelLayer, page && page.pops && page.pops.layer]) if (l) l.addEventListener("wheel", onWheel, { passive: false });
 
     // drag (mouse or finger): follows with resistance, snaps on release. A press on the
     // popped-out reel or the dial counts too: sideways it drags the reel or turns the dial,
@@ -2429,7 +2756,7 @@
       if (drag.trail.length > 8) drag.trail.shift();
       apply();
     };
-    for (const el of [pager, page && page.reelLayer].filter(Boolean)) {
+    for (const el of [pager, page && page.reelLayer, page && page.pops && page.pops.layer].filter(Boolean)) {
       el.addEventListener("pointerdown", onDown);
       el.addEventListener("pointermove", onMove);
       // the click that ends a drag doesn't follow a link or open a photo
@@ -2522,6 +2849,7 @@
     updateBodySize(page);
     pickPhotos(page.body);
     if (page.reelLayer) pickPhotos(page.reelLayer);
+    if (page.pops) pickPhotos(page.pops.layer);   // (loaded ahead, for when they pop up)
     requestAnimationFrame(() => { if (current === id) page.body.focus({ preventScroll: true }); });
   }
 
@@ -2533,6 +2861,7 @@
     page.win.classList.remove("is-open");
     for (const l of [page.reelLayer, page.overlay]) if (l) l.classList.add("is-hidden");
     setSticker(page, false);                 // a snappy exit as the window closes
+    if (page.pops) page.pops.hide();
     backdrop.classList.remove("is-on");
     bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);
     current = null;
@@ -2582,7 +2911,7 @@
     if (PAGES[id]) {
       if (location.hash !== "#" + id) history.replaceState(st, "", "#" + id);   // old #photos -> #kbsp
       openPage(id);
-      if (wantsViewer && !viewer.isOpen) viewer.open(st.viewer, false);
+      if (wantsViewer && !viewer.isOpen) viewer.open(st.viewer, false, st.set);
     } else if (current) closeWindow();
   }
   addEventListener("popstate", syncFromUrl);
@@ -2623,6 +2952,7 @@
         if (page.pager) page.pager.resize();
         pickPhotos(page.body);
         if (page.reelLayer) pickPhotos(page.reelLayer);
+        if (page.pops) page.pops.resize();
       }
       viewer.fit();
       if (home.ghosted && !entering) home.snapshot();

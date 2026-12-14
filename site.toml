@@ -116,14 +116,41 @@ reel = [
 ]
 reel_speed = 24                           # seconds per photo (bigger = slower); with border_text set, it matches that text instead
 
-intro_photo = "kev.jpg"
-intro_photo_alt = "kev"
 intro_heading = "hey, I’m kev"
 intro_text = """
 I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.
 """
 intro_outline = true                      # dashed outline around the intro text (true / false)
 about_tab = "about me"                    # the section with your intro and contact; shown by its dot
+# About me: photos that pop up all around the window (they can go outside it), sharpening out of
+# pixels, then slowly circle it. Point at one: it tilts toward the pointer; click it to see it full size.
+#   photo   file name in originals/ (or a web copy already in assets/img)
+#   alt     what's in the photo; also the photo viewer's title
+#   shape   "tall" (3:4), "wide" (3:2), or leave it out to follow the photo
+#   always  true = always one of them, even when popup_count picks a few at random
+popup_photos = [
+  { photo = "kev.jpg", alt = "kev", always = true },
+  { photo = "popup-01.jpg", shape = "tall" },
+  { photo = "popup-02.jpg", shape = "wide" },
+  { photo = "popup-03.jpg", shape = "tall" },
+  { photo = "popup-04.jpg", shape = "tall" },
+  { photo = "popup-05.jpg", shape = "wide" },
+  { photo = "popup-06.jpg", shape = "tall" },
+  { photo = "popup-07.jpg", shape = "wide" },
+  { photo = "popup-08.jpg", shape = "tall" },
+  { photo = "popup-09.jpg", shape = "tall" },
+  { photo = "popup-10.jpg", shape = "wide" },
+  { photo = "popup-11.jpg", shape = "tall" },
+  { photo = "popup-12.jpg", shape = "wide" },
+]
+popup_count = 0                           # 0 = all; fewer = a random few each visit (always ones included)
+popup_size = 150                          # in pixels, the long side, on a computer (phones show them smaller)
+popup_size_vary = 0.3                     # 0 = all the same size; 0.3 = up to 30% smaller or 15% bigger
+popup_spread = 1                          # 0 = fully random (clumps allowed) … 1 = evenly spread
+popup_orbit_s = 240                       # seconds for one slow turn around the window (0 = they stay put)
+popup_breathe = 0.05                      # how much they grow and shrink as they go round (0.05 = 5%)
+popup_hover_tilt = 14                     # degrees a photo leans toward the pointer (0 = none)
+popup_hover_zoom = 1.12                   # how big a pointed-at photo gets (1.12 = 12% bigger; 1 = none)
 
 # The page is five full-window sections you scroll (or swipe) between, each snapping into
 # place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right.
@@ -334,6 +361,12 @@ dial_rest_ms = 2800         # what-I-shoot dial: how long it rests on each item
 dial_step_ms = 340          #   clicking to the next item
 photo_wipe_ms = 900         #   the new photo wiping in from the top-left
 photo_fade_ms = 900         #   the old photo fading and losing its color
+popup_delay_ms = 300        # about me's pop-up photos: wait after reaching the section
+popup_in_ms = 720           #   each photo growing in, with its little stretch and settle
+popup_stagger_ms = 110      #   delay between one photo and the next
+popup_sharpen_ms = 430      #   each photo sharpening out of big pixels as it grows
+popup_zoom_ms = 550         #   a photo zooming in when you point at it
+popup_out_ms = 340          #   pixelating and fading away when you move to another section
 sticker_in_ms = 750         # a page's sticker popping out beside its window
 sticker_out_ms = 260        #   ...and zipping back as the window closes
 typing_type_ms = 170        # the typed ending after the HOME heading: per letter typed

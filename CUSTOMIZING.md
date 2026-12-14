@@ -125,11 +125,28 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
-  - **about me:** your photo and intro (`intro_…`) side by side (one above the other on a phone), with the
+  - **about me:** your intro (`intro_…`), with the
     contact block below it: the "interested?" heading, your few lines (`hero_info`: name, email, phone;
     an email address or phone number in them becomes a tap-to-email / tap-to-call link), then the button.
     With an inquiry form, its button (`cta_button`) slides to the form; without
     one, it starts an email.
+  - **about me's pop-up photos** (`popup_photos`, the editor's **pop-up photos** group): arriving at
+    about me, they pop up one after another at random spots all around the window (outside it too),
+    each growing in place with a little stretch and settle while it sharpens out of big pixels, and
+    with a shadow, as if lifted off the screen. Then they all circle the window together, very slowly,
+    growing and shrinking a touch as they go. They keep clear of the text and of each other, and stay on
+    screen. Point at one and it zooms in a little and tilts toward the pointer; click it to see it full
+    size in the photo viewer. Moving to another section (or
+    closing the window) pixelates them away. Every visit they land somewhere new.
+    Each is `{ photo = "…", alt = "…" }` like the reel (with `shape` too); `always = true` keeps one
+    in even when `popup_count` (how many at once; 0 = all) picks a few at random. Your photo
+    (kev.jpg) is the first and always shown; popup-01.jpg to popup-12.jpg are placeholders to swap
+    for your photos. The rest: `popup_size` (the biggest they get, in pixels; on a smaller screen they
+    shrink to fit between the text and the screen's edge), `popup_size_vary`, `popup_spread` (0 = fully
+    random, 1 = evenly spread), `popup_orbit_s` (seconds per turn; 0 = they stay put), `popup_breathe`,
+    `popup_hover_tilt` and `popup_hover_zoom`. On computers the photos window is a bit smaller than the
+    others to leave room for them. On phones there's no room around the window, so they float over it and
+    taps go through them to the page.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
     email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.
     Name, email and message are required. `inquiry_intro` is an optional line above it, `inquiry_send` the
@@ -229,8 +246,9 @@ window opens as soon as the site has loaded, with HOME waiting behind it.
 **Every animation's timing** is in `[timing]` (the editor's **Timing** page): the boot screen, windows
 opening, closing and springing back, menus, the grain, hover effects, the photo viewer, the reel's slide-in
 and burst, each reel photo popping in (`reel_tile_stagger_ms` is the gap between one photo and the next),
-sliding between sections, the dial's rest and click, the photo wipe, and a page's sticker popping out and
-zipping back. All in milliseconds; a bigger number is slower. Visitors who ask their device for reduced motion
+sliding between sections, the dial's rest and click, the photo wipe, about me's pop-up photos (`popup_…_ms`:
+the wait, each one popping in, the gap between them, sharpening, the hover zoom, and leaving), and a page's
+sticker popping out and zipping back. All in milliseconds; a bigger number is slower. Visitors who ask their device for reduced motion
 get the calm versions regardless.
 
 ## If something goes wrong

@@ -95,7 +95,7 @@
     const path = [...base, f.key];
     const id = `f${++uid}`;
     const value = getAt(path);
-    const wide = ["longtext", "reel", "sections", "instagram", "drives", "lines"].includes(f.kind) && !opt.narrow;
+    const wide = ["longtext", "reel", "popups", "sections", "instagram", "drives", "lines"].includes(f.kind) && !opt.narrow;
     const wrap = el("div", { class: `field${wide ? " wide" : ""}` });
     const labelTag = ["text", "id", "longtext", "int", "number", "ms", "select", "css", "font"].includes(f.kind) ? "label" : "div";
     wrap.append(el(labelTag, { class: labelTag === "div" ? "label" : null, for: labelTag === "label" ? id : null, text: f.label }));
@@ -197,6 +197,7 @@
       case "drives": ctl.append(drivesControl(path)); break;
       case "instagram": ctl.append(instagramControl(path)); break;
       case "reel": ctl.append(reelControl(path)); break;
+      case "popups": ctl.append(reelControl(path, { popups: true })); break;
       case "sections": ctl.append(sectionsControl(path)); break;
       case "pricing": ctl.append(pricingControl(path)); break;
       case "services": ctl.append(servicesControl(path)); break;
@@ -325,7 +326,9 @@
     }, () => ({ label: "", url: "https://www.instagram.com/", icon: "" }), "Add an account");
   }
 
-  function reelControl(path) {
+  // the photos page reel, and the about-me pop-up photos (popups: each can be "always shown")
+  function reelControl(path, opt = {}) {
+    const where = opt.popups ? "the pop-up photos" : "the reel";
     const box = el("div");
     const grid = el("div", { class: "cards" });
     let dragFrom = null;
@@ -346,16 +349,22 @@
           el("option", { value: "", text: "shape: follow the photo" }), el("option", { value: "tall", text: "tall (3:4)" }), el("option", { value: "wide", text: "wide (3:2)" }));
         shape.value = item.shape === "tall" || item.shape === "wide" ? item.shape : "";
         shape.addEventListener("change", () => { fix(); setAt([...ip, "shape"], shape.value || undefined); t.classList.toggle("tall", shape.value === "tall"); });
+        let always = null;
+        if (opt.popups) {
+          const cb = el("input", { type: "checkbox", checked: !!item.always, "aria-label": `Photo ${i + 1}: always shown` });
+          cb.addEventListener("change", () => { fix(); setAt([...ip, "always"], cb.checked ? true : undefined); });
+          always = el("label", { class: "switch", title: "Always one of the photos, even when only a few are picked" }, cb, el("span", { text: "always shown" }));
+        }
         const card = el("div", { class: "card", draggable: "true" },
           t,
           el("div", { class: "num", text: `#${i + 1}${found ? "" : "  · not added yet"}` }),
           el("div", { class: "name", text: item.photo || "(no file)" }),
-          alt, shape,
+          alt, shape, always,
           el("div", { class: "tools" },
             el("span", {}, btn("◀", () => { move(path, i, -1); draw(); }, "small icon-btn", "Move earlier"), btn("▶", () => { move(path, i, 1); draw(); }, "small icon-btn", "Move later")),
             el("span", {},
               btn("Replace…", async () => { const r = await openLibrary({ title: "Replace this photo" }); if (r && r[0]) { fix(); setAt([...ip, "photo"], r[0]); draw(); } }, "small"),
-              btn("✕", () => { const a = listAt(path).slice(); a.splice(i, 1); setAt(path, a); draw(); }, "small icon-btn danger", "Remove from the reel"))));
+              btn("✕", () => { const a = listAt(path).slice(); a.splice(i, 1); setAt(path, a); draw(); }, "small icon-btn danger", `Remove from ${where}`))));
         card.addEventListener("dragstart", e => { dragFrom = i; card.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
         card.addEventListener("dragend", () => { card.classList.remove("dragging"); dragFrom = null; grid.querySelectorAll(".drop-before").forEach(c => c.classList.remove("drop-before")); });
         card.addEventListener("dragover", e => { if (dragFrom === null) return; e.preventDefault(); card.classList.add("drop-before"); });
@@ -374,7 +383,7 @@
     draw();
     box.append(grid, el("div", { class: "add-row" },
       btn("+ Add photos…", async () => {
-        const r = await openLibrary({ multi: true, title: "Add photos to the reel" });
+        const r = await openLibrary({ multi: true, title: `Add photos to ${where}` });
         if (r && r.length) { setAt(path, [...listAt(path), ...r.map(ref => ({ photo: ref }))]); draw(); }
       }, "primary"),
       btn("+ Placeholder", () => {
@@ -651,6 +660,7 @@
         group("Boot", pick(["bios_", "splash_", "home_enter"]), ["timing"]),
         group("Windows & menus", pick(["window_", "menu_", "grain", "hover", "viewer_", "sticker_"]), ["timing"]),
         group("Photos page: reel, sections, dial", pick(["reel_", "section_", "dial_", "photo_"]), ["timing"]),
+        group("Photos page: about-me pop-up photos", pick(["popup_"]), ["timing"]),
         group("Typing on HOME", pick(["typing_"]), ["timing"]),
         el("p", { class: "lede", text: "The reel's loop speed is on the photos page (Reel speed). The photo viewer opens and closes like a window. Background speeds are under Background." }));
     }
@@ -691,7 +701,8 @@
           group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "reel", "reel_speed"]), base),
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
-          group("Section 4: about me", by(["about_tab", "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline"]), base),
+          group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
+          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s", "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"]), base),
           group("Section 4: contact, at the bottom", by(["cta_heading", "hero_info", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base),
           group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
       } else {
@@ -755,6 +766,7 @@
       const n = p.label || p.id;
       note(p.cover, `${n} cover`); note(p.logo, `${n} logo`); note(p.intro_photo, `${n} intro`);
       (p.reel || []).forEach(r => note(typeof r === "string" ? r : r && r.photo, `${n} reel`));
+      (p.popup_photos || []).forEach(r => note(typeof r === "string" ? r : r && r.photo, `${n} pop-up`));
       (p.sections || []).forEach(s => note(s && s.photo, n));
       if (p.icon && !S.icons[p.icon]) note(p.icon, `${n} icon`);
     });

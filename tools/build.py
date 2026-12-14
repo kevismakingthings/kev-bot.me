@@ -443,7 +443,9 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
-                     "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks"}   # (inquiry_button: no longer used)
+                     "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
+                     "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
+                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"}   # (inquiry_button: no longer used)
 
 
 def read_site(data, images, notes):
@@ -511,6 +513,9 @@ def read_site(data, images, notes):
         "springMs": ms("window_spring_ms", 500), "reelEnterMs": ms("reel_enter_ms", 1500),
         "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 800),
         "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
+        "popup": {"delayMs": ms("popup_delay_ms", 300), "inMs": ms("popup_in_ms", 720),
+                  "staggerMs": ms("popup_stagger_ms", 110), "sharpenMs": ms("popup_sharpen_ms", 430),
+                  "outMs": ms("popup_out_ms", 340)},
     })
     s["anim_css"] = {
         "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 150),
@@ -520,6 +525,7 @@ def read_site(data, images, notes):
         "--grain-cycle": ms("grain_ms", 640),
         "--viewer-photo": ms("viewer_photo_ms", 300), "--hover": ms("hover_ms", 200),
         "--sticker-in": ms("sticker_in_ms", 750), "--sticker-out": ms("sticker_out_ms", 260),
+        "--popup-zoom": ms("popup_zoom_ms", 550),
     }
     t.finish()
 
@@ -640,8 +646,38 @@ def read_page(sec, images, notes, site):
             p["reel"].append(photo_box(img, ref, shape, alt or Path(ref).stem))
             it.finish()
         p["reel_speed"] = sec.get("reel_speed", 17, "number")
-        ref = sec.get("intro_photo", "")
-        p["intro_photo"] = photo_box(images.photo(ref, where), ref or "your photo", "intro-photo", sec.get("intro_photo_alt", ""))
+        # about me: photos that pop up all around the window and slowly circle it. (An older
+        # site.toml's intro_photo, if there's no list yet, becomes the first one, always shown.)
+        raws = sec.get("popup_photos", None, "list")
+        intro_ref, intro_alt = sec.get("intro_photo", ""), sec.get("intro_photo_alt", "")
+        if raws is None:
+            raws = [{"photo": intro_ref, "alt": intro_alt, "always": True}] if intro_ref else []
+        p["popups"] = []
+        for j, raw in enumerate(raws):
+            item = {"photo": raw} if isinstance(raw, str) else raw
+            if not isinstance(item, dict):
+                notes.error(f'{where}: pop-up photo {j + 1} should look like  {{ photo = "name.jpg", alt = "What\'s in it" }}')
+                continue
+            it = Section(item, f"{where}, pop-up photo {j + 1}", notes)
+            ref = it.get("photo", "", required=True)
+            alt = it.get("alt", "")
+            shape = it.get("shape", "auto")
+            always = it.get("always", False, "bool")
+            img = images.photo(ref, it.where)
+            if shape not in ("tall", "wide", "auto"):
+                notes.error(f'{it.where}: "shape" should be "tall", "wide" or "auto".')
+                shape = "auto"
+            if shape == "auto":
+                shape = "wide" if img and img.w and img.h and img.w > img.h * 1.05 else "tall"
+            p["popups"].append(photo_box(img, ref, shape + (" is-always" if always else ""), alt or Path(ref).stem))
+            it.finish()
+
+        def num(k, d, lo, hi):
+            return min(hi, max(lo, sec.get(k, d, "number")))
+        p["popup_cfg"] = {"count": int(num("popup_count", 0, 0, 999)), "size": num("popup_size", 150, 40, 600),
+                          "vary": num("popup_size_vary", 0.3, 0, 0.9), "spread": num("popup_spread", 1, 0, 1),
+                          "orbitS": num("popup_orbit_s", 240, 0, 36000), "breathe": num("popup_breathe", 0.05, 0, 0.5),
+                          "tilt": num("popup_hover_tilt", 14, 0, 45), "zoom": num("popup_hover_zoom", 1.12, 1, 2)}
         p["intro_heading"] = sec.get("intro_heading", "")
         p["intro_text"] = sec.get("intro_text", "")
         p["intro_outline"] = sec.get("intro_outline", True, "bool")
@@ -734,7 +770,7 @@ def settings_tag(site):
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
             "sectionMs": t["sectionMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
-            "biosText": site["bios"], "background": site["background"],
+            "popup": t["popup"], "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -1008,9 +1044,13 @@ def page_content(p):
         cta_btn = f'<a class="btn" href="#section-inquire" data-go-section="inquire">{esc(p["cta_button"])}</a>'
     else:
         cta_btn = f'<a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>'
+    popups = ""
+    if p["popups"]:                            # site.js lifts them out of the window, all around it
+        cfg = esc(json.dumps(p["popup_cfg"], separators=(",", ":")))
+        boxes = "\n".join("              " + box for box in p["popups"])
+        popups = f'\n            <div class="pop-photos" hidden data-popups="{cfg}">\n{boxes}\n            </div>'
     sections.append(("about", p["about_tab"], f'''<div class="section-inner about-inner">
             <div class="about-me">
-              {p["intro_photo"]}
               <div>
                 <h2 id="intro-heading">{inline(p["intro_heading"])}</h2>
                 <div{box}>
@@ -1021,7 +1061,7 @@ def page_content(p):
             <div class="shots-cta">
               <h2>{inline(p["cta_heading"])}</h2>{contact}
               {cta_btn}
-            </div>
+            </div>{popups}
           </div>'''))
     if form_on:
         sections.append(("inquire", p["inquiry_heading"], inquiry_form(p)))
