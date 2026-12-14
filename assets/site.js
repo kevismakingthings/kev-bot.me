@@ -1192,16 +1192,37 @@
       const t = $(".price-toggle", card);
       if (!t.disabled) t.setAttribute("aria-expanded", String(open));
     };
+    const toggle = card => {
+      const open = !card.classList.contains("is-open");
+      for (const c of cards) setOpen(c, c === card && open);
+      // on a small phone an opened card can run past the bottom: once it has unfolded, bring it into view
+      const sec = card.closest(".snap-section");
+      if (open && sec) setTimeout(() => {
+        const over = card.getBoundingClientRect().bottom - sec.getBoundingClientRect().bottom;
+        if (over > 0) sec.scrollBy({ top: over + 12, behavior: reduceMotion ? "auto" : "smooth" });
+      }, 300);
+    };
+    // A finger opens a card as it lifts (if it barely moved), not on the click the phone makes
+    // from the tap: that click can go missing (a wobble the page's swipe takes for a drag, or a
+    // browser that holds it back), and then the tap would do nothing.
     for (const card of cards) {
-      $(".price-toggle", card).addEventListener("click", () => {
-        const open = !card.classList.contains("is-open");
-        for (const c of cards) setOpen(c, c === card && open);
-        // on a small phone an opened card can run past the bottom: once it has unfolded, bring it into view
-        const sec = card.closest(".snap-section");
-        if (open && sec) setTimeout(() => {
-          const over = card.getBoundingClientRect().bottom - sec.getBoundingClientRect().bottom;
-          if (over > 0) sec.scrollBy({ top: over + 12, behavior: reduceMotion ? "auto" : "smooth" });
-        }, 300);
+      const t = $(".price-toggle", card);
+      let down = null, tapped = 0;
+      t.addEventListener("pointerdown", e => {
+        down = e.pointerType === "mouse" ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+      });
+      addEventListener("pointerup", e => {
+        if (!down || e.pointerId !== down.id) return;
+        const near = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16;
+        down = null;
+        if (!near || t.disabled) return;
+        tapped = performance.now();
+        toggle(card);
+      }, true);
+      addEventListener("pointercancel", e => { if (down && e.pointerId === down.id) down = null; }, true);
+      t.addEventListener("click", () => {
+        if (performance.now() - tapped < 800) return;   // that tap already opened (or closed) it
+        toggle(card);
       });
     }
     const fold = () => {
@@ -1209,7 +1230,7 @@
       for (const t of toggles) {
         if (t.disabled === !phone) continue;
         t.disabled = !phone;
-        if (phone) t.setAttribute("aria-expanded", String(t.closest(".price-card").classList.contains("is-open")));
+        if (phone) t.setAttribute("aria-expanded", String(t.closest(".price-card, .price-fine").classList.contains("is-open")));
         else t.removeAttribute("aria-expanded");
       }
     };
@@ -2972,7 +2993,8 @@
           const s0 = window.getSelection && getSelection();
           if (s0 && !s0.isCollapsed) s0.removeAllRanges();
         }
-        if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return;
+        // a finger wobbles a little on a tap: it only turns the page past that (a mouse sooner)
+        if (Math.abs(dy) < (e.pointerType === "mouse" ? 8 : 12) || Math.abs(dy) < Math.abs(dx)) return;
         const notMine = () => { drag = null; html.classList.remove("is-paging"); };
         if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { notMine(); return; }   // it's dragging the reel
         if (pager.querySelector(".dial.is-dragging")) { notMine(); return; }   // ...or turning the dial
