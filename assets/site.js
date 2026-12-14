@@ -2705,15 +2705,27 @@
       if (!drag || e.pointerId !== drag.id) return;
       const dy = e.clientY - drag.y0, dx = e.clientX - drag.x0;
       if (!drag.moved) {
+        // the first pixels of an up/down drag: no text selection starts (a sideways drag still selects)
+        if (!drag.vertical && Math.abs(dy) >= 2 && Math.abs(dy) >= Math.abs(dx)) {
+          drag.vertical = true;
+          html.classList.add("is-paging");
+          const s0 = window.getSelection && getSelection();
+          if (s0 && !s0.isCollapsed) s0.removeAllRanges();
+        }
         if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return;
-        if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { drag = null; return; }   // it's dragging the reel
-        if (pager.querySelector(".dial.is-dragging")) { drag = null; return; }   // ...or turning the dial
+        const notMine = () => { drag = null; html.classList.remove("is-paging"); };
+        if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { notMine(); return; }   // it's dragging the reel
+        if (pager.querySelector(".dial.is-dragging")) { notMine(); return; }   // ...or turning the dial
         drag.moved = true;
         anim = null;
         drag.from = y;
         try { pager.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         pager.classList.add("is-dragging");
+        html.classList.add("is-paging");       // a drag that turns the page doesn't select text (style.css)
       }
+      // some browsers (Firefox) carry on a text selection the press started: drop it while paging
+      const s = window.getSelection && getSelection();
+      if (s && !s.isCollapsed) s.removeAllRanges();
       let step = e.clientY - drag.last;        // this move, in screen pixels (down = positive)
       drag.last = e.clientY;
       const sec = sections[index];
@@ -2742,6 +2754,7 @@
       const was = drag;
       drag = null;
       pager.classList.remove("is-dragging");
+      html.classList.remove("is-paging");
       if (!was.moved) return;
       swallowClick = true;
       const t = was.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 100) || end;
@@ -2757,6 +2770,8 @@
     };
     addEventListener("pointerup", release, true);
     addEventListener("pointercancel", release, true);
+    // while a drag turns the page, a browser that tries to start a text selection is told no
+    document.addEventListener("selectstart", e => { if (drag && (drag.moved || drag.vertical)) e.preventDefault(); });
     pager.addEventListener("lostpointercapture", e => { if (e.target === pager) release(e); });
 
     // keyboard
