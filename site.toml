@@ -122,7 +122,7 @@ intro_outline = true                      # a soft card behind the intro text (t
 about_tab = "about me"                    # the section with your intro and contact; shown by its dot
 # About me: photos that pop up all around the window (they can go outside it), sharpening out of
 # pixels. Point at one: it zooms and tilts toward the pointer; click it to see it full size. Now and then
-# one glitches for a moment. On phones: one at a time in the section, glitching from one to the next.
+# one glitches for a moment. On phones: one at a time at the bottom right, glitching from one to the next.
 #   photo    file name in originals/ (or a web copy already in assets/img)
 #   alt      what's in the photo; also the photo viewer's title
 #   shape    a placeholder's shape: "tall" (3:4) or "wide" (3:2) (a photo keeps its own)

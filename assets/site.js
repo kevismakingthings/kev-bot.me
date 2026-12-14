@@ -1152,8 +1152,46 @@
     });
   }
 
+  // Price cards: on phones (a window 480px wide or less) each card folds to its name and first
+  // price, and a tap opens it, one at a time, so the list fits without scrolling. Wider, the
+  // cards are always open and their names are plain headings (the button is disabled).
+  function initPricing(body) {
+    const cards = $$(".price-card, .price-fine", body);
+    if (!cards.length) return;
+    const toggles = cards.map(c => $(".price-toggle", c));
+    const setOpen = (card, open) => {
+      card.classList.toggle("is-open", open);
+      const t = $(".price-toggle", card);
+      if (!t.disabled) t.setAttribute("aria-expanded", String(open));
+    };
+    for (const card of cards) {
+      $(".price-toggle", card).addEventListener("click", () => {
+        const open = !card.classList.contains("is-open");
+        for (const c of cards) setOpen(c, c === card && open);
+        // on a small phone an opened card can run past the bottom: once it has unfolded, bring it into view
+        const sec = card.closest(".snap-section");
+        if (open && sec) setTimeout(() => {
+          const over = card.getBoundingClientRect().bottom - sec.getBoundingClientRect().bottom;
+          if (over > 0) sec.scrollBy({ top: over + 12, behavior: reduceMotion ? "auto" : "smooth" });
+        }, 300);
+      });
+    }
+    const fold = () => {
+      const phone = body.clientWidth > 0 && body.clientWidth <= 480;
+      for (const t of toggles) {
+        if (t.disabled === !phone) continue;
+        t.disabled = !phone;
+        if (phone) t.setAttribute("aria-expanded", String(t.closest(".price-card").classList.contains("is-open")));
+        else t.removeAttribute("aria-expanded");
+      }
+    };
+    fold();
+    if (typeof ResizeObserver === "function") new ResizeObserver(fold).observe(body);
+  }
+
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
+    initPricing(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
     for (const track of tracks) {
@@ -1507,12 +1545,13 @@
         if (!best) continue;
         placed.push(Object.assign(best, { it, w, h }));
       }
+      if (phone && buildFlip()) { flipTo(flipAt); placed.push({ it: flip }); }   // (its place and size: flipTo)
       shown = [...logo, ...placed.map(p => p.it)];
       // the logo pops up first, on its own; the photos follow once it's mostly in
       const lead = logo.length ? Math.round(T.inMs * 0.55) : 0;
       [...logo.map(it => ({ it, logo: true })), ...placed].forEach((p, i) => {
         const { it } = p;
-        if (!p.logo) {
+        if (p.rect) {
           it.el.style.transform = `translate(${p.rect.l.toFixed(1)}px, ${p.rect.t.toFixed(1)}px)`;
           it.el.style.width = p.w + "px";
           it.el.style.height = p.h + "px";
@@ -1548,7 +1587,7 @@
         grow.finished.then(() => {
           if (my !== gen) return;
           it.el.classList.add("is-in");
-          glitchLater(it, my);
+          if (it === flip) startFlip(); else glitchLater(it, my);
         }, () => {});
         if (pixelate(it, 19)) it.el.classList.add("is-pix");   // blocks from the start, until it sharpens
         timers.push(setTimeout(() => sharpen(it, my), delay));
@@ -1592,6 +1631,11 @@
 
     // click (or Enter / Space): it opens in the photo viewer
     const openFrom = el => {
+      if (flip && el === flip.el) {
+        const cur = flip.items[flipAt];
+        if (cur && !cur.feature && !viewer.isOpen) viewer.open(flip.items.filter(x => !x.feature).indexOf(cur), true, "pops");
+        return;
+      }
       const i = clickable().findIndex(it => it.el === el);
       if (i >= 0 && !viewer.isOpen) viewer.open(i, true, "pops");
     };
@@ -1608,51 +1652,58 @@
       }, wait);
     }
 
-    // phones: one photo at a time at the top of the about section, glitching to the next
+    // phones: one photo at a time, floating at the bottom right of the screen (the text scrolls
+    // under it), glitching from one to the next. It pops up and goes like the others.
     let flip = null, flipTimer = 0, flipAt = 0;
-    function buildFlip(sec) {
+    function buildFlip() {
       if (flip) return flip;
-      const host = $(".about-me > div", sec);
-      if (!host) return null;
-      flip = document.createElement("div");
-      flip.className = "pop-flip";
-      flip.innerHTML = '<div class="pop-flip-card" role="button" tabindex="0"><div class="pop-static"></div></div>';
-      const card = flip.firstChild, stat = card.firstChild;
-      flip.items = items.filter(it => !it.inline).map(it => {
+      const list = items.filter(it => !it.inline);
+      if (!list.length) return null;
+      const el = document.createElement("div");
+      el.className = "pop pop-flip";
+      el.hidden = true;
+      el.setAttribute("tabindex", "0");
+      el.innerHTML = '<div class="pop-grow"><div class="pop-zoom"><div class="pop-card"><canvas class="pop-pix" aria-hidden="true"></canvas>' +
+                     '<div class="pop-glare"></div><div class="pop-static"></div></div></div></div>';
+      const card = $(".pop-card", el), cv = $(".pop-pix", el);
+      flip = { el, card, cv, grow: $(".pop-grow", el), zoom: $(".pop-zoom", el), isFlip: true };
+      flip.items = list.map(it => {
         const c = it.tile.cloneNode(true);
         c.hidden = true;
-        card.insertBefore(c, stat);
+        card.insertBefore(c, cv);
         return { tile: c, ar: it.ar, feature: it.feature, label: it.el.getAttribute("aria-label") };
       });
-      flip.card = card;
-      host.prepend(flip);
-      const open = () => {
-        const cur = flip.items[flipAt];
-        if (!cur || cur.feature || viewer.isOpen) return;
-        viewer.open(flip.items.filter(x => !x.feature).indexOf(cur), true, "pops");
-      };
-      card.addEventListener("click", open);
-      card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-      pickPhotos(flip);
+      layer.append(el);
       return flip;
     }
     function flipTo(k) {
       flipAt = (k + flip.items.length) % flip.items.length;
       const cur = flip.items[flipAt];
       flip.items.forEach(x => { x.tile.hidden = x !== cur; });
-      flip.style.setProperty("--ar", cur.ar.toFixed(4));
-      flip.card.classList.toggle("is-feature", cur.feature);
-      flip.card.setAttribute("aria-label", cur.label);
-      flip.card.tabIndex = cur.feature ? -1 : 0;
-      flip.card.setAttribute("role", cur.feature ? "img" : "button");
+      flip.tile = cur.tile;
+      flip.ar = cur.ar;
+      flip.feature = cur.feature;
+      // its own shape: about a fifth of the screen tall, at most half its width
+      const M = 14, H = clamp(innerHeight * 0.22, 120, 200);
+      let w = H * cur.ar, h = H;
+      if (w > innerWidth * 0.5) { w = innerWidth * 0.5; h = w / cur.ar; }
+      const el = flip.el;
+      el.style.width = w.toFixed(1) + "px";
+      el.style.height = h.toFixed(1) + "px";
+      el.style.transform = `translate(${(innerWidth - w - M).toFixed(1)}px, ${(innerHeight - h - M).toFixed(1)}px)`;
+      el.classList.toggle("is-feature", cur.feature);
+      el.setAttribute("aria-label", cur.feature ? cur.label : `View photo: ${cur.label.replace(/^View photo: /, "")}`);
+      el.setAttribute("role", cur.feature ? "img" : "button");
+      el.tabIndex = cur.feature ? -1 : 0;
+      flip.cv.width = flip.cv.height = 0;       // (the pixel copy: of this one, next time)
     }
-    function startFlip(sec) {
-      if (!buildFlip(sec) || flipTimer) return;
-      flipTo(flipAt);
+    function startFlip() {
+      if (!flip || flipTimer) return;
       flipTimer = setInterval(() => {
-        if (reduceMotion || !T.flipMs) { flipTo(flipAt + 1); return; }
+        if (!shown.includes(flip)) { stopFlip(); return; }
+        if (reduceMotion || !T.flipMs) { flipTo(flipAt + 1); pickPhotos(layer); return; }
         glitch(flip.card, T.flipMs);            // the switch happens in the thick of it
-        setTimeout(() => { if (flipTimer) flipTo(flipAt + 1); }, T.flipMs * 0.45);
+        setTimeout(() => { if (flipTimer) { flipTo(flipAt + 1); pickPhotos(layer); } }, T.flipMs * 0.45);
       }, cfg.flipS * 1000);
     }
     function stopFlip() { clearInterval(flipTimer); flipTimer = 0; }
@@ -1672,14 +1723,13 @@
         const about = sec && sec.id === "section-about";
         if (about) {
           if (!shown.length) show(sec);
-          if (POP_NONE.matches) startFlip(sec); else stopFlip();
         } else {
           if (shown.length) hide();
           stopFlip();
         }
       },
       hide: () => { hide(); stopFlip(); here = null; },
-      tiles: () => (POP_NONE.matches && flip ? flip.items.filter(x => !x.feature) : clickable()).map(x => x.tile),
+      tiles: () => (POP_NONE.matches && flip ? flip.items.filter(x => !x.feature) : clickable().filter(it => !it.isFlip)).map(x => x.tile),
       resize() {                                // (they land anew; or the phone's one photo takes over)
         if (!here || here.id !== "section-about") return;
         hide(true);
@@ -2432,7 +2482,7 @@
       win.classList.remove("is-open");
       shade.classList.remove("is-on");
       if (owner) { owner.inert = false; owner.classList.remove("is-viewing"); }
-      const target = item && item.tile && item.tile.isConnected ? item.tile.closest(".pop, .pop-flip-card") || item.tile : returnFocus;
+      const target = item && item.tile && item.tile.isConnected ? item.tile.closest(".pop") || item.tile : returnFocus;
       if (target && target.focus) target.focus({ preventScroll: true });
     }
 

@@ -204,7 +204,7 @@ PAGE_FIELDS = {
         F("popup_photos", "popups", "Pop-up photos", "", [],
           above_note="About me: photos that pop up all around the window (they can go outside it), sharpening out of\n"
                      "pixels. Point at one: it zooms and tilts toward the pointer; click it to see it full size. Now and then\n"
-                     "one glitches for a moment. On phones: one at a time in the section, glitching from one to the next.\n"
+                     "one glitches for a moment. On phones: one at a time at the bottom right, glitching from one to the next.\n"
                      "  photo    file name in originals/ (or a web copy already in assets/img)\n"
                      "  alt      what's in the photo; also the photo viewer's title\n"
                      "  shape    a placeholder's shape: \"tall\" (3:4) or \"wide\" (3:2) (a photo keeps its own)\n"

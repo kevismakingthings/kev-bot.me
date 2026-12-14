@@ -1024,15 +1024,26 @@ def page_content(p):
           </div>'''))
     if p["pricing"]:
         cards = []
-        for g in p["pricing"]:
-            rows = "".join(f'<div><dt>{inline(a)}</dt><dd>{inline(b)}</dd></div>' for a, b in g["items"] if a.strip() or b.strip())
-            note = f'\n                <p class="price-note">{inline(g["note"])}</p>' if g["note"] else ""
+        for j, g in enumerate(p["pricing"]):
+            items = [(a, b) for a, b in g["items"] if a.strip() or b.strip()]
+            rows = "".join(f'<div><dt>{inline(a)}</dt><dd>{inline(b)}</dd></div>' for a, b in items)
+            note = f'\n                  <p class="price-note">{inline(g["note"])}</p>' if g["note"] else ""
+            # on phones each card folds to its name and first price; a tap opens it (site.js: initPricing)
+            first = next((b for a, b in items if b.strip()), "")
+            peek = f'<span class="price-peek">{inline(first)}</span>' if first else ""
+            body_id = f'price-{p["id"]}-{j + 1}'
             cards.append(f'''              <article class="price-card">
-                <h3>{inline(g["name"])}</h3>{note}
-                <dl class="price-rows">{rows}</dl>
+                <h3><button class="price-toggle" type="button" aria-expanded="false" aria-controls="{body_id}"><span class="price-name">{inline(g["name"])}</span>{peek}</button></h3>
+                <div class="price-body" id="{body_id}"><div class="price-inner">{note}
+                  <dl class="price-rows">{rows}</dl>
+                </div></div>
               </article>''')
         intro = f'\n            <p class="price-intro">{inline(p["pricing_intro"])}</p>' if p["pricing_intro"].strip() else ""
-        fine = ("\n            <ul class=\"price-notes\">" + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + "</ul>") if p["pricing_notes"] else ""
+        # the fine print folds too on phones, under "good to know" (wider, that heading is hidden)
+        fine = (f'''
+            <div class="price-fine">
+              <button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-{p["id"]}-fine"><span class="price-name">good to know</span></button>
+              <div class="price-body" id="price-{p["id"]}-fine"><div class="price-inner"><ul class="price-notes">''' + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + "</ul></div></div>\n            </div>") if p["pricing_notes"] else ""
         sections.append(("pricing", p["pricing_heading"], f'''<div class="section-inner pricing-inner">
             <h2>{inline(p["pricing_heading"])}</h2>{intro}
             <div class="price-grid" style="--cards: {len(cards)}">

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 174f398b07f8] -->
+<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build c9ef60dd9197] -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -76,27 +76,38 @@
             <p class="price-intro">Starting rates for Orange County and nearby. Every shoot is a little different, so tell me what you have in mind and I'll put together a quote.</p>
             <div class="price-grid" style="--cards: 4">
               <article class="price-card">
-                <h3>sessions</h3>
-                <p class="price-note">Families, headshots, pets and portraits</p>
-                <dl class="price-rows"><div><dt>one session (45-60 min.)</dt><dd>from $250</dd></div><div><dt>extra time / images</dt><dd>ask me</dd></div></dl>
+                <h3><button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-kbsp-1"><span class="price-name">sessions</span><span class="price-peek">from $250</span></button></h3>
+                <div class="price-body" id="price-kbsp-1"><div class="price-inner">
+                  <p class="price-note">Families, headshots, pets and portraits</p>
+                  <dl class="price-rows"><div><dt>one session (45-60 min.)</dt><dd>from $250</dd></div><div><dt>extra time / images</dt><dd>ask me</dd></div></dl>
+                </div></div>
               </article>
               <article class="price-card">
-                <h3>weddings</h3>
-                <p class="price-note">Priced by hours of coverage.</p>
-                <dl class="price-rows"><div><dt>6 hours of coverage</dt><dd>from $1200</dd></div><div><dt>8 hours of coverage</dt><dd>from $1500</dd></div></dl>
+                <h3><button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-kbsp-2"><span class="price-name">weddings</span><span class="price-peek">from $1200</span></button></h3>
+                <div class="price-body" id="price-kbsp-2"><div class="price-inner">
+                  <p class="price-note">Priced by hours of coverage.</p>
+                  <dl class="price-rows"><div><dt>6 hours of coverage</dt><dd>from $1200</dd></div><div><dt>8 hours of coverage</dt><dd>from $1500</dd></div></dl>
+                </div></div>
               </article>
               <article class="price-card">
-                <h3>proposals</h3>
-                <p class="price-note">A flat rate, including a quick scouting call to plan the moment.</p>
-                <dl class="price-rows"><div><dt>proposal</dt><dd>$350</dd></div></dl>
+                <h3><button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-kbsp-3"><span class="price-name">proposals</span><span class="price-peek">$350</span></button></h3>
+                <div class="price-body" id="price-kbsp-3"><div class="price-inner">
+                  <p class="price-note">A flat rate, including a quick scouting call to plan the moment.</p>
+                  <dl class="price-rows"><div><dt>proposal</dt><dd>$350</dd></div></dl>
+                </div></div>
               </article>
               <article class="price-card">
-                <h3>events</h3>
-                <p class="price-note">Birthday parties, baby showers and celebrations. 2-hour minimum.</p>
-                <dl class="price-rows"><div><dt>coverage</dt><dd>from $150 / hour</dd></div></dl>
+                <h3><button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-kbsp-4"><span class="price-name">events</span><span class="price-peek">from $150 / hour</span></button></h3>
+                <div class="price-body" id="price-kbsp-4"><div class="price-inner">
+                  <p class="price-note">Birthday parties, baby showers and celebrations. 2-hour minimum.</p>
+                  <dl class="price-rows"><div><dt>coverage</dt><dd>from $150 / hour</dd></div></dl>
+                </div></div>
               </article>
             </div>
-            <ul class="price-notes"><li>A deposit holds your date (for weddings, a retainer). The rest is due before your gallery is delivered.</li><li>Travel beyond about 25 miles, weekends and holidays may add a fee.</li><li>Rush editing is available for a fee.</li></ul>
+            <div class="price-fine">
+              <button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-kbsp-fine"><span class="price-name">good to know</span></button>
+              <div class="price-body" id="price-kbsp-fine"><div class="price-inner"><ul class="price-notes"><li>A deposit holds your date (for weddings, a retainer). The rest is due before your gallery is delivered.</li><li>Travel beyond about 25 miles, weekends and holidays may add a fee.</li><li>Rush editing is available for a fee.</li></ul></div></div>
+            </div>
           </div>
         </section>
         <section class="snap-section about-section" id="section-about" data-title="about me" aria-label="about me">

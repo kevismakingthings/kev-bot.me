@@ -129,6 +129,9 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
+    On a phone each card folds to one row, its name and its first price as written (so put the starting
+    price first), and a tap opens it; one card is open at a time. The fine print folds the same way, under
+    "good to know".
   - **about me:** your intro (`intro_heading`, big, and `intro_text` under it, on a soft card when
     `intro_outline` is on), filling the window. Your business phone and email (`cta_phone`,
     `cta_email`, `cta_subject`, the editor's **Contact details**) are used by the email icon by the
@@ -152,8 +155,9 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     They stay put once they're in; now and then (on average every `popup_glitch_s` seconds, each on its
     own) one glitches for a moment, with a little static and jitter (`popup_glitch_ms`). On computers the
     photos window is a bit smaller than the others to leave room for them. On phones there's no room
-    around the window, so one photo sits above your intro instead, glitching to the next every
-    `popup_flip_s` seconds (`popup_flip_ms`); tap it to see it full size.
+    around the window, so one photo floats at the bottom right of the screen instead (the text scrolls
+    under it), glitching to the next every `popup_flip_s` seconds (`popup_flip_ms`), and pixelating away
+    like the others when you move on; tap it to see it full size.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
     email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.
     Name, email and message are required. `inquiry_intro` is an optional line above it, `inquiry_send` the
