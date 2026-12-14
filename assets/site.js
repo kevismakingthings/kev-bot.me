@@ -1456,14 +1456,13 @@
           a.finished.then(() => { if (my === gen) it.el.classList.add("is-in"); }, () => {});
           return;
         }
-        // grows in place: a little stretch on the way up, a small overshoot, then one smooth
-        // ease-out to full size (never dipping back under it, so it doesn't look pushed back down)
+        // grows in place with one ease-out, never past full size: its height leads its width a
+        // little (a hint of stretch), both arriving at 100% together
         const opts = { duration: T.inMs, delay, fill: "both" };
         const grow = it.grow.animate([
-          { offset: 0,   opacity: 0, transform: "scale(.15, .22)", easing: "cubic-bezier(.2, .75, .35, 1)" },
+          { offset: 0,   opacity: 0, transform: "scale(.15, .22)", easing: "cubic-bezier(.2, .7, .3, 1)" },
           { offset: .15, opacity: 1 },
-          { offset: .45, opacity: 1, transform: "scale(1.0, 1.05)", easing: "cubic-bezier(.35, 0, .3, 1)" },
-          { offset: .62, opacity: 1, transform: "scale(1.025)", easing: "cubic-bezier(.25, .1, .25, 1)" },
+          { offset: .45, opacity: 1, transform: "scale(.88, .97)", easing: "cubic-bezier(.2, .6, .35, 1)" },
           { offset: 1,   opacity: 1, transform: "scale(1)" },
         ], opts);
         const lift = it.card.animate([      // its shadow: only grows, easing into place
