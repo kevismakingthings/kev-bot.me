@@ -42,7 +42,9 @@
     springMs: 500,           // a dragged window springing back to the center
     reelEnterMs: 1500,       // photos page: the reel sliding in from the right edge of the screen
     reelBurstMs: 2200,       //   its fast start easing into the normal glide
-    sectionMs: 800,          // photos page: sliding from one section to the next
+    sectionMs: 1100,         // photos page: sliding from one section to the next
+    sectionBlur: 1.4,        //   the most motion blur while sliding one section (more when skipping several)
+    aboutTypeMs: 2000,       //   the about me text typing itself out
     dialRestMs: 2800,        // what-I-shoot dial: rest on each item
     dialStepMs: 340,         //   click to the next one
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
@@ -1902,12 +1904,40 @@
     el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") settle(); });
   }
 
+  // A slight vertical motion blur for things sliding up and down (the photos page's sections):
+  // blur(px) sets it, blur(0) takes it away. One SVG filter, blurring only up and down.
+  let blurFilter = null;
+  function motionBlur(els) {
+    els = els.filter(Boolean);
+    let on = false;
+    return px => {
+      if (reduceMotion) px = 0;
+      if (px > 0.15) {
+        if (!blurFilter) {
+          const NS = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(NS, "svg");
+          svg.setAttribute("aria-hidden", "true");
+          svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+          svg.innerHTML = '<filter id="kb-motion-blur" x="0" y="-5%" width="100%" height="110%" color-interpolation-filters="sRGB">' +
+            '<feGaussianBlur stdDeviation="0 0" edgeMode="duplicate"/></filter>';
+          document.body.appendChild(svg);
+          blurFilter = svg.querySelector("feGaussianBlur");
+        }
+        blurFilter.setAttribute("stdDeviation", "0 " + px.toFixed(2));
+        if (!on) { on = true; for (const el of els) el.style.filter = "url(#kb-motion-blur)"; }
+      } else if (on) {
+        on = false;
+        for (const el of els) el.style.filter = "";
+      }
+    };
+  }
+
   // The "about kev" blurb in a code font: arriving, it types itself out from start to finish
-  // (about a second), each letter decoding through a few random glyphs before it settles;
+  // (about two seconds), each letter decoding through a few random glyphs before it settles;
   // leaving, every line un-types back to its start at once (~0.3s). Each letter is its own
   // span (the font is monospaced: nothing shifts while it scrambles); a screen reader gets a
   // plain copy.
-  function createDecoder(box, IN = 1000, OUT = 300) {
+  function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300) {
     const GLYPHS = "!<>-_/[]{}=+*^?#%&$@01";
     const W = 6;                                // letters scrambling ahead of the typed ones
     const chars = [];
@@ -1971,17 +2001,22 @@
       }
       return out.map(l => l.list);
     };
+    let wait = 0;
     return {
-      in() {
+      in(delay = 0) {                           // (delay: start once the section has nearly slid into place)
         shown = true;
+        clearTimeout(wait);
         if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(2); return; }
+        cancelAnimationFrame(raf); raf = 0;
         all(0);
+        if (delay > 0) { wait = setTimeout(() => this.in(0), delay); return; }
         run(IN, t => {
           const r = t * (N + W);
           for (let i = 0; i < N; i++) set(chars[i], i < r - W ? 2 : i < r ? 1 : 0);
         }, () => all(2));
       },
       out() {
+        clearTimeout(wait);
         if (!shown) return;
         shown = false;
         if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(0); return; }
@@ -1993,7 +2028,7 @@
           }
         }, () => all(0));
       },
-      hide() { cancelAnimationFrame(raf); raf = 0; shown = false; all(0); },
+      hide() { clearTimeout(wait); cancelAnimationFrame(raf); raf = 0; shown = false; all(0); },
     };
   }
 
@@ -3098,6 +3133,9 @@
     const H = () => body.clientHeight || 1;
     const RESIST = 1;                          // a drag moves the sections this much of the way (1 = with the finger)
     const apply = () => { pager.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; };
+    // a slight vertical motion blur while the sections slide (more when skipping several)
+    const blur = motionBlur([pager, page && page.reelLayer]);
+    let typeDelay = 0;
     function setIndex(i) {
       const changed = i !== index;
       index = i;
@@ -3107,7 +3145,7 @@
       if (page && page.pops) page.pops.section(sections[i]);   // about me: its photos pop up (elsewhere: away)
       sections.forEach((sec, k) => {              // the about blurb types itself out (elsewhere: un-types)
         if (!sec._decode) return;
-        if (k === i) { if (changed || !sec._typed) sec._decode.in(); sec._typed = true; }
+        if (k === i) { if (changed || !sec._typed) sec._decode.in(typeDelay); sec._typed = true; }
         else if (sec._typed) { sec._decode.out(); sec._typed = false; }
       });
       return changed;
@@ -3126,9 +3164,13 @@
       // a section a drag has already pulled into view just slides the rest of the way: its
       // content is on screen, so restarting its entrance would make it jump and blink
       const inView = Math.abs(y - i * H()) < H() * 0.97;
-      if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
       const dur = reduceMotion || opts.instant ? 0 : SETTINGS.sectionMs * (opts.snapBack ? 0.55 : 1);
-      anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic };
+      typeDelay = dur * 0.55;                   // about me starts typing as it settles into place
+      if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
+      typeDelay = 0;
+      const n = Math.abs(i * H() - y) / H();    // how many sections it moves (a fraction after a drag)
+      anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic,
+               blur: opts.snapBack ? 0 : Math.min(SETTINGS.sectionBlur * 2.6, SETTINGS.sectionBlur * Math.pow(n, 0.75)) };
       if (!raf) raf = requestAnimationFrame(tick);
     }
     function tick(now) {
@@ -3136,7 +3178,10 @@
       if (anim) {
         const t = anim.dur ? clamp((now - anim.start) / anim.dur, 0, 1) : 1;
         y = anim.from + (anim.to - anim.from) * anim.ease(t);
-        if (t >= 1) { y = anim.to; anim = null; }
+        // blur follows the speed: none at the start and end, the most halfway (the curve's slope there is 3)
+        const speed = anim.ease === ease.inOutCubic ? (t < 0.5 ? 12 * t * t : 3 * Math.pow(2 - 2 * t, 2)) / 3 : 0;
+        blur(anim.blur * speed);
+        if (t >= 1) { y = anim.to; anim = null; blur(0); }
       }
       if (fling) {                              // a tall section coasting after a flick
         const sec = sections[index], dt = Math.min(0.05, (now - fling.last) / 1000);
@@ -3203,6 +3248,7 @@
         if (pager.querySelector(".dial.is-dragging")) { notMine(); return; }   // ...or turning the dial
         drag.moved = true;
         anim = null;
+        blur(0);
         drag.from = y;
         try { pager.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         pager.classList.add("is-dragging");
@@ -3294,8 +3340,8 @@
     const api = {
       goTo,
       offset: () => y,
-      reset() { anim = null; fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
-      resize() { anim = null; y = index * H(); apply(); },
+      reset() { anim = null; blur(0); fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
+      resize() { anim = null; blur(0); y = index * H(); apply(); },
     };
     pager._pager = api;
     if (page) page.pager = api;

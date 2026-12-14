@@ -524,7 +524,8 @@ def read_site(data, images, notes):
     # every other animation's timing: the script's ones (JS) and the stylesheet's ones (CSS)
     s["timing"].update({
         "springMs": ms("window_spring_ms", 500), "reelEnterMs": ms("reel_enter_ms", 1500),
-        "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 800),
+        "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 1100),
+        "sectionBlur": ms("section_blur_px", 1.4), "aboutTypeMs": ms("about_type_ms", 2000),
         "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
         "popup": {"delayMs": ms("popup_delay_ms", 300), "inMs": ms("popup_in_ms", 720),
                   "staggerMs": ms("popup_stagger_ms", 110), "sharpenMs": ms("popup_sharpen_ms", 430),
@@ -534,7 +535,7 @@ def read_site(data, images, notes):
     s["anim_css"] = {
         "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 150),
         "--photo-wipe": ms("photo_wipe_ms", 900), "--photo-fade": ms("photo_fade_ms", 900),
-        "--section-rise": ms("section_rise_ms", 700),
+        "--section-rise": ms("section_rise_ms", 950),
         "--menu-open": ms("menu_open_ms", 280), "--menu-close": ms("menu_close_ms", 160),
         "--grain-cycle": ms("grain_ms", 640),
         "--viewer-photo": ms("viewer_photo_ms", 300), "--hover": ms("hover_ms", 200),
@@ -804,7 +805,7 @@ def settings_tag(site):
     data = {"biosMs": t["biosMs"], "splashMs": t["splashMs"], "splashHoldMs": t["splashHoldMs"],
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
-            "sectionMs": t["sectionMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
+            "sectionMs": t["sectionMs"], "sectionBlur": t["sectionBlur"], "aboutTypeMs": t["aboutTypeMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
             "popup": t["popup"], "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}
