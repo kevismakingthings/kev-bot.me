@@ -129,14 +129,16 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     under its name) and phones, and tablets held upright, show that photo instead. Their screens are tall,
     so a tall photo usually fits better. Each screen only downloads the photo it shows.
   - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
-    rows of `["what it is", "price"]`; an empty row is left out), then `pricing_notes` as fine print.
+    rows of `["what it is", "price"]`; an empty row is left out). `pricing_notes` (the fine print: deposit, travel…) shows at the bottom of
+    the inquiry form, under "Good to know".
     The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
-    On a big screen it scales up (up to twice its size) to fill the window; so does the inquiry form.
+    When they still don't fit the window (two by two in a short one), the cards line up in one row that
+    scrolls sideways: drag it with the mouse, swipe it, or scroll sideways; it snaps to a card, and its
+    edges fade where there are more. On a big screen it scales up (up to twice its size) to fill the window.
     On a phone each card folds to one row, its name and its first price as written (so put the starting
-    price first), and a tap opens it; one card is open at a time. The fine print folds the same way, under
-    "good to know".
+    price first), and a tap opens it; one card is open at a time.
   - **about me:** your intro (`intro_heading`, big, and `intro_text` under it, on a soft card when
     `intro_outline` is on), filling the window. The text is in a code-style font (`font_intro` in
     `[theme]`: six are built in, listed there) and types itself out, each letter decoding through a few

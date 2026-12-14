@@ -717,30 +717,63 @@
             const a = pages.slice(); a.splice(i, 1); setAt(["pages"], a); show(a.length ? `page:${Math.min(i, a.length - 1)}` : "site");
           }, "small danger"))));
     const onType = () => rerender();
-    main.append(el("fieldset", { class: "group" }, el("legend", { text: "Page" }),
+    const pageGroup = el("fieldset", { class: "group" }, el("legend", { text: "Page" }),
       common.map(f => field(f, base, {
         onInput: f.key === "type" ? onType : f.key === "label" ? val => { title.textContent = val || p.id; renderNav(); } : f.key === "hidden" ? () => { renderNav(); } : null,
-      }))));
+      })));
+    const extras = [];
+    if (S.schema.ringFields) extras.push(group("Text around the window", S.schema.ringFields, base));
+    if (S.schema.stickerFields) extras.push(group("Sticker: pops out beside the window", S.schema.stickerFields, base));
     const fields = S.schema.pageFields[p.type] || [];
-    if (fields.length) {
-      if (p.type === "photos") {
-        const by = k => fields.filter(f => k.includes(f.key));
-        main.append(
-          group("Background", by(["bg_style", "bg_gray", "bg_orange", "bg_glow", "bg_grain"]), base),
-          group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base),
-          group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
-          group("Section 3: reviews", by(["reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label"]), base),
-          group("Section 4: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
-          group("Section 5: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("Section 5: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base),
-          group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
-          group("Inquiry form (pop-up window)", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
-      } else {
-        main.append(group("Content", fields, base));
-      }
+    if (p.type === "photos") {
+      // the photos page has a lot: one tab per part of it, so there's less to scroll through
+      const by = k => fields.filter(f => k.includes(f.key));
+      main.append(tabbed(`page:${p.id || i}`, [
+        ["Page", [pageGroup, ...extras]],
+        ["Background", [group("Background", by(["bg_style", "bg_gray", "bg_orange", "bg_glow", "bg_grain"]), base)]],
+        ["1 · Reel", [group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base)]],
+        ["2 · What I shoot", [group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base)]],
+        ["3 · Reviews", [group("Section 3: reviews", by(["reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label"]), base)]],
+        ["4 · Pricing", [group("Section 4: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base)]],
+        ["5 · About me", [group("Section 5: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
+                          group("Section 5: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base)]],
+        ["Contact & form", [group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
+                            group("Inquiry form (pop-up window)", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base)]],
+      ]));
+      return;
     }
-    if (S.schema.ringFields) main.append(group("Text around the window", S.schema.ringFields, base));
-    if (S.schema.stickerFields) main.append(group("Sticker: pops out beside the window", S.schema.stickerFields, base));
+    main.append(pageGroup);
+    if (fields.length) main.append(group("Content", fields, base));
+    main.append(...extras);
+  }
+
+  // tabs over a view's groups: all of them are built (so nothing is lost switching), one shown.
+  // The open tab is remembered per view.
+  S.tabs = S.tabs || {};
+  function tabbed(key, tabs) {
+    const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "Parts of this page" });
+    const panels = [], buttons = [];
+    let cur = Math.min(S.tabs[key] || 0, tabs.length - 1);
+    const select = (k, focus) => {
+      cur = S.tabs[key] = k;
+      buttons.forEach((b, j) => { b.setAttribute("aria-selected", String(j === k)); b.tabIndex = j === k ? 0 : -1; });
+      panels.forEach((pn, j) => { pn.hidden = j !== k; });
+      if (focus) buttons[k].focus();
+    };
+    tabs.forEach(([label, nodes], j) => {
+      const id = `tab-${++uid}`;
+      const b = el("button", { type: "button", role: "tab", class: "tab", id, "aria-controls": `${id}-panel`, onclick: () => select(j) }, label);
+      b.addEventListener("keydown", e => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (d) { e.preventDefault(); select((cur + d + tabs.length) % tabs.length, true); }
+        else if (e.key === "Home" || e.key === "End") { e.preventDefault(); select(e.key === "Home" ? 0 : tabs.length - 1, true); }
+      });
+      buttons.push(b);
+      bar.append(b);
+      panels.push(el("div", { role: "tabpanel", class: "tab-panel", id: `${id}-panel`, "aria-labelledby": id }, nodes));
+    });
+    select(cur);
+    return el("div", { class: "tabbed" }, bar, panels);
   }
 
   // HOME's bulleted list = the pages, in order. Reorder, show or hide them here.

@@ -1156,18 +1156,13 @@ def page_content(p):
                 </div></div>
               </article>''')
         intro = f'\n            <p class="price-intro">{inline(p["pricing_intro"])}</p>' if p["pricing_intro"].strip() else ""
-        # the fine print folds too on phones, under "good to know" (wider, that heading is hidden)
-        fine = (f'''
-            <div class="price-fine">
-              <button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-{p["id"]}-fine"><span class="price-name">good to know</span></button>
-              <div class="price-body" id="price-{p["id"]}-fine"><div class="price-inner"><ul class="price-notes">''' + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + "</ul></div></div>\n            </div>") if p["pricing_notes"] else ""
         book = (f'\n            <p class="pricing-book"><a class="btn" href="#inquiry" data-open-inquiry>{esc(p["inquiry_heading"])}…</a></p>'
                 if form_on else "")
         sections.append(("pricing", p["pricing_heading"], f'''<div class="section-inner pricing-inner">
             <h2>{inline(p["pricing_heading"])}</h2>{intro}
             <div class="price-grid" style="--cards: {len(cards)}">
 {chr(10).join(cards)}
-            </div>{fine}{book}
+            </div>{book}
           </div>'''))
     popups = ""
     if p["popups"]:                            # site.js lifts them out of the window, all around it
@@ -1224,6 +1219,12 @@ def inquiry_form(p):
     opts = "".join(f'<option>{esc(k)}</option>' for k in kinds)
     intro = f'\n                <p>{inline(p["inquiry_intro"])}</p>' if p["inquiry_intro"].strip() else ""
     reach = p["cta_email"] or p["email"]
+    # the pricing terms (pricing_notes): at the bottom of the form, under "good to know"
+    notes = ("""
+              <fieldset class="xp-group inq-terms">
+                <legend>Good to know</legend>
+                <ul class="inq-notes">""" + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + """</ul>
+              </fieldset>""") if p.get("pricing_notes") else ""
     # your logo on the banner's right (the photos page's logo; a camera if there's none)
     if p["logo"]:
         size = f' width="{p["logo"].w}" height="{p["logo"].h}"' if p["logo"].w else ""
@@ -1263,7 +1264,7 @@ def inquiry_form(p):
                 {row("date", "date", '<input id="inq-date" name="date" type="date">')}
                 {row("where", "location", '<input id="inq-location" name="location" placeholder="city or venue">')}
                 <label class="xp-row xp-row-tall" for="inq-message"><span class="xp-label"><u>T</u>ell me about it: <b aria-hidden="true">*</b></span><textarea id="inq-message" name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
-              </fieldset>
+              </fieldset>{notes}
               <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="{mailto(reach, p["cta_subject"])}">{esc(reach)}</a>.</p>
               <div class="xp-buttons">
                 <p class="inquiry-status" role="status" aria-live="polite"></p>

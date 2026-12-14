@@ -38,3 +38,24 @@ test("pricing and the form scale up to fill a big screen", async ({ page }, info
   const fit = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".pricing-inner")).getPropertyValue("--fit")) || 1);
   expect(fit).toBeGreaterThan(1.1);
 });
+
+test("pricing that doesn't fit lines its cards up in a row a mouse can drag sideways", async ({ page }, info) => {
+  test.skip(kind(info).phone || kind(info).touch, "computers only");
+  await page.setViewportSize({ width: 1000, height: 620 });   // (too short for two rows of cards)
+  await openPhotos(page, "pricing");
+  const grid = page.locator("#section-pricing .price-grid");
+  await expect(grid).toHaveClass(/is-strip/);
+  const box = await grid.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + 60);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width * 0.8 - i * 30, box.y + 60);
+  await page.mouse.up();
+  await expect.poll(() => grid.evaluate(g => g.scrollLeft)).toBeGreaterThan(100);
+  await expect(page.locator("#section-pricing"), "still on pricing").toBeInViewport();
+});
+
+test("the pricing terms are in the inquiry form, not under the cards", async ({ page }) => {
+  await openPhotos(page, "pricing");
+  await expect(page.locator("#section-pricing .price-notes")).toHaveCount(0);
+  await expect(page.locator("#inquiry .inq-notes li").first()).toBeAttached();
+});

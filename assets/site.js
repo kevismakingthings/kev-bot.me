@@ -1165,6 +1165,15 @@
       for (const el of blocks) {
         el.style.setProperty("--fit", "1");
         const sec = el.closest(".snap-section") || body, cs = getComputedStyle(el);
+        // pricing that doesn't fit the window: its cards line up in one row that scrolls sideways
+        // (phones keep their folded list)
+        const grid = $(".price-grid", el);
+        if (grid) {
+          grid.classList.remove("is-strip");
+          const peek = $(".price-peek", grid), folded = peek && getComputedStyle(peek).display !== "none";
+          if (!folded && sec.scrollHeight > sec.clientHeight + 1) grid.classList.add("is-strip");
+          stripEdges(grid);
+        }
         const availH = sec.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
         const padW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
         const availW = sec.clientWidth - padW, natW = el.clientWidth - padW;
@@ -1181,6 +1190,52 @@
     fit();
     if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(body);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
+
+  // the sideways row of price cards: a mouse drags it (a finger scrolls it natively); its edges
+  // fade where there are more cards
+  function stripEdges(grid) {
+    const on = grid.classList.contains("is-strip");
+    grid.classList.toggle("can-left", on && grid.scrollLeft > 2);
+    grid.classList.toggle("can-right", on && grid.scrollLeft < grid.scrollWidth - grid.clientWidth - 2);
+  }
+  function initPriceStrip(body) {
+    for (const grid of $$(".price-grid", body)) {
+      let drag = null, moved = false;
+      grid.addEventListener("scroll", () => stripEdges(grid), { passive: true });
+      grid.addEventListener("pointerdown", e => {
+        if (!grid.classList.contains("is-strip") || e.pointerType !== "mouse" || e.button !== 0) return;
+        drag = { id: e.pointerId, x0: e.clientX, left: grid.scrollLeft, last: e.clientX, t: e.timeStamp, v: 0 };
+        moved = false;
+      });
+      grid.addEventListener("pointermove", e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x0;
+        if (!moved) {
+          if (Math.abs(dx) < 5) return;
+          moved = true;
+          grid.classList.add("is-dragging");     // (the pager leaves it alone; no snapping mid-drag)
+          try { grid.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
+        }
+        const dt = Math.max(1, e.timeStamp - drag.t);
+        drag.v = (e.clientX - drag.last) / dt;
+        drag.last = e.clientX; drag.t = e.timeStamp;
+        grid.scrollLeft = drag.left - dx;
+      });
+      const end = e => {
+        if (!drag || (e && e.pointerId !== drag.id)) return;
+        const v = drag.v;
+        drag = null;
+        if (!moved) return;
+        // a flick carries on a little, then it snaps to the nearest card
+        grid.scrollLeft -= clamp(v, -3, 3) * 120;
+        grid.classList.remove("is-dragging");
+      };
+      grid.addEventListener("pointerup", end);
+      grid.addEventListener("pointercancel", end);
+      // the click that ends a drag doesn't do anything
+      grid.addEventListener("click", e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    }
   }
 
   // Price cards: on phones (a window 480px wide or less) each card folds to its name and first
@@ -1248,6 +1303,7 @@
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
     for (const dlg of $$("dialog.inquiry-dialog", body)) initInquiryDialog(dlg);
     initPricing(body);
+    initPriceStrip(body);
     initFit(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
@@ -3277,6 +3333,7 @@
         const notMine = () => { drag = null; html.classList.remove("is-paging"); };
         if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { notMine(); return; }   // it's dragging the reel
         if (pager.querySelector(".dial.is-dragging")) { notMine(); return; }   // ...or turning the dial
+        if (pager.querySelector(".price-grid.is-dragging")) { notMine(); return; }   // ...or the row of price cards
         drag.moved = true;
         anim = null;
         blur(0);

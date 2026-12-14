@@ -844,8 +844,6 @@ html:not(.js) #bios { display: none; }
 .has-full-reel .win-body { --ink: #f1e9e1; color: var(--ink); }
 .has-full-reel .hero-icon:hover, .has-full-reel .hero-icon:focus-visible { background: rgba(255, 255, 255, .1); }
 .has-full-reel .price-intro, .has-full-reel .about-me p { color: #d6ccc2; }
-.has-full-reel .price-notes, .has-full-reel .pricing-inner .price-fine > .price-toggle { color: #b9aea4; }
-.has-full-reel .price-fine > .price-toggle::after { border-color: #b9aea4; }
 .has-full-reel .price-card, .has-full-reel .inquiry-dialog { --ink: #161616; color: var(--ink); }   /* (the cards and the inquiry window stay light) */
 .win-body.has-pager { overflow: hidden; }
 .pager.is-paged { will-change: transform; }
@@ -1475,6 +1473,23 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 14px; align-items: start; }
 @container win (min-width: 481px) { .price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container win (min-width: 900px) { .price-grid { grid-template-columns: repeat(min(var(--cards, 3), 4), minmax(0, 1fr)); } }
+/* pricing that doesn't fit the window: the cards in one row that scrolls (and drags) sideways,
+   snapping to a card; its edges fade where there are more (site.js: initFit, initPriceStrip) */
+.price-grid.is-strip {
+  display: flex; align-items: flex-start; gap: 14px;
+  overflow: auto hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 2px;
+  padding: 2px 2px 12px; margin: 0 -2px;
+  touch-action: pan-x pinch-zoom; cursor: grab;
+  scrollbar-width: thin;
+  --fade-l: 0px; --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+.price-grid.is-strip.can-left { --fade-l: 36px; }
+.price-grid.is-strip.can-right { --fade-r: 36px; }
+.price-grid.is-strip > .price-card { flex: 0 0 clamp(14rem, 30cqi, 18.5rem); scroll-snap-align: start; }
+.price-grid.is-strip.is-dragging { cursor: grabbing; scroll-snap-type: none; -webkit-user-select: none; user-select: none; }
 .price-card {
   container-type: inline-size;
   padding: 16px 18px 12px;
@@ -1635,6 +1650,9 @@ html:not(.js) .inquiry-dialog { display: flex; position: static; margin: 24px au
   box-shadow: inset 1px 1px #fff, 1px 1px #fff;
 }
 .xp-group legend { padding: 0 4px; color: #0046d5; }
+/* the pricing terms, at the bottom of the form (site.toml: pricing_notes) */
+.inq-notes { margin: 0; padding: 2px 0 0 1.25em; color: #444; font-size: 12px; line-height: 1.45; }
+.inq-notes li + li { margin-top: 3px; }
 .xp-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 7px; }
 .xp-row-tall { align-items: start; }
 .xp-row-tall .xp-label { padding-top: 4px; }

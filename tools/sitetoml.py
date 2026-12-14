@@ -259,7 +259,7 @@ PAGE_FIELDS = {
         F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
         F("pricing", "pricing", "Price list", "", [],
           help="Each group is one card: a name, a short note, and rows of what it is and what it costs."),
-        F("pricing_notes", "lines", "Fine print", "", [], help="Short notes under the price cards (deposits, travel…)."),
+        F("pricing_notes", "lines", "Fine print", "", [], help="Short notes (deposits, travel…), shown at the bottom of the inquiry form, under \"Good to know\"."),
         F("cta_phone", "text", "Business phone", 'left of the logo, and on order tracking ("" hides it)', blank_before=True,
           help="Shown left of the logo in the first section (tap to call) and on the order-tracking page. "
                "Leave it empty to hide it."),
