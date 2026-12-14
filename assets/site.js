@@ -1390,7 +1390,7 @@
         const q = el.getBoundingClientRect();
         out.push({ l: q.left - pad, t: q.top + shift - pad, r: q.right + pad, b: q.bottom + shift + pad });
       };
-      for (const el of $$(".about-me > div > *, .shots-cta > *", sec)) add(el, dy);
+      for (const el of $$(".about-me > div > *", sec)) add(el, dy);
       const ov = page.overlay;
       if (ov) {                                 // (the logo as it'll be: small, in the corner)
         const was = ov.style.getPropertyValue("--p");

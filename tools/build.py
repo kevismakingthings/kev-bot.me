@@ -445,7 +445,8 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
-                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"}   # (inquiry_button, popup_orbit_s, popup_breathe: no longer used)
+                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"}   # (inquiry_button, popup_orbit_s, popup_breathe,
+                     # cta_heading, cta_button, hero_info: no longer used)
 
 
 def read_site(data, images, notes):
@@ -698,7 +699,6 @@ def read_page(sec, images, notes, site):
             sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
         p["hero_title"] = sec.get("hero_title", "shots")
-        p["hero_info"] = [x for x in sec.get("hero_info", [], "texts") if x.strip()]
         p["portfolio_label"] = sec.get("portfolio_label", "portfolio").strip()
         p["portfolio_url"] = sec.get("portfolio_url", "").strip()
         p["instagram_label"] = sec.get("instagram_label", "instagram").strip()
@@ -720,10 +720,8 @@ def read_page(sec, images, notes, site):
         p["pricing_notes"] = sec.get("pricing_notes", [], "texts")
         p["ask"] = sec.get("ask", "")
         p["ask_subject"] = sec.get("ask_subject", "")
-        p["cta_heading"] = sec.get("cta_heading", "")
         p["cta_phone"] = sec.get("cta_phone", "").strip()
         p["cta_email"] = sec.get("cta_email", site["email"]).strip()
-        p["cta_button"] = sec.get("cta_button", "get in touch")
         p["cta_subject"] = sec.get("cta_subject", "")
         # the inquiry form (its own section, last); a heading of "" means no form
         p["inquiry_heading"] = sec.get("inquiry_heading", "book a shoot").strip()
@@ -939,21 +937,6 @@ def page_content(p):
     reel = "\n".join("              " + box for box in p["reel"])
     seconds = max(10, round(p["reel_speed"] * max(1, len(p["reel"]))))
     box = ' class="intro-box"' if p["intro_outline"] else ""
-    reach = []
-    if p["cta_phone"]:
-        tel = re.sub(r"[^\d+]", "", p["cta_phone"])
-        reach.append(f'<a href="tel:{esc(tel)}"><span class="cta-label">phone</span>{esc(p["cta_phone"])}</a>')
-    if p["cta_email"]:
-        reach.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}"><span class="cta-label">email</span>{esc(p["cta_email"])}</a>')
-
-    # beside the logo: a few lines on its left (an email / phone number is a link), a button on its right
-    def info_line(x):
-        x = x.strip()
-        if re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", x, re.I):
-            return f'<a href="{mailto(x)}">{esc(x)}</a>'
-        if re.fullmatch(r"[\d\s()+.-]{7,}", x) and len(re.sub(r"\D", "", x)) >= 7:
-            return f'<a href="tel:{esc(re.sub(r"[^\d+]", "", x))}">{esc(x)}</a>'
-        return inline(x)
     # icons on the logo's left (in the first section: they slide away with it): instagram,
     # portfolio, email
     form_on = bool(p["inquiry_heading"])
@@ -1026,23 +1009,6 @@ def page_content(p):
 {chr(10).join(cards)}
             </div>{fine}
           </div>'''))
-    # the contact block: the info lines (an email / phone number is a link), then the phone and
-    # email, unless the lines already have them
-    said = " ".join(p["hero_info"]).lower()
-    digits = re.sub(r"\D", "", said)
-    if p["cta_phone"] and re.sub(r"\D", "", p["cta_phone"]) in digits:
-        reach = [r for r in reach if not r.startswith('<a href="tel:')]
-    if p["cta_email"] and p["cta_email"].lower() in said:
-        reach = [r for r in reach if not r.startswith('<a href="mailto:')]
-    contact = ""
-    if p["hero_info"]:
-        contact += "\n              <p class=\"cta-info\">" + "<br>".join(info_line(x) for x in p["hero_info"]) + "</p>"
-    if reach:
-        contact += "\n              <p class=\"cta-contact\">" + "".join(reach) + "</p>"
-    if form_on:                                # "get in touch" goes to the form; without one, it writes an email
-        cta_btn = f'<a class="btn" href="#section-inquire" data-go-section="inquire">{esc(p["cta_button"])}</a>'
-    else:
-        cta_btn = f'<a class="btn" href="{mailto(p["email"], p["cta_subject"])}">{esc(p["cta_button"])}</a>'
     popups = ""
     if p["popups"]:                            # site.js lifts them out of the window, all around it
         cfg = esc(json.dumps(p["popup_cfg"], separators=(",", ":")))
@@ -1056,10 +1022,6 @@ def page_content(p):
 {paragraphs(p["intro_text"], "                  ")}
                 </div>
               </div>
-            </div>
-            <div class="shots-cta">
-              <h2>{inline(p["cta_heading"])}</h2>{contact}
-              {cta_btn}
             </div>{popups}
           </div>'''))
     if form_on:

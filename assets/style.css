@@ -861,9 +861,8 @@ html:not(.js) #bios { display: none; }
 .price-card:nth-child(5) { --n: 4; } .price-card:nth-child(6) { --n: 5; }
 .pager.is-paged > .snap-section.is-arriving .section-inner > .price-notes { animation-delay: 520ms; }
 .pager.is-paged > .snap-section.is-arriving .section-inner > .about-me { animation: none; }
-.pager.is-paged > .snap-section.is-arriving .about-me > :first-child { animation: section-slide-right .8s cubic-bezier(.16, 1, .3, 1) both; }
-.pager.is-paged > .snap-section.is-arriving .about-me > :last-child { animation: section-slide-left .8s cubic-bezier(.16, 1, .3, 1) 90ms both; }
-.pager.is-paged > .snap-section.is-arriving .section-inner > .shots-cta { animation-delay: 240ms; }
+.pager.is-paged > .snap-section.is-arriving .about-me > div > :first-child { animation: section-slide-right .8s cubic-bezier(.16, 1, .3, 1) both; }
+.pager.is-paged > .snap-section.is-arriving .about-me > div > :last-child { animation: section-drop .8s cubic-bezier(.16, 1, .3, 1) 120ms both; }
 @keyframes section-slide-left { from { opacity: 0; translate: 48px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes section-slide-right { from { opacity: 0; translate: -48px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes section-drop { from { opacity: 0; translate: 0 -24px; } to { opacity: 1; translate: 0 0; } }
@@ -1300,7 +1299,6 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
 
 /* room under the logo floating at the window's top left */
 .has-full-reel .pricing-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
-@media (max-width: 640px) { .has-full-reel .about-inner { padding-top: calc(var(--head-h, 60px) + 12px); } }   /* (phones: the intro photo sits under it) */
 
 /* the inquiry form: XP-style text boxes, two columns in a wide window, one on a phone */
 .inquiry-inner {
@@ -1359,61 +1357,53 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
   .field input, .field select, .field textarea { font-size: 16px; }
 }
 
-/* about me: your photo and intro, then the contact strip */
+/* about me: your intro, big, filling the window (its photos pop up all around it): a large
+   heading, then the text on a soft card with a green accent down its left */
 .about-inner { display: flex; flex-direction: column; min-height: 100%; }
 .about-me {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  align-items: center;
   align-content: center;
   width: 100%;
-  max-width: 62rem;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: clamp(1.25rem, 4vh, 3rem) 56px clamp(1.25rem, 4vh, 3rem) 24px;
+  padding: calc(var(--head-h, 60px) + clamp(.25rem, 2vh, 1.5rem)) clamp(44px, 7cqi, 96px) clamp(1.5rem, 6vh, 4rem) clamp(20px, 6cqi, 80px);
 }
-.about-me:has(> :only-child) { grid-template-columns: minmax(0, 1fr); max-width: 44rem; }   /* (its photos pop up round the window) */
-.intro-photo { aspect-ratio: 4 / 5; }
-.pager.is-paged .about-me .intro-photo { width: min(100%, calc(var(--body-h, 600px) * .42)); justify-self: center; }
+.about-me > div { display: grid; gap: clamp(1rem, 4vh, 2.5rem); }
+.snap-section .about-me h2 {
+  margin: 0;
+  font-size: clamp(44px, 9cqi, 112px);
+  line-height: .9;
+  letter-spacing: .01em;
+  text-wrap: balance;
+}
+.about-me p {
+  margin: 0 0 1em;
+  max-width: 64ch;
+  font-size: clamp(17px, 2cqi, 22px);
+  line-height: 1.7;
+  color: #2b2822;
+  text-wrap: pretty;
+}
+.about-me p:last-child { margin-bottom: 0; }
 .intro-box {
-  min-height: 11rem;
-  padding: 1.25rem 1.5rem;
-  border: 2px dashed #aaa99f;
-  background: #fffef4;
-  font-size: 15px;
+  position: relative;
+  padding: clamp(1.4rem, 4.5vh, 3rem) clamp(1.5rem, 5cqi, 3.75rem);
+  border: 1px solid rgba(60, 45, 20, .08);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 30px 60px -34px rgba(70, 50, 20, .5), 0 2px 8px rgba(70, 50, 20, .06);
 }
-.intro-box p { margin: 0 0 1em; }
-.intro-box p:last-child { margin-bottom: 0; }
-
-.shots-cta {
-  padding: clamp(1.5rem, 4.5vh, 3.25rem) 20px;
-  background: linear-gradient(180deg, #7a9447, #4b6420);
-  color: #fff;
-  text-align: center;
+.snap-section .about-me h2::after {            /* a short green accent under the heading */
+  content: "";
+  display: block;
+  width: clamp(48px, 7cqi, 88px);
+  height: 6px;
+  margin-top: clamp(.6rem, 2vh, 1rem);
+  border-radius: 3px;
+  background: linear-gradient(90deg, #8fae55, #4b6420);
 }
-.shots-cta h2 { color: #fff; text-shadow: 2px 2px 0 rgba(0, 0, 0, .25); }
-/* phone + email, side by side under the heading (stacked on narrow screens) */
-.cta-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; margin: 0 0 1.4rem; }
-.cta-contact a {
-  display: inline-flex; align-items: baseline; gap: 8px; color: #fff; text-decoration: none;
-  font: 700 clamp(16px, 2vw, 19px)/1.3 var(--font-title); text-shadow: 1px 1px 0 rgba(0, 0, 0, .25);
-  overflow-wrap: anywhere;
-}
-.cta-contact a:hover, .cta-contact a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
-.cta-info {                                  /* your few lines (name, email, phone), centered */
-  margin: 0 0 1.2rem;
-  font: 400 clamp(16px, 2vw, 22px)/1.45 var(--font-pixel);
-  color: #fff;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, .25);
-}
-.cta-info a { color: inherit; text-decoration: none; }
-.cta-info a:hover, .cta-info a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
-.cta-contact .cta-label { font: 400 11px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
-@media (max-height: 820px) {          /* short screens (laptops): about me and the contact strip fit without scrolling */
-  .about-me { padding-top: 1rem; padding-bottom: 1rem; }
-  .shots-cta { padding-top: 1.1rem; padding-bottom: 1.1rem; }
-}
+.intro-box p:first-child { font-size: clamp(18px, 2.5cqi, 27px); line-height: 1.55; color: var(--ink); }   /* the first paragraph a touch bigger */
 
 /* ---------- tinker ---------- */
 .article { max-width: 62rem; margin: 0 auto; padding: 30px clamp(18px, 3vw, 44px) 40px; }
@@ -1456,13 +1446,11 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
   .split .ph { max-width: 22rem; }
   .shoot-stage { height: clamp(320px, 58vh, 460px); }
 }
-@container win (max-width: 560px) {      /* about me: the photo above the intro */
-  .about-me { grid-template-columns: 1fr; justify-items: center; text-align: left; }
-  .intro-photo { max-width: 18rem; }
-  .pager.is-paged .about-me .intro-photo { width: min(60%, calc(var(--body-h, 600px) * .3)); }
-}
 @container win (max-width: 480px) {
-  .pricing-inner, .about-me { padding-left: 16px; padding-right: 40px; }
+  .pricing-inner { padding-left: 16px; padding-right: 40px; }
+  .about-me { padding-left: 16px; padding-right: 40px; }
+  .about-me p, .intro-box p:first-child { font-size: 16.5px; line-height: 1.65; }
+  .intro-box { padding: 1.25rem 1.3rem; border-radius: 16px; }
   .dial-list li { font-size: 20px; }
   .pager.is-paged ~ .pager-dots, .win-overlay .pager-dots { top: 10px; right: 10px; gap: 10px; }
   .pager-dot { width: 12px; height: 12px; }

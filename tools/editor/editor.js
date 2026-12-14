@@ -703,7 +703,7 @@
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
           group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
           group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom"]), base),
-          group("Section 4: contact, at the bottom", by(["cta_heading", "hero_info", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base),
+          group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
           group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
       } else {
         main.append(group("Content", fields, base));

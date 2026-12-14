@@ -87,7 +87,6 @@ type = "photos"
 # (logo = ""), logo_alt shows as a text heading.
 logo = "kbsp_logo.png"
 logo_alt = "kev_bot’s shots!"             # what screen readers say for the logo
-hero_info = ["kev_bot's shots! photography", "shots@kev-bot.me", "(949)-459-4238"]
 portfolio_label = "portfolio"             # shown when you point at its icon, left of the logo ("" hides it)
 portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio icon goes (opens in a new tab)
 instagram_label = "instagram"             # shown when you point at its icon, left of the logo ("" hides it)
@@ -120,7 +119,7 @@ intro_heading = "hey, I’m kev"
 intro_text = """
 I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.
 """
-intro_outline = true                      # dashed outline around the intro text (true / false)
+intro_outline = true                      # a soft card behind the intro text (true / false)
 about_tab = "about me"                    # the section with your intro and contact; shown by its dot
 # About me: photos that pop up all around the window (they can go outside it), sharpening out of
 # pixels, then slowly circle it. Point at one: it tilts toward the pointer; click it to see it full size.
@@ -174,11 +173,9 @@ pricing_notes = [
   "Rush editing is available for a fee.",
 ]
 
-cta_heading = "interested?"
-cta_phone = "(949)-459-4238"              # shown under the heading, tap to call ("" hides it)
-cta_email = "shots@kev-bot.me"            # shown next to the phone ("" hides it; leave out = the site email)
-cta_button = "get in touch"
-cta_subject = "Booking a shoot"
+cta_phone = "(949)-459-4238"              # on the order-tracking page ("" hides it)
+cta_email = "shots@kev-bot.me"            # the email icon, the form and order tracking (leave out = the site email)
+cta_subject = "Booking a shoot"           # the subject those emails start with
 
 inquiry_heading = "book a shoot"          # the last section: a form to book a shoot ("" = no form)
 inquiry_intro = "Tell me a little about what you have in mind, and I'll get back to you with dates and a quote."  # a line or two above the form

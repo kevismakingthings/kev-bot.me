@@ -183,9 +183,6 @@ PAGE_FIELDS = {
                      "the top). Its empty see-through border is cut off automatically. Without a logo\n"
                      "(logo = \"\"), logo_alt shows as a text heading."),
         F("logo_alt", "text", "Logo description", "what screen readers say for the logo"),
-        F("hero_info", "lines", "Contact lines", "", [],
-          help="A few short lines (your name, email, phone) in the contact block at the bottom of the about-me "
-               "section. An email address or a phone number becomes a link (tap to email / call)."),
         F("portfolio_label", "text", "Portfolio icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "portfolio"),
         F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
         F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
@@ -198,7 +195,7 @@ PAGE_FIELDS = {
         F("reel_speed", "number", "Reel speed", "seconds per photo (bigger = slower); with border_text set, it matches that text instead", 17, step=1),
         F("intro_heading", "text", "Intro heading", "", blank_before=True),
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
-        F("intro_outline", "bool", "Dashed outline around the intro", "dashed outline around the intro text (true / false)", True),
+        F("intro_outline", "bool", "Card behind the intro", "a soft card behind the intro text (true / false)", True),
         F("about_tab", "text", "About section's name", 'the section with your intro and contact; shown by its dot', "about me"),
         F("popup_photos", "popups", "Pop-up photos", "", [],
           above_note="About me: photos that pop up all around the window (they can go outside it), sharpening out of\n"
@@ -229,13 +226,12 @@ PAGE_FIELDS = {
         F("pricing", "pricing", "Price list", "", [],
           help="Each group is one card: a name, a short note, and rows of what it is and what it costs."),
         F("pricing_notes", "lines", "Fine print", "", [], help="Short notes under the price cards (deposits, travel…)."),
-        F("cta_heading", "text", "Contact heading", "", blank_before=True),
-        F("cta_phone", "text", "Business phone", 'shown under the heading, tap to call ("" hides it)',
-          help="Shown under the heading, next to your email. Tapping it calls on phones. Leave it empty to hide it."),
-        F("cta_email", "text", "Email shown", 'shown next to the phone ("" hides it; leave out = the site email)',
-          help="Shown next to the phone number. Leave it as your site email, or empty to hide it."),
-        F("cta_button", "text", "Contact button", "", "get in touch"),
-        F("cta_subject", "text", "Its email subject"),
+        F("cta_phone", "text", "Business phone", 'on the order-tracking page ("" hides it)', blank_before=True,
+          help="Shown on the order-tracking page. Leave it empty to hide it."),
+        F("cta_email", "text", "Business email", "the email icon, the form and order tracking (leave out = the site email)",
+          help="Where the email icon by the logo writes to, and the address shown if the form fails and on the "
+               "order-tracking page. Leave it out to use your site email."),
+        F("cta_subject", "text", "Email subject", "the subject those emails start with"),
         F("inquiry_heading", "text", "Inquiry section's name", 'the last section: a form to book a shoot ("" = no form)', "book a shoot",
           blank_before=True,
           help="The last section: a form for booking a shoot (name, email, phone, kind of shoot, date, where, and a "

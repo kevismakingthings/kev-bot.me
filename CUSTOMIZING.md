@@ -125,11 +125,10 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
     two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
     label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
-  - **about me:** your intro (`intro_…`), with the
-    contact block below it: the "interested?" heading, your few lines (`hero_info`: name, email, phone;
-    an email address or phone number in them becomes a tap-to-email / tap-to-call link), then the button.
-    With an inquiry form, its button (`cta_button`) slides to the form; without
-    one, it starts an email.
+  - **about me:** your intro (`intro_heading`, big, and `intro_text` under it, on a soft card when
+    `intro_outline` is on), filling the window. Your business phone and email (`cta_phone`,
+    `cta_email`, `cta_subject`, the editor's **Contact details**) are used by the email icon by the
+    logo, the inquiry form and the order-tracking page.
   - **about me's pop-up photos** (`popup_photos`, the editor's **pop-up photos** group): arriving at
     about me, they pop up one after another at random spots scattered evenly over the screen (in and
     around the window), each growing in place with a little stretch and settle while it sharpens out of
