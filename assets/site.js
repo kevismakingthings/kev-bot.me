@@ -2488,6 +2488,10 @@
     };
     pager._pager = api;
     if (page) page.pager = api;
+    // keep the current section lined up while the window's inside settles on its size (as it opens,
+    // or a phone's address bar comes and goes): a section other than the first stays in place
+    if (typeof ResizeObserver === "function")
+      new ResizeObserver(() => { if (!anim && !drag && index) { y = index * H(); apply(); } }).observe(body);
     setIndex(0);
     apply();
     if (page && page.wantSection) {             // a deep link (#kbsp/inquire) asked for a section
