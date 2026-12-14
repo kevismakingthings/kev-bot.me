@@ -62,6 +62,8 @@ async function trace(page, selectors, action, ms = 2000) {
       window.__trace.push({
         slide: pager ? pager.style.transform : "",
         boxes: selectors.map(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }),
+        // (whether each one's own entrance animation was still playing on that frame)
+        anim: selectors.map(s => { const e = document.querySelector(s); return !!e && !!e.getAnimations && e.getAnimations().some(a => a.playState === "running"); }),
       });
       if (performance.now() - t0 < ms) requestAnimationFrame(step);
     };

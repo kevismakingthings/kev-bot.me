@@ -1944,12 +1944,12 @@
     const all = st => { for (const sp of chars) set(sp, st); };
     const run = (ms, frame, done) => {
       cancelAnimationFrame(raf);
-      // (its clock moves at most 50ms a frame: a frame held up by other work, like the photos
-      // being placed as you arrive, slows it down for a moment instead of skipping text)
+      // (a frame held up by other work, like the photos being placed as you arrive, counts as one
+      // ordinary frame: the typing pauses for it instead of skipping text)
       let prev = 0, spent = 0;
       const tick = () => {
         const now = performance.now();
-        if (prev) spent += Math.min(now - prev, 50);
+        if (prev) { const dt = now - prev; spent += dt > 250 ? 16 : dt; }
         prev = now;
         const t = Math.min(1, spent / ms);
         frame(t);

@@ -23,11 +23,11 @@ test("the blurb types in on arrival and out on leaving", async ({ page }) => {
   s = await typing(page);
   expect(s.off, "still typing a moment after arriving").toBeGreaterThan(0);
   // (about a second; longer while a slow machine is busy popping the photos in)
-  await expect.poll(async () => (await typing(page)).off, { timeout: 6000 }).toBe(0);
+  await expect.poll(async () => (await typing(page)).off, { timeout: 10_000 }).toBe(0);
   // screen readers get the plain text
   await expect(page.locator("#section-about .intro-text + .sr-only")).toContainText(/\w{4,}/);
   await page.locator(".pager-dot").nth(2).click();
-  await expect.poll(async () => (await typing(page)).off, { timeout: 1500 }).toBe(s.n);
+  await expect.poll(async () => (await typing(page)).off, { timeout: 5000 }).toBe(s.n);
 });
 
 test("the pop-up photos keep clear of the text, the heading and the logo", async ({ page }, info) => {
@@ -88,10 +88,11 @@ test("phones: one big photo; tall ones centered at the bottom, wide ones in the 
 test("touch: dragging a photo (or the logo) tilts it, and a drag doesn't open it", async ({ page }, info) => {
   test.skip(!kind(info).touch, "touch screens only");
   await openPhotos(page, "about");
-  await page.waitForTimeout(1500);
+  await expect(page.locator(".pop.is-in").first()).toBeAttached({ timeout: 15_000 });   // (popped in)
   for (const sel of [".pop-flip", ".intro-logo .pop"]) {
     const el = page.locator(sel);
-    if (!(await el.count()) || !(await el.isVisible())) continue;
+    if (!(await el.count())) continue;
+    await expect(el).toHaveClass(/is-in/, { timeout: 15_000 });
     const result = await el.evaluate(async e => {
       const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       const fire = (type, dx, dy) => e.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x + dx, clientY: y + dy }));

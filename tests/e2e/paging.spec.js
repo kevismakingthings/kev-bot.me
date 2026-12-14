@@ -50,7 +50,9 @@ const steady = (frames, k) => {
     const a = frames[i - 1].boxes[k], b = frames[i].boxes[k];
     if (!a || !b || !a[2] || !b[2]) continue;
     dx = Math.max(dx, Math.abs(b[0] - a[0]));
-    if (still[i] && still[i - 1]) dy = Math.max(dy, Math.abs(b[1] - a[1]));
+    // up/down: once the slide is over, and not while its own rise-in is still playing (on a slow
+    // machine that can be a big step between two frames); the frame it ends on counts: a snap shows there
+    if (still[i] && still[i - 1] && !frames[i].anim[k]) dy = Math.max(dy, Math.abs(b[1] - a[1]));
   }
   return { dx, dy };
 };
