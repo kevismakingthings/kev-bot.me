@@ -94,9 +94,8 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   - **The window is light peach.** To change the color, edit `--shots-bg` (or the `#ffe8d6` after it) in
     `assets/style.css`, on the line that says "the photos window: light peach".
   - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
-    the next section, it shrinks and moves into the top left corner, moving along with the slide, and stays
-    there for the other sections. Back at the top it grows back into the center. It's always above
-    everything (so are the dots). Clicking it goes back to the reel.
+    the next section, it fades away, drifting up a little; the other sections have no logo. Back at the
+    top it fades back in. It's above everything (so are the dots).
   - **your email and phone on the logo's left** (`cta_email`, `cta_phone`; first section only, tap to
     email / call; under the logo on a phone, where there's no room beside it).
   - **icons on the logo's right** (first section only; they slide away with it): instagram (opening
@@ -134,14 +133,17 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     price first), and a tap opens it; one card is open at a time. The fine print folds the same way, under
     "good to know".
   - **about me:** your intro (`intro_heading`, big, and `intro_text` under it, on a soft card when
-    `intro_outline` is on), filling the window. Your business phone and email (`cta_phone`,
+    `intro_outline` is on), filling the window. The text is in a code-style font (`font_intro` in
+    `[theme]`: six are built in, listed there) and types itself out, each letter decoding through a few
+    random symbols, over about a second when you arrive; moving on, every line un-types at once. Your business phone and email (`cta_phone`,
     `cta_email`, `cta_subject`, the editor's **Contact details**) are used by the email icon by the
     logo, the inquiry form and the order-tracking page.
   - **about me's pop-up photos** (`popup_photos`, the editor's **pop-up photos** group): arriving at
     about me, they pop up one after another at random spots scattered evenly over the screen (in and
     around the window), each growing in place with a little stretch and settle while it sharpens out of
     big pixels, and with a shadow, as if lifted off the screen. They keep clear of the text, the logo,
-    the dots and each other. Point at one and it zooms in a little and tilts toward the pointer; click it to see it full
+    the dots and each other. Point at one and it zooms in a little and tilts toward the pointer (on a touch screen: press and
+    drag on it to tilt it); click it to see it full
     size in the photo viewer. Moving to another section (or
     closing the window) pixelates them away. Every visit they land somewhere new.
     Each is `{ photo = "…", alt = "…" }` like the reel. Each keeps its own shape (its width to height);
@@ -149,15 +151,15 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     `popup_count` (how many at once; 0 = all) picks a few at random. `feature = true` (the logo) puts
     one on the right of the heading instead, popping up before the rest (phones too, smaller there):
     `popup_feature_size` is its height in heading letters. It's 3D with a slightly rounded edge, gently
-    swaying, with a metallic sheen that moves as it tilts, and doesn't open. The rest: `popup_size` (the
+    swaying, with a metallic sheen that moves as it tilts; it tilts but doesn't zoom, and doesn't open. The rest: `popup_size` (the
     biggest they get, in pixels, on a 1440 x 900 screen; bigger screens get bigger ones; where there
     isn't room they come out a little smaller, or are left out), `popup_size_vary`, `popup_spread`
     (0 = fully random, 1 = evenly scattered over the screen), `popup_hover_tilt` and `popup_hover_zoom`.
     They stay put once they're in; now and then (on average every `popup_glitch_s` seconds, each on its
     own) one glitches for a moment, with a little static and jitter (`popup_glitch_ms`). On computers the
     photos window is a bit smaller than the others to leave room for them. On phones there's no room
-    around the window, so one big photo floats centered at the bottom of the screen instead (the text scrolls
-    under it), glitching to the next every `popup_flip_s` seconds (`popup_flip_ms`), and pixelating away
+    around the window, so one big photo floats centered at the bottom of the screen instead (a wide one: in the
+    middle of the screen; the text scrolls under it), glitching to the next every `popup_flip_s` seconds (`popup_flip_ms`), and pixelating away
     like the others when you move on; tap it to see it full size.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
     email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.

@@ -448,7 +448,7 @@ def load_config():
 ID_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 CSS_UNSAFE = re.compile(r"[<>{};]")
 THEME_KEYS = ["frame", "frame_edge", "frame_inner", "titlebar", "title_shadow", "select", "face", "ink",
-              "link", "font_ui", "font_title", "font_pixel", "font_dial", "font_bios"]
+              "link", "font_ui", "font_title", "font_pixel", "font_dial", "font_bios", "font_intro"]
 PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
@@ -955,7 +955,7 @@ def page_content(p):
         hero = f"<h1>{esc(p['logo_alt'])}</h1>"
     reel = "\n".join("              " + box for box in p["reel"])
     seconds = max(10, round(p["reel_speed"] * max(1, len(p["reel"]))))
-    box = ' class="intro-box"' if p["intro_outline"] else ""
+    box = ' class="intro-text intro-box"' if p["intro_outline"] else ' class="intro-text"'
     # icons on the logo's right (in the first section: they slide away with it): instagram,
     # portfolio, email, and a ? that goes to the inquiry form
     form_on = bool(p["inquiry_heading"])

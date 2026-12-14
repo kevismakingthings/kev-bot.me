@@ -114,11 +114,11 @@ reel = [
 ]
 reel_speed = 24                           # seconds per photo (bigger = slower); with border_text set, it matches that text instead
 
-intro_heading = "hey, I’m kev"
+intro_heading = "about kev"
 intro_text = """
 I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so!.
 """
-intro_outline = true                      # a soft card behind the intro text (true / false)
+intro_outline = false                     # a soft card behind the intro text (true / false)
 about_tab = "about me"                    # the section with your intro and contact; shown by its dot
 # About me: photos that pop up all around the window (they can go outside it), sharpening out of
 # pixels. Point at one: it zooms and tilts toward the pointer; click it to see it full size. Now and then
@@ -404,6 +404,8 @@ font_title = '"Trebuchet MS", Tahoma, "Segoe UI", "DejaVu Sans", sans-serif'
 font_pixel = '"Jersey 10", "Pixelify Sans", "Courier New", monospace'
 font_dial = '"DotGothic16", "Courier New", monospace'  # the photos page's turning list
 font_bios = '"VT323", "Courier New", monospace'
+font_intro = '"Departure Mono", "Courier New", monospace'   # the "about kev" blurb. Built in, pick one:
+#   "Departure Mono" (pixel-ish), "JetBrains Mono", "IBM Plex Mono", "Space Mono", "Fira Code", "Geist Mono"
 
 
 # -----------------------------------------------------------------------------

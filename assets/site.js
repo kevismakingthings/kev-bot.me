@@ -1702,7 +1702,7 @@
       }, wait);
     }
 
-    // phones: one photo at a time, floating at the bottom right of the screen (the text scrolls
+    // phones: one photo at a time, floating at the bottom of the screen (the text scrolls
     // under it), glitching from one to the next. It pops up and goes like the others.
     let flip = null, flipTimer = 0, flipAt = 0;
     function buildFlip() {
@@ -1724,6 +1724,7 @@
         return { tile: c, ar: it.ar, feature: it.feature, label: it.el.getAttribute("aria-label") };
       });
       layer.append(el);
+      bindPopHover(flip, cfg);
       return flip;
     }
     function flipTo(k) {
@@ -1734,14 +1735,15 @@
       flip.ar = cur.ar;
       flip.feature = cur.feature;
       // its own shape: big, about two fifths of the screen tall (at most its width), centered
-      // along the bottom
+      // along the bottom (a wide one, as wide as the screen allows: in the middle of the screen)
       const M = 14, H = clamp(innerHeight * 0.4, 220, 440);
       let w = H * cur.ar, h = H;
       if (w > innerWidth - 2 * M) { w = innerWidth - 2 * M; h = w / cur.ar; }
       const el = flip.el;
       el.style.width = w.toFixed(1) + "px";
       el.style.height = h.toFixed(1) + "px";
-      el.style.transform = `translate(${((innerWidth - w) / 2).toFixed(1)}px, ${(innerHeight - h - M).toFixed(1)}px)`;
+      const top = cur.ar > 1 ? (innerHeight - h) / 2 : innerHeight - h - M;   // (a wide one: in the middle, up and down)
+      el.style.transform = `translate(${((innerWidth - w) / 2).toFixed(1)}px, ${top.toFixed(1)}px)`;
       el.classList.toggle("is-feature", cur.feature);
       el.setAttribute("aria-label", cur.feature ? cur.label : `View photo: ${cur.label.replace(/^View photo: /, "")}`);
       el.setAttribute("role", cur.feature ? "img" : "button");
@@ -1758,7 +1760,10 @@
       }, cfg.flipS * 1000);
     }
     function stopFlip() { clearInterval(flipTimer); flipTimer = 0; }
-    layer.addEventListener("click", e => { const el = e.target.closest(".pop"); if (el) openFrom(el); });
+    layer.addEventListener("click", e => {
+      const el = e.target.closest(".pop");
+      if (el && !(el._dragged && performance.now() - el._dragged < 600)) openFrom(el);
+    });
     layer.addEventListener("keydown", e => {
       const el = e.target.closest(".pop");
       if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFrom(el); }
@@ -1817,15 +1822,16 @@
     document.documentElement.style.setProperty("--pop-noise", `url(${c.toDataURL()})`);
   }
   // pointed at (a mouse): it zooms in and tilts toward the pointer, with a soft light where the
-  // pointer is and its shadow falling away from it (the featured one: its sheen sliding across)
+  // pointer is and its shadow falling away from it (the featured one: no zoom, it's big already;
+  // its sheen slides across). On a touch screen, press and drag on it: it tilts toward your finger
+  // the same way (no zoom), and settles back when you let go. A drag doesn't open it.
   function bindPopHover(it, cfg) {
     const { el, zoom, card } = it;
-    el.addEventListener("pointermove", e => {
-      if (e.pointerType !== "mouse" || !el.classList.contains("is-in") || reduceMotion) return;
+    const tilt = (e, zoomed) => {
       const r = card.getBoundingClientRect();
       const x = clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5), y = clamp((e.clientY - r.top) / r.height - 0.5, -0.5, 0.5);
       el.classList.add("is-hover");
-      zoom.style.setProperty("--hz", cfg.zoom);
+      if (zoomed && !it.feature) zoom.style.setProperty("--hz", cfg.zoom);
       el.style.setProperty("--ry", (x * 2 * cfg.tilt).toFixed(2) + "deg");
       el.style.setProperty("--rx", (-y * 2 * cfg.tilt).toFixed(2) + "deg");
       el.style.setProperty("--gx", ((x + 0.5) * 100).toFixed(1) + "%");
@@ -1833,13 +1839,125 @@
       el.style.setProperty("--sx", (50 - x * 90).toFixed(1) + "%");
       el.style.setProperty("--sy", (50 - y * 90).toFixed(1) + "%");
       if (!it.feature) card.style.boxShadow = `${(-x * 16 + 6).toFixed(1)}px ${(-y * 16 + 18).toFixed(1)}px 30px rgba(0, 0, 0, .32)`;
-    });
-    el.addEventListener("pointerleave", () => {
+    };
+    const settle = () => {
       el.classList.remove("is-hover");
       zoom.style.removeProperty("--hz");
       for (const v of ["--rx", "--ry", "--sx", "--sy"]) el.style.removeProperty(v);
       if (el.classList.contains("is-in") && !it.feature) card.style.boxShadow = POP_SHADOW;
+    };
+    const live = () => el.classList.contains("is-in") && !reduceMotion;
+    let touch = null;                           // a finger (or pen) pressing on it
+    el.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" || !live()) return;
+      touch = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      tilt(e, false);
     });
+    el.addEventListener("pointermove", e => {
+      if (e.pointerType === "mouse") { if (live()) tilt(e, true); return; }
+      if (!touch || e.pointerId !== touch.id) return;
+      if (Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 10) touch.moved = true;
+      tilt(e, false);
+    });
+    const lift = e => {
+      if (!touch || e.pointerId !== touch.id) return;
+      if (touch.moved) el._dragged = performance.now();   // (the click that follows doesn't open it)
+      touch = null;
+      settle();
+    };
+    el.addEventListener("pointerup", lift);
+    el.addEventListener("pointercancel", lift);
+    el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") settle(); });
+  }
+
+  // The "about kev" blurb in a code font: arriving, it types itself out from start to finish
+  // (about a second), each letter decoding through a few random glyphs before it settles;
+  // leaving, every line un-types back to its start at once (~0.3s). Each letter is its own
+  // span (the font is monospaced: nothing shifts while it scrambles); a screen reader gets a
+  // plain copy.
+  function createDecoder(box, IN = 1000, OUT = 300) {
+    const GLYPHS = "!<>-_/[]{}=+*^?#%&$@01";
+    const W = 6;                                // letters scrambling ahead of the typed ones
+    const chars = [];
+    const plain = document.createElement("div");
+    plain.className = "sr-only";
+    plain.innerHTML = box.innerHTML;
+    const walk = node => {
+      for (const n of [...node.childNodes]) {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          for (const ch of n.data) {
+            const sp = document.createElement("span");
+            sp.className = "dc";
+            sp.textContent = ch;
+            sp._c = ch;
+            sp._s = 2;
+            chars.push(sp);
+            frag.append(sp);
+          }
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1) walk(n);
+      }
+    };
+    walk(box);
+    box.setAttribute("aria-hidden", "true");
+    box.after(plain);
+    const N = chars.length;
+    let raf = 0, shown = true;
+    const set = (sp, st) => {                   // 0 not yet typed, 1 scrambling, 2 typed
+      if (st === 1) {
+        if (sp._c.trim()) sp.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      } else if (sp._s === 1) sp.textContent = sp._c;
+      if (st !== sp._s) { sp.classList.toggle("is-off", st === 0); sp.classList.toggle("is-scr", st === 1); sp._s = st; }
+    };
+    const all = st => { for (const sp of chars) set(sp, st); };
+    const run = (ms, frame, done) => {
+      cancelAnimationFrame(raf);
+      const t0 = performance.now();
+      const tick = now => {
+        const t = Math.min(1, (now - t0) / ms);
+        frame(t);
+        if (t < 1) raf = requestAnimationFrame(tick);
+        else { raf = 0; if (done) done(); }
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    // a line's letters, left to right (worked out when it un-types: the lines depend on the width)
+    const lines = () => {
+      const out = [];
+      let top = null, cur = null;
+      for (const sp of chars) {
+        const y = sp.offsetTop;
+        if (cur === null || Math.abs(y - top) > 2 || sp.offsetParent !== cur.parent) { cur = { parent: sp.offsetParent, list: [] }; out.push(cur); top = y; }
+        cur.list.push(sp);
+      }
+      return out.map(l => l.list);
+    };
+    return {
+      in() {
+        shown = true;
+        if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(2); return; }
+        all(0);
+        run(IN, t => {
+          const r = t * (N + W);
+          for (let i = 0; i < N; i++) set(chars[i], i < r - W ? 2 : i < r ? 1 : 0);
+        }, () => all(2));
+      },
+      out() {
+        if (!shown) return;
+        shown = false;
+        if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(0); return; }
+        const ls = lines();
+        run(OUT, t => {
+          for (const l of ls) {
+            const r = (1 - t) * (l.length + W);
+            for (let j = 0; j < l.length; j++) set(l[j], j < r - W ? 2 : j < r ? 1 : 0);
+          }
+        }, () => all(0));
+      },
+      hide() { cancelAnimationFrame(raf); raf = 0; shown = false; all(0); },
+    };
   }
 
   // The layers lifted out of a window (the reel, the logo + dots, the sticker) follow it
@@ -1871,10 +1989,14 @@
         overlay.style.width = body.clientWidth + "px";
         overlay.style.height = body.clientHeight + "px";
         overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
-        if (page.pager) {                       // the logo: big and centered on the first section, small in the top left on the others
-          const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
+        if (page.pager) {                       // the logo: only on the first section, fading away as it slides off
+          const t = clamp(page.pager.offset() / (body.clientHeight * 0.45 || 1), 0, 1);
           const p = (t * t * (3 - 2 * t)).toFixed(4);
-          if (overlay._p !== p) { overlay._p = p; overlay.style.setProperty("--p", p); }
+          if (overlay._p !== p) {
+            overlay._p = p; overlay.style.setProperty("--p", p);
+            const logo = overlay.querySelector(".overlay-logo");
+            if (logo) logo.classList.toggle("is-away", p > 0.98);
+          }
         }
       }
       if (stickerLayer && page.stickerOn) placeSticker(page);
@@ -2595,11 +2717,8 @@
     if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
   }
-  // The logo: big and centered above the reel in the first section; small in the top left
-  // corner in the others (followLayers moves it between the two as the sections slide).
-  // Returns the room it takes at the top of the first section.
-  // Photos page, first section: the logo big and centered at the top (on the other sections it's
-  // small in the top left corner), with your email and phone on its left and the icons on its right.
+  // Photos page, first section: the logo big and centered at the top (it fades away as you
+  // slide to the other sections: followLayers), with your email and phone on its left and the icons on its right.
   // The email and phone, then the icons, go in rows under the logo if they don't fit beside it (phones). Returns the room taken at the top of the first section.
   function fitLogo(page) {
     const ov = page.overlay, inner = $(".hero-inner", page.body);
@@ -2897,6 +3016,10 @@
     if (!sections.length) return;
     pager.classList.add("is-paged");
     body.classList.add("has-pager");
+    for (const sec of sections) {
+      const box = $(".intro-text", sec);
+      if (box) { sec._decode = createDecoder(box); sec._decode.hide(); }
+    }
     let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
     const H = () => body.clientHeight || 1;
     const RESIST = 1;                          // a drag moves the sections this much of the way (1 = with the finger)
@@ -2908,6 +3031,11 @@
       dots.forEach((d, k) => d.setAttribute("aria-current", String(k === i)));
       for (const d of $$(".dial", sections[i])) if (d._dial) d._dial.wake();
       if (page && page.pops) page.pops.section(sections[i]);   // about me: its photos pop up (elsewhere: away)
+      sections.forEach((sec, k) => {              // the about blurb types itself out (elsewhere: un-types)
+        if (!sec._decode) return;
+        if (k === i) { if (changed || !sec._typed) sec._decode.in(); sec._typed = true; }
+        else if (sec._typed) { sec._decode.out(); sec._typed = false; }
+      });
       return changed;
     }
     function arrive(sec) {                     // the new section's content comes in (style.css: is-arriving)
@@ -3163,6 +3291,7 @@
     for (const l of [page.reelLayer, page.overlay]) if (l) l.classList.add("is-hidden");
     setSticker(page, false);                 // a snappy exit as the window closes
     if (page.pops) page.pops.hide();
+    for (const sec of $$(".snap-section", page.body)) if (sec._decode) { sec._decode.hide(); sec._typed = false; }   // (it types out again next time)
     backdrop.classList.remove("is-on");
     bg && bg.dim.to(0, cssMs("--win-close", 440) * 1.2, ease.outCubic);
     current = null;

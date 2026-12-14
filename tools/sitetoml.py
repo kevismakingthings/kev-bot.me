@@ -117,6 +117,7 @@ SECTIONS = [
         F("font_pixel", "font", "Heading font", "", ""),
         F("font_dial", "font", "Dial font", "the photos page's turning list", ""),
         F("font_bios", "font", "BIOS font", "", ""),
+        F("font_intro", "font", "About-me text font", "the photos page's \"about kev\" blurb (typed out in code style)", ""),
     ]},
     {"id": "not_found", "view": "notfound", "title": '"Page not found" window',
      "banner": '"Page not found" window (someone opens an address that doesn\'t exist)', "fields": [
