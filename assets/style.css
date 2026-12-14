@@ -835,6 +835,7 @@ html:not(.js) #bios { display: none; }
 }
 .reel-layer .reel-row { touch-action: pinch-zoom; }   /* sideways: the reel; up/down: the pager */
 .pager.is-paged.is-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }   /* (site.js: while a drag turns the photos page) */
 .snap-section h2 { margin: 0 0 .75rem; font-size: clamp(28px, 3.6vw, 42px); }
 /* the arriving section's content rises into place */
 .pager.is-paged > .snap-section.is-arriving .hero-inner > *,

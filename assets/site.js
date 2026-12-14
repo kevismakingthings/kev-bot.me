@@ -2402,7 +2402,11 @@
         drag.from = y;
         try { pager.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         pager.classList.add("is-dragging");
+        html.classList.add("is-paging");       // a drag that turns the page doesn't select text (style.css)
       }
+      // some browsers (Firefox) carry on a text selection the press started: drop it while paging
+      const s = window.getSelection && getSelection();
+      if (s && !s.isCollapsed) s.removeAllRanges();
       let step = e.clientY - drag.last;        // this move, in screen pixels (down = positive)
       drag.last = e.clientY;
       const sec = sections[index];
@@ -2431,6 +2435,7 @@
       const was = drag;
       drag = null;
       pager.classList.remove("is-dragging");
+      html.classList.remove("is-paging");
       if (!was.moved) return;
       swallowClick = true;
       const t = was.trail, end = t[t.length - 1], start = t.find(p => end[0] - p[0] <= 100) || end;
@@ -2446,6 +2451,8 @@
     };
     addEventListener("pointerup", release, true);
     addEventListener("pointercancel", release, true);
+    // while a drag turns the page, a browser that tries to start a text selection is told no
+    document.addEventListener("selectstart", e => { if (drag && drag.moved) e.preventDefault(); });
     pager.addEventListener("lostpointercapture", e => { if (e.target === pager) release(e); });
 
     // keyboard
