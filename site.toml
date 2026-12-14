@@ -111,8 +111,6 @@ reel = [
   { photo = "chrisbea-0006.jpg", shape = "wide", alt = "proposal" },
   { photo = "chrisbea-0018.jpg", shape = "tall", alt = "proposal" },
   { photo = "skate.jpg", shape = "wide" },
-  { photo = "austin1.jpg", alt = "austin1", shape = "tall" },
-  { photo = "dsc-6044-1.jpg", shape = "wide", alt = "houses" },
 ]
 reel_speed = 24                           # seconds per photo (bigger = slower); with border_text set, it matches that text instead
 
@@ -129,19 +127,18 @@ about_tab = "about me"                    # the section with your intro and cont
 #   shape   "tall" (3:4), "wide" (3:2), or leave it out to follow the photo
 #   always  true = always one of them, even when popup_count picks a few at random
 popup_photos = [
-  { photo = "kev.jpg", alt = "kev", always = true },
-  { photo = "popup-01.jpg", shape = "tall" },
-  { photo = "popup-02.jpg", shape = "wide" },
-  { photo = "popup-03.jpg", shape = "tall" },
-  { photo = "popup-04.jpg", shape = "tall" },
-  { photo = "popup-05.jpg", shape = "wide" },
-  { photo = "popup-06.jpg", shape = "tall" },
-  { photo = "popup-07.jpg", shape = "wide" },
-  { photo = "popup-08.jpg", shape = "tall" },
-  { photo = "popup-09.jpg", shape = "tall" },
-  { photo = "popup-10.jpg", shape = "wide" },
-  { photo = "popup-11.jpg", shape = "tall" },
-  { photo = "popup-12.jpg", shape = "wide" },
+  { photo = "kev.jpg", alt = "kev", always = true, shape = "tall" },
+  { photo = "logo-pixel-sharp.svg" },
+  { photo = "img-20260403-145349-117-2.jpg", shape = "tall" },
+  { photo = "chemtrail.png", shape = "tall" },
+  { photo = "kev_mirror-1.jpg", shape = "wide" },
+  { photo = "kevbotdcimphoto.jpg" },
+  { photo = "austin1.jpg", shape = "tall" },
+  { photo = "dsc-6044-1.jpg", shape = "wide" },
+  { photo = "skate.jpg", shape = "wide" },
+  { photo = "partay_0074.jpg", shape = "tall" },
+  { photo = "bebcago_edit_1.jpg", shape = "tall" },
+  { photo = "DSC_1291_edited.jpg", shape = "tall" },
 ]
 popup_count = 0                           # 0 = all; fewer = a random few each visit (always ones included)
 popup_size = 200                          # in pixels, the long side (smaller screens: a bit smaller where they must be)
