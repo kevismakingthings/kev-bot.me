@@ -80,7 +80,7 @@ label = "photos"
 title = "kev_bot's shots!"
 tab_title = "kev_bot's shots! photography"
 icon = "camera"
-old_names = ["photos", "gallery"]
+old_names = ["photos", "gallery", "shots"]
 type = "photos"
 # Your logo: small, at the top left of the window while the page is open (click it: back to
 # the top). Its empty see-through border is cut off automatically. Without a logo
