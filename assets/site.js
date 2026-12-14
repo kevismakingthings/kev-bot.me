@@ -1292,21 +1292,21 @@
 
   /* ---------- about me: photos popping up all around the window ----------
      Lifted out of the window into their own layer over the whole screen. Reaching the about-me
-     section, they pop up one after another at random spots spread around the window (clear of
-     its text), each growing in place with a little stretch and settle while it sharpens out of
-     big pixels. Then they all circle the window, ever so slowly, along a rounded rectangle shaped
-     like the screen, growing and shrinking a touch as they go. Pointed at, one zooms in a little
-     and tilts toward the pointer; clicked, it opens in the photo viewer. Leaving the section (or
-     closing the window), they pixelate and fade away. Every visit they land somewhere new.
-     Settings: site.toml's popup_* (the page) and popup_*_ms ([timing]). */
+     section, they pop up one after another at random spots scattered evenly over the screen (in
+     and around the window, clear of its text, the logo, the dots and the close button, and of each
+     other), each growing in place with a little stretch and settle while it sharpens out of big
+     pixels. Pointed at, one zooms in a little and tilts toward the pointer; clicked, it opens in
+     the photo viewer. Leaving the section (or closing the window), they pixelate and fade away.
+     Every visit they land somewhere new. Not on phones: no room. Settings: site.toml's popup_*
+     (the page) and popup_*_ms ([timing]). */
   const POP_SHADOW = "5px 11px 18px rgba(0, 0, 0, .34)";
-  const POP_ROUND = 4;                         // the orbit's shape: 2 = an ellipse, bigger = squarer
+  const POP_NONE = matchMedia("(max-width: 640px), (max-height: 500px)");   // phones: none
   function popOutPopups(page) {
     const src = $(".pop-photos", page.body);
     if (!src || page.pops) return;
     let cfg = {};
     try { cfg = JSON.parse(src.dataset.popups || "{}"); } catch (err) { /* defaults */ }
-    cfg = Object.assign({ count: 0, size: 150, vary: 0.3, spread: 1, orbitS: 240, breathe: 0.05, tilt: 14, zoom: 1.12 }, cfg);
+    cfg = Object.assign({ count: 0, size: 190, vary: 0.3, spread: 1, tilt: 14, zoom: 1.12 }, cfg);
     const T = Object.assign({ delayMs: 300, inMs: 720, staggerMs: 110, sharpenMs: 430, outMs: 340 }, SETTINGS.popup || {});
     const layer = document.createElement("div");
     layer.className = "pop-layer";
@@ -1334,7 +1334,7 @@
     });
     src.remove();
     if (!items.length) { layer.remove(); return; }
-    let shown = [], raf = 0, turn = 0, last = 0, geo = null, gen = 0, timers = [];
+    let shown = [], gen = 0, timers = [], at = null;
 
     // a photo, or a placeholder box drawn like the page's gray ones, for the pixel effect
     function source(it) {
@@ -1379,48 +1379,29 @@
       step(t0);
     }
 
-    // The orbit: a rounded rectangle around the window's middle, as big as the screen (scaled by
-    // each photo's own "distance out", r). A photo's place on it is u (0..1 of the way round),
-    // measured along the path, so every photo goes round at the same even speed and they keep
-    // their spacing. r stays the same: they never leave the screen or cross the text.
-    function measureOrbit() {
-      const r = page.win.getBoundingClientRect();
-      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      c.ax = Math.max(c.x, innerWidth - c.x); c.ay = Math.max(c.y, innerHeight - c.y);
-      const N = 720, th = [], len = [0];
-      let prev = null;
-      for (let i = 0; i <= N; i++) {
-        const t = i / N * TAU, pt = squircle(1, t, { x: 0, y: 0, ax: c.ax, ay: c.ay });
-        if (prev) len.push(len[i - 1] + Math.hypot(pt[0] - prev[0], pt[1] - prev[1]));
-        th.push(t); prev = pt;
-      }
-      c.angle = u => {                          // u (1 = once round) -> the angle along the path
-        const d = (((u % 1) + 1) % 1) * len[N];
-        let lo = 0, hi = N;
-        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (len[m] <= d) lo = m; else hi = m; }
-        return th[lo] + (th[hi] - th[lo]) * ((d - len[lo]) / ((len[hi] - len[lo]) || 1));
-      };
-      return c;
-    }
-    function squircle(r, t, c) {
-      const cs = Math.cos(t), sn = Math.sin(t), e = 2 / POP_ROUND;
-      return [c.x + c.ax * r * Math.sign(cs) * Math.pow(Math.abs(cs), e), c.y + c.ay * r * Math.sign(sn) * Math.pow(Math.abs(sn), e)];
-    }
-
-    // the about section's text (and contact strip) where it will be once the section has slid in
-    function textBox(sec) {
-      const kids = $$(".about-me > *, .shots-cta > *", sec).filter(k => k.offsetWidth);
-      if (!kids.length) return null;
+    // what they keep clear of: the about section's text, heading and contact lines (where they'll
+    // be once the section has slid in), the logo and dots, and the window's close button
+    function keepOut(sec) {
       const k = page.body.getBoundingClientRect().height / (page.body.offsetHeight || 1);   // (the window's scale)
       const dy = page.pager ? (page.pager.offset() - sec.offsetTop) * k : 0;
-      const b = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
-      for (const k of kids) {
-        const q = k.getBoundingClientRect();
-        b.l = Math.min(b.l, q.left); b.t = Math.min(b.t, q.top + dy); b.r = Math.max(b.r, q.right); b.b = Math.max(b.b, q.bottom + dy);
+      const pad = 12, out = [];
+      const add = (el, shift) => {
+        if (!el || !el.offsetWidth) return;
+        const q = el.getBoundingClientRect();
+        out.push({ l: q.left - pad, t: q.top + shift - pad, r: q.right + pad, b: q.bottom + shift + pad });
+      };
+      for (const el of $$(".about-me > div > *, .shots-cta > *", sec)) add(el, dy);
+      const ov = page.overlay;
+      if (ov) {                                 // (the logo as it'll be: small, in the corner)
+        const was = ov.style.getPropertyValue("--p");
+        ov.style.setProperty("--p", 1);
+        for (const el of $$(".overlay-logo, .pager-dots", ov)) add(el, 0);
+        ov.style.setProperty("--p", was);
       }
-      const pad = 14;
-      return { l: b.l - pad, t: b.t - pad, r: b.r + pad, b: b.b + pad };
+      add($(".titlebar .close", page.win), 0);
+      return out;
     }
+    const hit = (a, b, gap = 0) => a.l < b.r + gap && a.r > b.l - gap && a.t < b.b + gap && a.b > b.t - gap;
 
     function pick() {                           // which ones this visit: the always ones, then a random few
       const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1432,49 +1413,34 @@
     function show(sec) {
       hide(true);
       const my = ++gen;
-      const c = geo = measureOrbit(), box = textBox(sec);
-      const small = Math.min(innerWidth, innerHeight) < 700;
-      const base = small ? Math.min(cfg.size, Math.max(56, Math.min(innerWidth, innerHeight) * 0.2)) : cfg.size;
-      const grow = 1 + cfg.breathe, M = 8;
-      // how far out (r) a photo this size has to be to stay clear of the text all the way round;
-      // and how far out it can be and still stay on screen
-      const clearR = (w, h) => {
-        if (!box) return 0;
-        const hw = w * grow / 2, hh = h * grow / 2;
-        const hits = r => {
-          for (let i = 0; i < 96; i++) {
-            const [x, y] = squircle(r, i / 96 * TAU, c);
-            if (x + hw > box.l && x - hw < box.r && y + hh > box.t && y - hh < box.b) return true;
-          }
-          return false;
-        };
-        let lo = 0, hi = 1.5;
-        for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (hits(m)) lo = m; else hi = m; }
-        return hi;
-      };
-      const maxR = (w, h) => Math.max(0.05, Math.min(1 - (w * grow / 2 + M) / c.ax, 1 - (h * grow / 2 + M) / c.ay));
-      const placed = [];
-      shown = pick();
-      shown.forEach((it, i) => {
+      at = sec;
+      const avoid = keepOut(sec), M = 10, GAP = 14, placed = [];
+      for (const it of pick()) {
         const k = 1 - cfg.vary + Math.random() * cfg.vary * 1.5;
-        const L = base * k;
-        let w = it.wide ? L : L * 0.75, h = it.wide ? L / 1.5 : L;
-        // a cramped screen: a little smaller, so it fits between the text and the screen's edge
-        // (down to about two-thirds; past that it may cover a little of the window's edge)
-        for (let f = 0.95; f >= 0.649 && clearR(w, h) > maxR(w, h); f -= 0.05) { w = w / (f + 0.05) * f; h = h / (f + 0.05) * f; }
-        const rMax = maxR(w, h), rMin = Math.min(rMax, clearR(w, h));
-        // best of many random spots: the one farthest from the others (spread 1) or just any (spread 0)
-        let best = null, bestScore = -Infinity;
-        for (let n = 0; n < 60; n++) {
-          const r = Math.sqrt(rMin * rMin + Math.random() * (rMax * rMax - rMin * rMin)), u = Math.random();
-          const [x, y] = squircle(r, c.angle(u), c);
-          let near = 1e6;                       // (the orbit already keeps them on screen)
-          for (const o of placed) near = Math.min(near, Math.hypot(x - o.x, y - o.y) - (o.size + Math.max(w, h)) / 2);
-          const score = cfg.spread * near + (1 - cfg.spread) * Math.random() * 1000;
-          if (score > bestScore) { bestScore = score; best = { r, u, x, y, size: Math.max(w, h) }; }
+        let best = null, w = 0, h = 0;
+        // best of many random spots: the one farthest from the others and from the screen's edges
+        // (spread 1), or just any that's clear (spread 0). No room: a little smaller, then left out.
+        for (let f = 1; f >= 0.6 && !best; f -= 0.1) {
+          const L = cfg.size * k * f;
+          w = it.wide ? L : L * 0.75; h = it.wide ? L / 1.5 : L;
+          let bestScore = -Infinity;
+          for (let n = 0; n < 120; n++) {
+            const l = M + Math.random() * (innerWidth - w - 2 * M), t = M + Math.random() * (innerHeight - h - 2 * M);
+            const r = { l, t, r: l + w, b: t + h }, x = l + w / 2, y = t + h / 2;
+            if (avoid.some(a => hit(r, a)) || placed.some(o => hit(r, o.rect, GAP))) continue;
+            let near = Math.min(x, innerWidth - x, y, innerHeight - y) * 2;
+            for (const o of placed) near = Math.min(near, Math.hypot(x - o.x, y - o.y));
+            const score = cfg.spread * near + (1 - cfg.spread) * Math.random() * 1000;
+            if (score > bestScore) { bestScore = score; best = { rect: r, x, y }; }
+          }
         }
-        placed.push(best);
-        Object.assign(it, { r: best.r, u: best.u, w, h, phase: Math.random() * TAU, leaving: false });
+        if (!best) continue;
+        placed.push(Object.assign(best, { it, w, h }));
+      }
+      shown = placed.map(p => p.it);
+      placed.forEach((p, i) => {
+        const { it, w, h } = p;
+        it.el.style.transform = `translate(${p.rect.l.toFixed(1)}px, ${p.rect.t.toFixed(1)}px)`;
         it.el.hidden = false;
         it.el.classList.remove("is-in", "is-leaving", "is-pix", "is-hover");
         it.el.style.width = w + "px";
@@ -1516,26 +1482,6 @@
         timers.push(setTimeout(() => sharpen(it, my), delay));
       });
       pickPhotos(layer);
-      turn = 0; last = performance.now();
-      place();
-      if (!raf) raf = requestAnimationFrame(frame);
-    }
-
-    function place() {
-      if (!geo) return;
-      for (const it of shown) {
-        const t = geo.angle(it.u + turn), [x, y] = squircle(it.r, t, geo);
-        const k = reduceMotion ? 1 : 1 + cfg.breathe * Math.sin(t * 2 + it.phase);
-        it.el.style.transform = `translate(${(x - it.w / 2).toFixed(2)}px, ${(y - it.h / 2).toFixed(2)}px) scale(${k.toFixed(4)})`;
-      }
-    }
-    function frame(now) {
-      raf = 0;
-      if (!shown.length) return;
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      if (!reduceMotion && cfg.orbitS > 0) { turn += dt / cfg.orbitS; place(); }
-      raf = requestAnimationFrame(frame);
     }
 
     // a quick pixelate + fade out (instant: gone at once)
@@ -1582,10 +1528,13 @@
 
     page.pops = {
       layer,
-      section(sec) { if (sec && sec.id === "section-about") { if (!shown.length) show(sec); } else if (shown.length) hide(); },
+      section(sec) {
+        if (sec && sec.id === "section-about" && !POP_NONE.matches) { if (!shown.length) show(sec); }
+        else if (shown.length) hide(POP_NONE.matches);
+      },
       hide: () => hide(),
       tiles: () => shown.map(it => it.tile),
-      resize() { if (shown.length) { geo = measureOrbit(); place(); } },
+      resize() { if (shown.length || (at && POP_NONE.matches)) { const sec = at; hide(true); if (!POP_NONE.matches && sec) show(sec); } },   // (lands anew)
     };
   }
   // pointed at (a mouse): it zooms in a little and tilts toward the pointer, with a soft light

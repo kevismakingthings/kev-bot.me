@@ -702,7 +702,7 @@
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
           group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s", "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"]), base),
+          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom"]), base),
           group("Section 4: contact, at the bottom", by(["cta_heading", "hero_info", "cta_phone", "cta_email", "cta_button", "cta_subject"]), base),
           group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
       } else {

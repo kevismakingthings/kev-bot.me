@@ -445,7 +445,7 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
-                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"}   # (inquiry_button: no longer used)
+                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"}   # (inquiry_button, popup_orbit_s, popup_breathe: no longer used)
 
 
 def read_site(data, images, notes):
@@ -674,9 +674,8 @@ def read_page(sec, images, notes, site):
 
         def num(k, d, lo, hi):
             return min(hi, max(lo, sec.get(k, d, "number")))
-        p["popup_cfg"] = {"count": int(num("popup_count", 0, 0, 999)), "size": num("popup_size", 150, 40, 600),
+        p["popup_cfg"] = {"count": int(num("popup_count", 0, 0, 999)), "size": num("popup_size", 200, 40, 600),
                           "vary": num("popup_size_vary", 0.3, 0, 0.9), "spread": num("popup_spread", 1, 0, 1),
-                          "orbitS": num("popup_orbit_s", 240, 0, 36000), "breathe": num("popup_breathe", 0.05, 0, 0.5),
                           "tilt": num("popup_hover_tilt", 14, 0, 45), "zoom": num("popup_hover_zoom", 1.12, 1, 2)}
         p["intro_heading"] = sec.get("intro_heading", "")
         p["intro_text"] = sec.get("intro_text", "")

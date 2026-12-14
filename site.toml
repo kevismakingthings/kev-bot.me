@@ -144,11 +144,9 @@ popup_photos = [
   { photo = "popup-12.jpg", shape = "wide" },
 ]
 popup_count = 0                           # 0 = all; fewer = a random few each visit (always ones included)
-popup_size = 150                          # in pixels, the long side, on a computer (phones show them smaller)
+popup_size = 200                          # in pixels, the long side (smaller screens: a bit smaller where they must be)
 popup_size_vary = 0.3                     # 0 = all the same size; 0.3 = up to 30% smaller or 15% bigger
 popup_spread = 1                          # 0 = fully random (clumps allowed) … 1 = evenly spread
-popup_orbit_s = 240                       # seconds for one slow turn around the window (0 = they stay put)
-popup_breathe = 0.05                      # how much they grow and shrink as they go round (0.05 = 5%)
 popup_hover_tilt = 14                     # degrees a photo leans toward the pointer (0 = none)
 popup_hover_zoom = 1.12                   # how big a pointed-at photo gets (1.12 = 12% bigger; 1 = none)
 

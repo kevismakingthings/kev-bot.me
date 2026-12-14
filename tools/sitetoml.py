@@ -210,11 +210,9 @@ PAGE_FIELDS = {
           help="They pop up one after another when you reach the about-me section, keep clear of its text, and "
                "pixelate away when you move on. Each visit they land somewhere new."),
         F("popup_count", "int", "How many at once", "0 = all; fewer = a random few each visit (always ones included)", 0),
-        F("popup_size", "number", "Size", "in pixels, the long side, on a computer (phones show them smaller)", 150, step=10),
+        F("popup_size", "number", "Size", "in pixels, the long side (smaller screens: a bit smaller where they must be)", 200, step=10),
         F("popup_size_vary", "number", "Size variety", "0 = all the same size; 0.3 = up to 30% smaller or 15% bigger", 0.3, step=0.05),
         F("popup_spread", "number", "How evenly spread", "0 = fully random (clumps allowed) … 1 = evenly spread", 1, step=0.1),
-        F("popup_orbit_s", "number", "Orbit", "seconds for one slow turn around the window (0 = they stay put)", 240, step=10),
-        F("popup_breathe", "number", "Grow and shrink", "how much they grow and shrink as they go round (0.05 = 5%)", 0.05, step=0.01),
         F("popup_hover_tilt", "number", "Hover tilt", "degrees a photo leans toward the pointer (0 = none)", 14, step=1),
         F("popup_hover_zoom", "number", "Hover zoom", "how big a pointed-at photo gets (1.12 = 12% bigger; 1 = none)", 1.12, step=0.01),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",

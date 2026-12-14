@@ -1064,8 +1064,8 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
   100% { opacity: 0; transform: translate(0, 45%) scale(.3, 1.3); }
 }
 
-/* about me: photos popping up all around the window (site.js lifts them out of it, places them and
-   moves them). Each one: .pop (its place on the slow orbit) > .pop-grow (growing in) > .pop-zoom
+/* about me: photos popping up all around the window (site.js lifts them out of it and places
+   them). Each one: .pop (its place on the screen) > .pop-grow (growing in) > .pop-zoom
    (the hover zoom) > .pop-card (the hover tilt, its shadow, the photo, and the pixel copy shown
    while it sharpens in or pixelates away). Above the window, under the logo and the dots. */
 .pop-photos { display: none; }
@@ -1094,8 +1094,8 @@ body.standalone .hero-icons { position: static; translate: none; justify-content
 .pop.is-hover .pop-glare { opacity: 1; }
 .pop:focus-visible .pop-card { outline: 2px dotted var(--ink); outline-offset: 3px; }
 .pop-card > .ph span::before { display: none; }   /* (a placeholder: just its file name, it's small) */
-@media (max-width: 640px), (max-height: 500px) {   /* phones: no room around the window, so they float over it; taps go through to it */
-  .pop { pointer-events: none; }
+@media (max-width: 640px), (max-height: 500px) {   /* phones: none (no room around the window) */
+  .pop-layer { display: none; }
 }
 
 /* what I shoot: a big photo filling the window, with the dial along the bottom: a big wheel
