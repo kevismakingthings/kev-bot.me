@@ -127,7 +127,7 @@ about_tab = "about me"                    # the section with your intro and cont
 #   alt      what's in the photo; also the photo viewer's title
 #   shape    a placeholder's shape: "tall" (3:4) or "wide" (3:2) (a photo keeps its own)
 #   always   true = always one of them, even when popup_count picks a few at random
-#   feature  true = bigger, 3D with a rounded edge, and a metallic sheen as it tilts
+#   feature  true = it pops up first, on the right of the heading (phones too), 3D with a rounded edge and a metallic sheen
 popup_photos = [
   { photo = "kev.jpg", alt = "kev", always = true, shape = "tall" },
   { photo = "logo-pixel-sharp.svg", feature = true },
@@ -143,14 +143,14 @@ popup_photos = [
   { photo = "DSC_1291_edited.jpg", shape = "tall" },
 ]
 popup_count = 0                           # 0 = all; fewer = a random few each visit (always ones included)
-popup_size = 200                          # in pixels, the long side (smaller screens: a bit smaller where they must be)
+popup_size = 220                          # in pixels, the long side on a 1440 x 900 screen (bigger screens: bigger)
 popup_size_vary = 0.3                     # 0 = all the same size; 0.3 = up to 30% smaller or 15% bigger
 popup_spread = 1                          # 0 = fully random (clumps allowed) … 1 = evenly spread
 popup_hover_tilt = 14                     # degrees a photo leans toward the pointer (0 = none)
 popup_hover_zoom = 1.3                    # how big a pointed-at photo gets (1.3 = 30% bigger; 1 = none)
 popup_glitch_s = 15                       # on average, seconds between one photo's glitches (0 = never)
 popup_flip_s = 4                          # seconds before the one photo glitches to the next
-popup_feature_size = 1.3                  # the featured one (feature = true) is this much bigger
+popup_feature_size = 1.3                  # the featured one (feature = true): its height beside the heading, in heading letters
 
 # The page is five full-window sections you scroll (or swipe) between, each snapping into
 # place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right.

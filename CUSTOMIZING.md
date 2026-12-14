@@ -142,9 +142,11 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     closing the window) pixelates them away. Every visit they land somewhere new.
     Each is `{ photo = "…", alt = "…" }` like the reel. Each keeps its own shape (its width to height);
     `shape` ("tall" / "wide") only shapes a placeholder. `always = true` keeps one in even when
-    `popup_count` (how many at once; 0 = all) picks a few at random. `feature = true` (the logo) makes
-    one bigger (`popup_feature_size`), 3D with a slightly rounded edge, gently swaying, with a metallic
-    sheen that moves as it tilts. The rest: `popup_size` (the biggest they get, in pixels; where there
+    `popup_count` (how many at once; 0 = all) picks a few at random. `feature = true` (the logo) puts
+    one on the right of the heading instead, popping up before the rest (phones too, smaller there):
+    `popup_feature_size` is its height in heading letters. It's 3D with a slightly rounded edge, gently
+    swaying, with a metallic sheen that moves as it tilts, and doesn't open. The rest: `popup_size` (the
+    biggest they get, in pixels, on a 1440 x 900 screen; bigger screens get bigger ones; where there
     isn't room they come out a little smaller, or are left out), `popup_size_vary`, `popup_spread`
     (0 = fully random, 1 = evenly scattered over the screen), `popup_hover_tilt` and `popup_hover_zoom`.
     They stay put once they're in; now and then (on average every `popup_glitch_s` seconds, each on its

@@ -1310,12 +1310,27 @@
     if (!src || page.pops) return;
     let cfg = {};
     try { cfg = JSON.parse(src.dataset.popups || "{}"); } catch (err) { /* defaults */ }
-    cfg = Object.assign({ count: 0, size: 200, vary: 0.3, spread: 1, tilt: 14, zoom: 1.3, glitchS: 15, flipS: 4, feature: 1.3 }, cfg);
+    cfg = Object.assign({ count: 0, size: 220, vary: 0.3, spread: 1, tilt: 14, zoom: 1.3, glitchS: 15, flipS: 4, feature: 1.3 }, cfg);
     const T = Object.assign({ delayMs: 300, inMs: 720, staggerMs: 110, sharpenMs: 430, outMs: 340, glitchMs: 200, flipMs: 380 }, SETTINGS.popup || {});
     popNoise();
     const layer = document.createElement("div");
     layer.className = "pop-layer";
     windowsRoot.append(layer);
+    // the logo's place: on the right of "hey, I'm kev" (the heading and it, side by side)
+    let slot;
+    function logoSlot() {
+      if (slot !== undefined) return slot;
+      const h = $(".about-me h2", page.body);
+      slot = null;
+      if (!h) return slot;
+      const row = document.createElement("div");
+      row.className = "intro-head";
+      h.replaceWith(row);
+      slot = document.createElement("div");
+      slot.className = "intro-logo";
+      row.append(h, slot);
+      return slot;
+    }
     const items = [...src.children].filter(t => t.classList.contains("ph")).map((tile, i) => {
       const el = document.createElement("div");
       el.className = "pop";
@@ -1347,15 +1362,21 @@
         el.innerHTML = `<div class="pop-grow"><div class="pop-zoom">${card}</div></div>`;
       }
       $(".pop-card", el).prepend(tile);
-      layer.append(el);
+      if (feature && logoSlot()) logoSlot().append(el);   // (beside the heading, in the page)
+      else layer.append(el);
       const wide = tile.classList.contains("wide");
       const it = { el, tile, i, feature, always: tile.classList.contains("is-always"),
                    ar: parseFloat(tile.dataset.ar) || (wide ? 1.5 : 0.75),   // its own width to height
                    grow: $(".pop-grow", el), zoom: $(".pop-zoom", el), card: $(".pop-card", el), cv: $(".pop-pix", el) };
-      // its starting size (for picking the right web copy ahead of time)
-      const [w0, h0] = popDims(it, cfg.size * (feature ? cfg.feature : 1));
-      el.style.width = w0 + "px";
-      el.style.height = h0 + "px";
+      it.inline = !!(feature && el.parentNode !== layer);
+      if (it.inline) {                          // its size: from the heading's (style.css), its own shape
+        el.parentNode.style.setProperty("--fs", cfg.feature);
+        el.parentNode.style.setProperty("--ar", it.ar.toFixed(4));
+      } else {                                  // its starting size (for picking the right web copy ahead of time)
+        const [w0, h0] = popDims(it, cfg.size * (feature ? cfg.feature : 1));
+        el.style.width = w0 + "px";
+        el.style.height = h0 + "px";
+      }
       bindPopHover(it, cfg);
       return it;
     });
@@ -1461,14 +1482,17 @@
       hide(true);
       const my = ++gen;
       at = sec;
-      const avoid = keepOut(sec), M = 10, GAP = 14, placed = [];
-      for (const it of pick()) {
+      const phone = POP_NONE.matches, logo = items.filter(it => it.inline);
+      // the photos all around, sized for the screen (220 on a 1440 x 900 one)
+      const vp = clamp(Math.min(innerWidth / 1440, innerHeight / 900), 0.8, 1.8);
+      const avoid = phone ? [] : keepOut(sec), M = 10, GAP = 14, placed = [];
+      for (const it of phone ? [] : pick().filter(it => !it.inline)) {
         const k = (1 - cfg.vary + Math.random() * cfg.vary * 1.5) * (it.feature ? cfg.feature : 1);
         let best = null, w = 0, h = 0;
         // best of many random spots: the one farthest from the others and from the screen's edges
         // (spread 1), or just any that's clear (spread 0). No room: a little smaller, then left out.
         for (let f = 1; f >= 0.6 && !best; f -= 0.1) {
-          [w, h] = popDims(it, cfg.size * k * f);
+          [w, h] = popDims(it, cfg.size * vp * k * f);
           let bestScore = -Infinity;
           for (let n = 0; n < 120; n++) {
             const l = M + Math.random() * (innerWidth - w - 2 * M), t = M + Math.random() * (innerHeight - h - 2 * M);
@@ -1483,19 +1507,23 @@
         if (!best) continue;
         placed.push(Object.assign(best, { it, w, h }));
       }
-      shown = placed.map(p => p.it);
-      placed.forEach((p, i) => {
-        const { it, w, h } = p;
-        it.el.style.transform = `translate(${p.rect.l.toFixed(1)}px, ${p.rect.t.toFixed(1)}px)`;
+      shown = [...logo, ...placed.map(p => p.it)];
+      // the logo pops up first, on its own; the photos follow once it's mostly in
+      const lead = logo.length ? Math.round(T.inMs * 0.55) : 0;
+      [...logo.map(it => ({ it, logo: true })), ...placed].forEach((p, i) => {
+        const { it } = p;
+        if (!p.logo) {
+          it.el.style.transform = `translate(${p.rect.l.toFixed(1)}px, ${p.rect.t.toFixed(1)}px)`;
+          it.el.style.width = p.w + "px";
+          it.el.style.height = p.h + "px";
+        }
         it.el.hidden = false;
         it.el.classList.remove("is-in", "is-leaving", "is-pix", "is-hover");
-        it.el.style.width = w + "px";
-        it.el.style.height = h + "px";
         it.el.style.opacity = "";
         it.el.style.pointerEvents = "";
         it.card.style.boxShadow = POP_SHADOW;   // (its resting shadow from the start: nothing changes when the animation ends)
         it.cv.width = it.cv.height = 0;
-        const delay = T.delayMs + i * T.staggerMs;
+        const delay = T.delayMs + (p.logo ? 0 : lead + (i - logo.length) * T.staggerMs);
         if (reduceMotion) {
           const a = it.grow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: "both" });
           it.card.style.boxShadow = POP_SHADOW;
@@ -1590,7 +1618,7 @@
       flip.className = "pop-flip";
       flip.innerHTML = '<div class="pop-flip-card" role="button" tabindex="0"><div class="pop-static"></div></div>';
       const card = flip.firstChild, stat = card.firstChild;
-      flip.items = items.map(it => {
+      flip.items = items.filter(it => !it.inline).map(it => {
         const c = it.tile.cloneNode(true);
         c.hidden = true;
         card.insertBefore(c, stat);
@@ -1642,10 +1670,12 @@
       section(sec) {
         here = sec;
         const about = sec && sec.id === "section-about";
-        if (about && !POP_NONE.matches) { stopFlip(); if (!shown.length) show(sec); }
-        else {
-          if (shown.length) hide(POP_NONE.matches);
-          if (about) startFlip(sec); else stopFlip();
+        if (about) {
+          if (!shown.length) show(sec);
+          if (POP_NONE.matches) startFlip(sec); else stopFlip();
+        } else {
+          if (shown.length) hide();
+          stopFlip();
         }
       },
       hide: () => { hide(); stopFlip(); here = null; },

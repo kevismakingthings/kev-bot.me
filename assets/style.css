@@ -1191,6 +1191,17 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 @keyframes pop-sheen { from { background-position: 80% 60%, 0 0; } to { background-position: 20% 40%, 0 0; } }
 
 /* phones: one photo at a time, at the top of the about section, glitching to the next */
+/* the logo, on the right of the heading: its height a little over the heading's letters
+   (popup_feature_size), its own shape */
+.intro-head { display: flex; align-items: center; gap: clamp(14px, 2.4cqi, 36px); justify-self: start; max-width: 100%; }
+.intro-head > h2 { min-width: 0; }
+.snap-section .about-me .intro-head { font-size: clamp(44px, 9cqi, 112px); }
+.intro-logo {
+  --lh: calc(1em * var(--fs, 1.3));
+  position: relative; flex: none; height: var(--lh); width: calc(var(--lh) * var(--ar, 1));
+  margin-top: -.15em;                        /* (level with the letters, not the accent under them) */
+}
+.intro-logo > .pop { width: 100%; height: 100%; }
 .pop-flip { display: none; }
 @media (max-width: 640px), (max-height: 500px) {   /* phones: no room around the window for the pop-ups */
   .pop-layer { display: none; }
@@ -1205,6 +1216,7 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   .pop-flip-card.is-feature { background: none; box-shadow: none; cursor: default; filter: drop-shadow(4px 9px 8px rgba(0, 0, 0, .3)); }
   .pop-flip-card.is-feature > .ph { background: none; padding: 0; }
   .pop-flip-card:focus-visible { outline: 2px dotted var(--ink); outline-offset: 3px; }
+  .intro-logo { --lh: calc(.8em * var(--fs, 1.3)); }   /* smaller here */
 }
 @media (prefers-reduced-motion: reduce) { .pop-slab, .pop-sheen { animation: none; } }
 

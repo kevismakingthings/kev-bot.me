@@ -691,7 +691,7 @@ def read_page(sec, images, notes, site):
 
         def num(k, d, lo, hi):
             return min(hi, max(lo, sec.get(k, d, "number")))
-        p["popup_cfg"] = {"count": int(num("popup_count", 0, 0, 999)), "size": num("popup_size", 200, 40, 600),
+        p["popup_cfg"] = {"count": int(num("popup_count", 0, 0, 999)), "size": num("popup_size", 220, 40, 600),
                           "vary": num("popup_size_vary", 0.3, 0, 0.9), "spread": num("popup_spread", 1, 0, 1),
                           "tilt": num("popup_hover_tilt", 14, 0, 45), "zoom": num("popup_hover_zoom", 1.3, 1, 2),
                           "glitchS": num("popup_glitch_s", 15, 0, 3600), "flipS": num("popup_flip_s", 4, 1, 120),
