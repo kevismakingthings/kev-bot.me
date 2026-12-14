@@ -129,7 +129,7 @@ intro_outline = false                     # a soft card behind the intro text (t
 about_tab = "about me"                    # the section with your intro and contact; shown by its dot
 # About me: photos that pop up all around the window (they can go outside it), sharpening out of
 # pixels. Point at one: it zooms and tilts toward the pointer; click it to see it full size. Now and then
-# one glitches for a moment. On phones: one at a time, big, centered at the bottom, glitching from one to the next.
+# one glitches for a moment. On phones: the first "always" one big and centered under the text, the rest small around it; a glitch swaps the big one's photo with a small one's.
 #   photo    file name in originals/ (or a web copy already in assets/img)
 #   alt      what's in the photo; also the photo viewer's title
 #   shape    a placeholder's shape: "tall" (3:4) or "wide" (3:2) (a photo keeps its own)
@@ -156,7 +156,7 @@ popup_spread = 1                          # 0 = fully random (clumps allowed) â€
 popup_hover_tilt = 14                     # degrees a photo leans toward the pointer (0 = none)
 popup_hover_zoom = 1.3                    # how big a pointed-at photo gets (1.3 = 30% bigger; 1 = none)
 popup_glitch_s = 15                       # on average, seconds between one photo's glitches (0 = never)
-popup_flip_s = 4                          # seconds before the one photo glitches to the next
+popup_flip_s = 4                          # phones: seconds between glitches that swap the big photo with a small one
 popup_feature_size = 2.25                 # the featured one (feature = true): its height beside the heading, in heading letters
 
 # The page is full-window sections you scroll (or swipe) between, each snapping into place: the
@@ -388,7 +388,7 @@ popup_sharpen_ms = 430      #   each photo sharpening out of big pixels as it gr
 popup_zoom_ms = 550         #   a photo zooming in when you point at it
 popup_out_ms = 340          #   pixelating and fading away when you move to another section
 popup_glitch_ms = 200       #   one glitch (static and a little jitter)
-popup_flip_ms = 380         #   phones: the glitch from one photo to the next
+popup_flip_ms = 380         #   phones: the glitch that swaps the big photo with a small one
 sticker_in_ms = 750         # a page's sticker popping out beside its window
 sticker_out_ms = 260        #   ...and zipping back as the window closes
 typing_type_ms = 170        # the typed ending after the HOME heading: per letter typed

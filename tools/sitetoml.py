@@ -90,7 +90,7 @@ SECTIONS = [
         F("popup_zoom_ms", "ms", "Pop-up photos: hover zoom", "  a photo zooming in when you point at it", 550),
         F("popup_out_ms", "ms", "Pop-up photos: leave", "  pixelating and fading away when you move to another section", 340),
         F("popup_glitch_ms", "ms", "Pop-up photos: glitch", "  one glitch (static and a little jitter)", 200),
-        F("popup_flip_ms", "ms", "Pop-up photos: phone switch", "  phones: the glitch from one photo to the next", 380),
+        F("popup_flip_ms", "ms", "Pop-up photos: phone switch", "  phones: the glitch that swaps the big photo with a small one", 380),
         F("sticker_in_ms", "ms", "Sticker pop-out", "a page's sticker popping out beside its window", 750),
         F("sticker_out_ms", "ms", "Sticker exit", "  ...and zipping back as the window closes", 260),
         F("typing_type_ms", "ms", "Typing: per letter", "the typed ending after the HOME heading: per letter typed", 170),
@@ -219,7 +219,7 @@ PAGE_FIELDS = {
         F("popup_photos", "popups", "Pop-up photos", "", [],
           above_note="About me: photos that pop up all around the window (they can go outside it), sharpening out of\n"
                      "pixels. Point at one: it zooms and tilts toward the pointer; click it to see it full size. Now and then\n"
-                     "one glitches for a moment. On phones: one at a time at the bottom right, glitching from one to the next.\n"
+                     "one glitches for a moment. On phones: the first \"always\" one big and centered under the text, the rest small around it; a glitch swaps the big one's photo with a small one's.\n"
                      "  photo    file name in originals/ (or a web copy already in assets/img)\n"
                      "  alt      what's in the photo; also the photo viewer's title\n"
                      "  shape    a placeholder's shape: \"tall\" (3:4) or \"wide\" (3:2) (a photo keeps its own)\n"
@@ -234,7 +234,7 @@ PAGE_FIELDS = {
         F("popup_hover_tilt", "number", "Hover tilt", "degrees a photo leans toward the pointer (0 = none)", 14, step=1),
         F("popup_hover_zoom", "number", "Hover zoom", "how big a pointed-at photo gets (1.3 = 30% bigger; 1 = none)", 1.3, step=0.01),
         F("popup_glitch_s", "number", "Glitches", "on average, seconds between one photo's glitches (0 = never)", 15, step=1),
-        F("popup_flip_s", "number", "Phones: next photo", "seconds before the one photo glitches to the next", 4, step=0.5),
+        F("popup_flip_s", "number", "Phones: swap", "phones: seconds between glitches that swap the big photo with a small one", 4, step=0.5),
         F("popup_feature_size", "number", "Featured photo's size", "the featured one (feature = true): its height beside the heading, in heading letters", 1.3, step=0.05),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
           blank_before=True, above_note="The page is full-window sections you scroll (or swipe) between, each snapping into place: the\n"

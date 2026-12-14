@@ -1223,7 +1223,6 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 .pop.is-hover .pop-sheen { animation: none; }
 @keyframes pop-sheen { from { background-position: 80% 60%, 0 0; } to { background-position: 20% 40%, 0 0; } }
 
-/* phones: one photo at a time, at the top of the about section, glitching to the next */
 /* the logo, on the right of the heading: its height a little over the heading's letters
    (popup_feature_size), its own shape */
 .intro-head { display: flex; align-items: center; gap: clamp(14px, 2.4cqi, 36px); justify-self: start; max-width: 100%; }
@@ -1236,9 +1235,8 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 }
 .intro-logo > .pop { width: 100%; height: 100%; }
 .pop-card > .ph[hidden] { display: none; }
-@media (max-width: 640px), (max-height: 500px) {   /* phones: just the one photo, big, centered at the bottom */
-  .pop-flip.is-feature { cursor: default; }
-  .snap-section .about-me { padding-bottom: calc(clamp(220px, 40vh, 440px) + 28px); }   /* (the text can scroll clear of it) */
+@media (max-width: 640px), (max-height: 500px) {   /* phones: the text at the top; one photo big and centered under it (site.js) */
+  .snap-section .about-me { align-content: start; padding-bottom: calc(clamp(1.5rem, 6vh, 4rem) + var(--pop-room, 0px)); }   /* (a long blurb: room to scroll clear of it) */
   .intro-logo { --lh: calc(.8em * var(--fs, 1.3)); }   /* smaller here */
 }
 @media (prefers-reduced-motion: reduce) { .pop-slab, .pop-sheen { animation: none; } }

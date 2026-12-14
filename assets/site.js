@@ -1395,9 +1395,10 @@
      for a moment: static, scanlines, a little jitter and color split. The featured one (the logo)
      is bigger, 3D with a rounded edge, swaying gently, with a metallic sheen; it doesn't open.
      Leaving the section (or closing the window), they pixelate and fade away. Every visit they land
-     somewhere new. Phones: no room around the window, so one photo sits above the intro instead,
-     glitching to the next every few seconds. Settings: site.toml's popup_* (the page) and
-     popup_*_ms ([timing]). */
+     somewhere new. Phones: one photo (the first "always" one) sits big and centered under the
+     blurb, hanging out past the window's bottom edge; the rest, smaller, are scattered around the
+     text like on a computer. Every few seconds a glitch swaps the big one's photo with a random
+     small one's, instantly. Settings: site.toml's popup_* (the page) and popup_*_ms ([timing]). */
   const POP_SHADOW = "5px 11px 18px rgba(0, 0, 0, .34)";
   const POP_NONE = matchMedia("(max-width: 640px), (max-height: 500px)");   // phones: none
   function popOutPopups(page) {
@@ -1477,7 +1478,10 @@
     });
     src.remove();
     if (!items.length) { layer.remove(); return; }
-    let shown = [], gen = 0, timers = [], at = null;
+    // phones: the photo that starts big in the middle (the first "always" one, or the first photo)
+    const loose = items.filter(it => !it.inline && !it.feature);
+    const leadTile = ((loose.find(it => it.always) || loose[0]) || {}).tile || null;
+    let shown = [], gen = 0, timers = [], at = null, big = null;
     const clickable = () => shown.filter(it => !it.feature);   // (what the viewer steps through)
 
     // a photo, or a placeholder box drawn like the page's gray ones, for the pixel effect
@@ -1580,18 +1584,23 @@
       const my = ++gen;
       at = sec;
       const phone = POP_NONE.matches, logo = items.filter(it => it.inline);
-      // the photos all around, sized for the screen (220 on a 1440 x 900 one)
-      const vp = clamp(Math.min(innerWidth / 1440, innerHeight / 900), 0.8, 1.8);
-      const avoid = phone ? [] : keepOut(sec), M = 10, GAP = 14, placed = [];
-      for (const it of phone ? [] : pick().filter(it => !it.inline)) {
+      // the photos all around, sized for the screen (220 on a 1440 x 900 one; on a phone, small)
+      const vp = phone ? clamp(innerWidth / 412, 0.8, 1.3) * 0.48 : clamp(Math.min(innerWidth / 1440, innerHeight / 900), 0.8, 1.8);
+      const avoid = keepOut(sec), M = phone ? 6 : 10, GAP = phone ? 8 : 14, placed = [];
+      big = null;
+      if (phone) {                              // the big one first: under the blurb, centered
+        big = items.find(it => it.tile === leadTile) || null;
+        if (big) { placeBig(sec, avoid); avoid.push(big.rect); placed.push({ it: big, rect: big.rect, w: big.w, h: big.h, x: big.rect.l + big.w / 2, y: big.rect.t + big.h / 2 }); }
+      }
+      for (const it of pick().filter(it => !it.inline && it !== big)) {
         const k = (1 - cfg.vary + Math.random() * cfg.vary * 1.5) * (it.feature ? cfg.feature : 1);
         let best = null, w = 0, h = 0;
         // best of many random spots: the one farthest from the others and from the screen's edges
         // (spread 1), or just any that's clear (spread 0). No room: a little smaller, then left out.
-        for (let f = 1; f >= 0.6 && !best; f -= 0.1) {
+        for (let f = 1; f >= (phone ? 0.35 : 0.6) && !best; f -= 0.1) {
           [w, h] = popDims(it, cfg.size * vp * k * f);
           let bestScore = -Infinity;
-          for (let n = 0; n < 120; n++) {
+          for (let n = 0; n < (phone ? 240 : 120); n++) {
             const l = M + Math.random() * (innerWidth - w - 2 * M), t = M + Math.random() * (innerHeight - h - 2 * M);
             const r = { l, t, r: l + w, b: t + h }, x = l + w / 2, y = t + h / 2;
             if (avoid.some(a => hit(r, a)) || placed.some(o => hit(r, o.rect, GAP))) continue;
@@ -1604,7 +1613,6 @@
         if (!best) continue;
         placed.push(Object.assign(best, { it, w, h }));
       }
-      if (phone && buildFlip()) { flipTo(flipAt); placed.push({ it: flip }); }   // (its place and size: flipTo)
       shown = [...logo, ...placed.map(p => p.it)];
       // the logo pops up first, on its own; the photos follow once it's mostly in
       const lead = logo.length ? Math.round(T.inMs * 0.55) : 0;
@@ -1617,6 +1625,7 @@
         }
         it.el.hidden = false;
         it.el.classList.remove("is-in", "is-leaving", "is-pix", "is-hover");
+        it.el.classList.toggle("is-big", it === big);
         it.el.style.opacity = "";
         it.el.style.pointerEvents = "";
         it.card.style.boxShadow = POP_SHADOW;   // (its resting shadow from the start: nothing changes when the animation ends)
@@ -1646,7 +1655,8 @@
         grow.finished.then(() => {
           if (my !== gen) return;
           it.el.classList.add("is-in");
-          if (it === flip) startFlip(); else glitchLater(it, my);
+          if (!phone) glitchLater(it, my);
+          else if (it === big) swapLater(my);
         }, () => {});
         if (pixelate(it, 19)) it.el.classList.add("is-pix");   // blocks from the start, until it sharpens
         timers.push(setTimeout(() => sharpen(it, my), delay));
@@ -1658,6 +1668,7 @@
     function hide(instant) {
       gen++;
       timers.forEach(clearTimeout); timers = [];
+      clearTimeout(swapT);
       const going = shown;
       shown = [];
       for (const it of going) {
@@ -1690,11 +1701,6 @@
 
     // click (or Enter / Space): it opens in the photo viewer
     const openFrom = el => {
-      if (flip && el === flip.el) {
-        const cur = flip.items[flipAt];
-        if (cur && !cur.feature && !viewer.isOpen) viewer.open(flip.items.filter(x => !x.feature).indexOf(cur), true, "pops");
-        return;
-      }
       const i = clickable().findIndex(it => it.el === el);
       if (i >= 0 && !viewer.isOpen) viewer.open(i, true, "pops");
     };
@@ -1711,64 +1717,71 @@
       }, wait);
     }
 
-    // phones: one photo at a time, floating at the bottom of the screen (the text scrolls
-    // under it), glitching from one to the next. It pops up and goes like the others.
-    let flip = null, flipTimer = 0, flipAt = 0;
-    function buildFlip() {
-      if (flip) return flip;
-      const list = items.filter(it => !it.inline);
-      if (!list.length) return null;
-      const el = document.createElement("div");
-      el.className = "pop pop-flip";
-      el.hidden = true;
-      el.setAttribute("tabindex", "0");
-      el.innerHTML = '<div class="pop-grow"><div class="pop-zoom"><div class="pop-card"><canvas class="pop-pix" aria-hidden="true"></canvas>' +
-                     '<div class="pop-glare"></div><div class="pop-static"></div></div></div></div>';
-      const card = $(".pop-card", el), cv = $(".pop-pix", el);
-      flip = { el, card, cv, grow: $(".pop-grow", el), zoom: $(".pop-zoom", el), isFlip: true };
-      flip.items = list.map(it => {
-        const c = it.tile.cloneNode(true);
-        c.hidden = true;
-        card.insertBefore(c, cv);
-        return { tile: c, ar: it.ar, feature: it.feature, label: it.el.getAttribute("aria-label") };
-      });
-      layer.append(el);
-      bindPopHover(flip, cfg);
-      return flip;
+    // phones: the big photo, centered under the blurb (and the heading and its logo), as big as
+    // the room down to the bottom of the screen allows (at most two fifths of the screen tall), so
+    // it hangs out past the window's bottom edge without covering the text. A long blurb that leaves
+    // too little room: the section gets room at its bottom, so the text can scroll clear of it.
+    function placeBig(sec, avoid) {
+      const M = 12, GAP = 10, about = $(".about-me", sec);
+      let textBottom = 0;
+      const body = page.body.getBoundingClientRect();
+      for (const r of avoid) if (r.l < body.right && r.r > body.left && r.t > body.top + 20) textBottom = Math.max(textBottom, r.b);
+      const room = innerHeight - M - textBottom - GAP, MIN = 150;
+      let h = clamp(room, MIN, clamp(innerHeight * 0.4, 220, 440)), w = h * big.ar;
+      if (w > innerWidth - 2 * M) { w = innerWidth - 2 * M; h = w / big.ar; }
+      if (about) about.style.setProperty("--pop-room", room < MIN ? `${Math.ceil(MIN - room + 24)}px` : "0px");
+      fitBig(w, h);
     }
-    function flipTo(k) {
-      flipAt = (k + flip.items.length) % flip.items.length;
-      const cur = flip.items[flipAt];
-      flip.items.forEach(x => { x.tile.hidden = x !== cur; });
-      flip.tile = cur.tile;
-      flip.ar = cur.ar;
-      flip.feature = cur.feature;
-      // its own shape: big, about two fifths of the screen tall (at most its width), centered
-      // along the bottom (a wide one, as wide as the screen allows: in the middle of the screen)
-      const M = 14, H = clamp(innerHeight * 0.4, 220, 440);
-      let w = H * cur.ar, h = H;
-      if (w > innerWidth - 2 * M) { w = innerWidth - 2 * M; h = w / cur.ar; }
-      const el = flip.el;
-      el.style.width = w.toFixed(1) + "px";
-      el.style.height = h.toFixed(1) + "px";
-      const top = cur.ar > 1 ? (innerHeight - h) / 2 : innerHeight - h - M;   // (a wide one: in the middle, up and down)
-      el.style.transform = `translate(${((innerWidth - w) / 2).toFixed(1)}px, ${top.toFixed(1)}px)`;
-      el.classList.toggle("is-feature", cur.feature);
-      el.setAttribute("aria-label", cur.feature ? cur.label : `View photo: ${cur.label.replace(/^View photo: /, "")}`);
-      el.setAttribute("role", cur.feature ? "img" : "button");
-      el.tabIndex = cur.feature ? -1 : 0;
-      flip.cv.width = flip.cv.height = 0;       // (the pixel copy: of this one, next time)
+    function fitBig(w, h) {                     // its size, centered along the bottom of the screen
+      const M = 12, l = (innerWidth - w) / 2, t = innerHeight - h - M;
+      big.w = w; big.h = h;
+      big.rect = { l, t, r: l + w, b: t + h };
+      big.el.style.width = w.toFixed(1) + "px";
+      big.el.style.height = h.toFixed(1) + "px";
+      big.el.style.transform = `translate(${l.toFixed(1)}px, ${t.toFixed(1)}px)`;
     }
-    function startFlip() {
-      if (!flip || flipTimer) return;
-      flipTimer = setInterval(() => {
-        if (!shown.includes(flip)) { stopFlip(); return; }
-        if (reduceMotion || !T.flipMs) { flipTo(flipAt + 1); pickPhotos(layer); return; }
-        glitch(flip.card, T.flipMs);            // the switch happens in the thick of it
-        setTimeout(() => { if (flipTimer) { flipTo(flipAt + 1); pickPhotos(layer); } }, T.flipMs * 0.45);
+    // phones: every few seconds (popup_flip_s) the big one and a random small one glitch, and in
+    // the thick of it they swap photos, instantly. The big one takes its new photo's shape (same
+    // height, centered); a small one keeps its box and crops the photo to it.
+    let swapT = 0;
+    function swapLater(my) {
+      clearTimeout(swapT);
+      swapT = setTimeout(() => {
+        if (my !== gen || !big || !shown.includes(big)) return;
+        const small = shown.filter(it => it !== big && !it.feature && !it.inline);
+        if (!small.length) return;
+        const other = small[Math.floor(Math.random() * small.length)];
+        const swap = () => { if (my === gen) swapPhotos(big, other); };
+        if (reduceMotion || !T.flipMs) swap();
+        else {
+          glitch(big.card, T.flipMs);
+          glitch(other.card, T.flipMs);
+          timers.push(setTimeout(swap, T.flipMs * 0.45));
+        }
+        swapLater(my);
       }, cfg.flipS * 1000);
     }
-    function stopFlip() { clearInterval(flipTimer); flipTimer = 0; }
+    const tileLabel = tile => { const img = $("img", tile); return img && img.alt ? img.alt : photoName(tile); };
+    const tileAr = tile => parseFloat(tile.dataset.ar) || (tile.classList.contains("wide") ? 1.5 : 0.75);
+    function swapPhotos(a, b) {
+      const ta = a.tile, tb = b.tile;
+      a.card.prepend(tb);
+      b.card.prepend(ta);
+      a.tile = tb; b.tile = ta;
+      for (const it of [a, b]) {
+        it.ar = tileAr(it.tile);
+        it.el.setAttribute("aria-label", `View photo: ${tileLabel(it.tile)}`);
+        it.cv.width = it.cv.height = 0;         // (its pixel copy: of the new photo, next time)
+        it.phCanvas = null;
+        it.el.classList.remove("is-pix");
+      }
+      if (a === big) {
+        let h = big.h, w = h * big.ar;
+        if (w > innerWidth - 24) { w = innerWidth - 24; h = w / big.ar; }
+        fitBig(w, h);
+      }
+      pickPhotos(layer);
+    }
     layer.addEventListener("click", e => {
       const el = e.target.closest(".pop");
       if (el && !(el._dragged && performance.now() - el._dragged < 600)) openFrom(el);
@@ -1813,17 +1826,13 @@
         const about = sec && sec.id === "section-about";
         if (about) {
           if (!shown.length) whenSettled(sec);
-        } else {
-          if (shown.length) hide();
-          stopFlip();
-        }
+        } else if (shown.length) hide();
       },
-      hide: () => { hide(); stopFlip(); here = null; },
-      tiles: () => (POP_NONE.matches && flip ? flip.items.filter(x => !x.feature) : clickable().filter(it => !it.isFlip)).map(x => x.tile),
+      hide: () => { hide(); here = null; },
+      tiles: () => clickable().map(x => x.tile),
       resize() {                                // (they land anew; or the phone's one photo takes over)
         if (!here || here.id !== "section-about") return;
         hide(true);
-        stopFlip();
         page.pops.section(here);
       },
     };

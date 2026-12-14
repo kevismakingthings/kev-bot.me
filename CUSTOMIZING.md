@@ -162,10 +162,12 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     (0 = fully random, 1 = evenly scattered over the screen), `popup_hover_tilt` and `popup_hover_zoom`.
     They stay put once they're in; now and then (on average every `popup_glitch_s` seconds, each on its
     own) one glitches for a moment, with a little static and jitter (`popup_glitch_ms`). On computers the
-    photos window is a bit smaller than the others to leave room for them. On phones there's no room
-    around the window, so one big photo floats centered at the bottom of the screen instead (a wide one: in the
-    middle of the screen; the text scrolls under it), glitching to the next every `popup_flip_s` seconds (`popup_flip_ms`), and pixelating away
-    like the others when you move on; tap it to see it full size.
+    photos window is a bit smaller than the others to leave room for them. On phones the text sits at
+    the top, and one photo (the first `always = true` one) pops up big and centered under the blurb, hanging out
+    past the window's bottom edge (as big as the room under the text allows; on a screen too short for the blurb
+    the text can scroll clear of it). All the others pop up too, smaller, scattered around the text like on a
+    computer. Every `popup_flip_s` seconds the big one and a random small one glitch (`popup_flip_ms`) and
+    swap photos, instantly. Tap any of them to see it full size.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
     email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.
     Name, email and message are required. `inquiry_intro` is an optional line above it, `inquiry_send` the

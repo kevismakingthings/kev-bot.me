@@ -73,23 +73,35 @@ test("pointing at the logo tilts it without zooming; other photos zoom", async (
   }
 });
 
-test("phones: one big photo; tall ones centered at the bottom, wide ones in the middle", async ({ page }, info) => {
+test("phones: one big photo centered under the blurb, the rest small around it; a glitch swaps them", async ({ page }, info) => {
   test.skip(!kind(info).phone, "phones only");
   await openPhotos(page, "about");
-  const flip = page.locator(".pop-flip");
-  await expect(flip).toBeVisible({ timeout: 5000 });
-  const box = await flip.boundingBox(), vp = page.viewportSize();
+  const big = page.locator(".pop-layer .pop.is-big");
+  await expect(big).toHaveClass(/is-in/, { timeout: 15_000 });
+  const box = await big.boundingBox(), vp = page.viewportSize();
   expect(Math.abs(box.x + box.width / 2 - vp.width / 2), "centered side to side").toBeLessThanOrEqual(2);
-  if (box.width > box.height) expect(Math.abs(box.y + box.height / 2 - vp.height / 2), "wide: in the middle").toBeLessThanOrEqual(2);
-  else expect(Math.abs(box.y + box.height - (vp.height - 14)), "tall: at the bottom").toBeLessThanOrEqual(2);
-  expect(box.height, "big").toBeGreaterThan(vp.height * 0.3);
+  expect(Math.abs(box.y + box.height - (vp.height - 12)), "at the bottom").toBeLessThanOrEqual(2);
+  const win = await page.locator(".sub-window").boundingBox();
+  expect(box.y + box.height, "hangs out past the window").toBeGreaterThan(win.y + win.height);
+  const text = await page.locator("#section-about .intro-text").boundingBox();
+  if (text.y + text.height < vp.height - 180) expect(box.y, "under the blurb").toBeGreaterThanOrEqual(text.y + text.height);
+  const small = page.locator(".pop-layer .pop.is-in:not(.is-big):not(.is-feature)");
+  await expect(small.first()).toBeVisible();
+  for (const s of await small.all()) {
+    const r = await s.boundingBox();
+    expect(Math.max(r.width, r.height), "smaller than the big one").toBeLessThan(Math.max(box.width, box.height));
+  }
+  // a glitch every few seconds: the big one's photo trades places with a small one's
+  const alt = () => big.locator("img").first().getAttribute("alt");
+  const first = await alt();
+  await expect.poll(alt, { timeout: 12_000 }).not.toBe(first);
 });
 
 test("touch: dragging a photo (or the logo) tilts it, and a drag doesn't open it", async ({ page }, info) => {
   test.skip(!kind(info).touch, "touch screens only");
   await openPhotos(page, "about");
   await expect(page.locator(".pop.is-in").first()).toBeAttached({ timeout: 15_000 });   // (popped in)
-  for (const sel of [".pop-flip", ".intro-logo .pop"]) {
+  for (const sel of [".pop-layer .pop.is-big", ".intro-logo .pop"]) {
     const el = page.locator(sel);
     if (!(await el.count())) continue;
     await expect(el).toHaveClass(/is-in/, { timeout: 15_000 });
@@ -109,7 +121,7 @@ test("touch: dragging a photo (or the logo) tilts it, and a drag doesn't open it
     await expect(page.locator(".is-viewing"), "a drag doesn't open the photo").toHaveCount(0);
   }
   // a plain tap still opens the phone's photo
-  const flip = page.locator(".pop-flip:not(.is-feature)");
+  const flip = page.locator(".pop-layer .pop.is-big");
   if (await flip.count() && await flip.isVisible()) {
     await flip.tap();
     await expect(page.locator(".is-viewing")).toHaveCount(1);
