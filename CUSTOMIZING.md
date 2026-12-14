@@ -174,7 +174,7 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Remove a page:** delete its block, or add `hidden = true` to hide it for now and keep its content
   (that's how skate and tinker are kept). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
-- **Link straight to one of the photos page's sections:** add `/<section>` after the page, e.g. `kev-bot.me/#kbsp/inquire` opens it at the top, then glides down to the "book a shoot" form (a moment zoomed out, with a little motion blur; with the system's reduce-motion setting it goes there at once; a scroll or swipe on the way takes over) (`book.kev-bot.me` leads there: a redirect rule on Cloudflare).
+- **Link straight to one of the photos page's sections:** add `/<section>` after the page, e.g. `kev-bot.me/#kbsp/inquire` opens it on the "book a shoot" form (`book.kev-bot.me` leads there: a redirect rule on Cloudflare).
 - **Text around the window:** any page can have one: `border_text = "frame -> feeling"` is repeated
   all the way round the page's window, in big black pixel letters facing the window, as one line that
   bends round the corners and glides clockwise on a loop. It doesn't scale open with the window: as the

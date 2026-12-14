@@ -1313,21 +1313,11 @@
         reelLayer.style.setProperty("--clip-bottom", Math.max(0, innerHeight - bodyBottom) + "px");
         reelLayer.style.setProperty("--clip-left", Math.max(0, bodyLeft) + "px");
         reelLayer.style.setProperty("--clip-right", Math.max(0, innerWidth - (bodyLeft + body.clientWidth * k)) + "px");
-        // a deep link's tour zooms the sections: the strip too, about the window's middle (its top
-        // is already where the zoomed slot is)
-        const reel = reelLayer.querySelector(".reel"), z = page.zoom || 1;
-        if (reel && reel._z !== z) {
-          reel._z = z;
-          reel.style.transformOrigin = z === 1 ? "" : `${(bodyLeft + body.clientWidth * k / 2).toFixed(1)}px 0px`;
-          reel.style.scale = z === 1 ? "" : z.toFixed(4);
-        }
       }
       if (overlay) {                            // exactly over the window's inside (scaled with it while it opens)
         overlay.style.width = body.clientWidth + "px";
         overlay.style.height = body.clientHeight + "px";
-        const z = page.zoom || 1, w2 = body.clientWidth / 2, h2 = body.clientHeight / 2;
-        overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})` +
-          (z === 1 ? "" : ` translate(${w2}px, ${h2}px) scale(${z.toFixed(4)}) translate(${-w2}px, ${-h2}px)`);
+        overlay.style.transform = `translate(${bodyLeft.toFixed(1)}px, ${bodyTop.toFixed(1)}px) scale(${k.toFixed(4)})`;
         if (page.pager) {                       // the logo: big and centered on the first section, small in the top left on the others
           const t = clamp(page.pager.offset() / (body.clientHeight * 0.75 || 1), 0, 1);
           const p = (t * t * (3 - 2 * t)).toFixed(4);
@@ -2349,7 +2339,6 @@
       sec._arriveTimer = setTimeout(() => sec.classList.remove("is-arriving"), cssMs("--section-rise", 700) + 400);
     }
     function goTo(i, opts = {}) {
-      stopTour();
       i = clamp(i, 0, sections.length - 1);
       if (setIndex(i) && !opts.instant) arrive(sections[i]);
       const dur = reduceMotion || opts.instant ? 0 : SETTINGS.sectionMs * (opts.snapBack ? 0.55 : 1);
@@ -2359,11 +2348,9 @@
     function tick(now) {
       raf = 0;
       if (anim) {
-        const a = anim;
-        const t = a.dur ? clamp((now - a.start) / a.dur, 0, 1) : 1;
-        y = a.from + (a.to - a.from) * a.ease(t);
-        if (t >= 1) { y = a.to; anim = null; }
-        if (a.fx) a.fx(now, t);
+        const t = anim.dur ? clamp((now - anim.start) / anim.dur, 0, 1) : 1;
+        y = anim.from + (anim.to - anim.from) * anim.ease(t);
+        if (t >= 1) { y = anim.to; anim = null; }
       }
       if (fling) {                              // a tall section coasting after a flick
         const sec = sections[index], dt = Math.min(0.05, (now - fling.last) / 1000);
@@ -2375,56 +2362,6 @@
       apply();
       if (anim || fling) raf = requestAnimationFrame(tick);
     }
-    // A deep link's tour (#kbsp/inquire): the page opens at the top a little zoomed out, holds a
-    // moment, then glides down to the section, with a touch of motion blur while it moves, and
-    // zooms back in as it lands. A wheel, drag or key on the way takes over at once.
-    const TOUR = { holdMs: 450, ms: 1700, zoom: 0.9, blur: 7 };
-    let tourTimer = 0, touring = false;
-    const blurred = () => [pager, page && page.reelLayer && page.reelLayer.querySelector(".reel")].filter(Boolean);
-    function stopTour() {
-      clearTimeout(tourTimer);
-      tourTimer = 0;
-      if (!touring) return;
-      touring = false;
-      if (anim && anim.fx) anim = null;
-      for (const el of blurred()) el.style.filter = "";
-      pager.style.scale = pager.style.transformOrigin = "";
-      if (page) page.zoom = 1;
-      body.classList.remove("is-touring");
-    }
-    function tour(i, delay = 0) {
-      i = clamp(i, 0, sections.length - 1);
-      if (reduceMotion || i === index) return goTo(i);
-      stopTour();
-      touring = true;
-      body.classList.add("is-touring");
-      const zoomAt = (s) => {                  // zoom the sections about the middle of what's showing
-        pager.style.transformOrigin = `50% ${(y + H() / 2).toFixed(1)}px`;
-        pager.style.scale = s.toFixed(4);
-        if (page) page.zoom = s;               // (followLayers zooms the reel and logo layers with it)
-      };
-      zoomAt(TOUR.zoom);
-      tourTimer = setTimeout(() => {
-        tourTimer = 0;
-        const blur = motionBlur();
-        if (blur) for (const el of blurred()) el.style.filter = `url(#${blur.id})`;
-        let lastY = y, lastT = performance.now(), arrived = false;
-        setIndex(i);
-        anim = {
-          from: y, to: i * H(), start: lastT, dur: TOUR.ms, ease: ease.inOutCubic,
-          fx(now, t) {
-            const speed = Math.abs(y - lastY) / Math.max(1, now - lastT);   // px per ms
-            lastY = y; lastT = now;
-            if (blur) blur.set(Math.min(TOUR.blur, speed * 1.2));
-            zoomAt(TOUR.zoom + (1 - TOUR.zoom) * ease.inOutCubic(clamp((t - 0.35) / 0.65, 0, 1)));
-            if (!arrived && t > 0.6) { arrived = true; arrive(sections[i]); }
-            if (t >= 1) stopTour();
-          },
-        };
-        if (!raf) raf = requestAnimationFrame(tick);
-      }, TOUR.holdMs + delay);
-    }
-
     const scrollable = (sec, dir) => sec.scrollHeight > sec.clientHeight + 1 &&
       (dir > 0 ? sec.scrollTop + sec.clientHeight < sec.scrollHeight - 1 : sec.scrollTop > 0);
 
@@ -2470,7 +2407,6 @@
         if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { drag = null; return; }   // it's dragging the reel
         if (pager.querySelector(".dial.is-dragging")) { drag = null; return; }   // ...or turning the dial
         drag.moved = true;
-        stopTour();
         anim = null;
         drag.from = y;
         try { pager.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
@@ -2546,13 +2482,9 @@
 
     const api = {
       goTo,
-      tour,
       offset: () => y,
-      reset() { stopTour(); anim = null; fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
-      resize() {
-        if (touring) { if (anim) anim.to = index * H(); return; }   // (phones resize as the address bar comes and goes)
-        anim = null; y = index * H(); apply();
-      },
+      reset() { anim = null; fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
+      resize() { anim = null; y = index * H(); apply(); },
     };
     pager._pager = api;
     if (page) page.pager = api;
@@ -2565,36 +2497,14 @@
     }
   }
 
-  // Take a page down to one of its sections (e.g. "inquire" for #kbsp/inquire): it starts at the
-  // top and glides there once the window has opened. Before the page's content has loaded, it is
-  // remembered and done once the pager is ready.
+  // Show one of a page's sections at once (e.g. "inquire" for #kbsp/inquire). Before the page's
+  // content has loaded, it is remembered and done once the pager is ready.
   function goSection(page, sec) {
     if (!page || !sec) return;
     if (!page.pager) { page.wantSection = sec; return; }
     const secs = $$(".pager > .snap-section", page.body);
     const k = secs.findIndex(s => s.id === "section-" + sec);
-    const opening = Math.max(0, (page.openedAt || 0) + cssMs("--win-open", 640) - performance.now());
-    if (k > 0) page.pager.tour(k, opening);
-  }
-
-  // A vertical-only blur (an SVG filter), for a page gliding past. null where filters can't be used.
-  let blurFilter;
-  function motionBlur() {
-    if (blurFilter !== undefined) return blurFilter;
-    try {
-      const NS = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("aria-hidden", "true");
-      svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
-      svg.innerHTML = '<filter id="kb-motion-blur" x="0" y="-10%" width="100%" height="120%" color-interpolation-filters="sRGB">' +
-        '<feGaussianBlur stdDeviation="0 0"/></filter>';
-      document.body.append(svg);
-      const g = svg.querySelector("feGaussianBlur");
-      blurFilter = { id: "kb-motion-blur", set: (px) => g.setAttribute("stdDeviation", `0 ${px.toFixed(2)}`) };
-    } catch (err) {
-      blurFilter = null;
-    }
-    return blurFilter;
+    if (k > 0) page.pager.goTo(k, { instant: true });
   }
 
   function openPage(id) {
@@ -2614,7 +2524,6 @@
     drops.close();
     pendingFocus = null;
     win.classList.add("is-open");
-    page.openedAt = performance.now();
     if (page.pager) page.pager.reset();      // always opens on the first section
     followLayers(page);
     for (const t of $$(".reel-track", page.reelLayer || win)) if (t._reel) t._reel.intro();
