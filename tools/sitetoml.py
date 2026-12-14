@@ -78,6 +78,7 @@ SECTIONS = [
         F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 950),
         F("section_blur_px", "number", "Section motion blur", "  the most blur while sliding to the next section (more when skipping several; 0 = none)", 1.4),
         F("about_type_ms", "ms", "About me typing", "  the about me text typing itself out", 2000),
+        F("text_decode_ms", "ms", "Reviews / pricing text", "  reviews and pricing: their text decoding, every line at once", 650),
         F("dial_rest_ms", "ms", "Dial rest", "what-I-shoot dial: how long it rests on each item", 2800),
         F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
         F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),

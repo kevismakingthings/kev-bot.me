@@ -45,6 +45,7 @@
     sectionMs: 1100,         // photos page: sliding from one section to the next
     sectionBlur: 1.4,        //   the most motion blur while sliding one section (more when skipping several)
     aboutTypeMs: 2000,       //   the about me text typing itself out
+    textDecodeMs: 650,       //   reviews and pricing: their text decoding, every line at once
     dialRestMs: 2800,        // what-I-shoot dial: rest on each item
     dialStepMs: 340,         //   click to the next one
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
@@ -1904,6 +1905,9 @@
     el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") settle(); });
   }
 
+  // the reviews' and pricing's plain text, in the about blurb's code font (style.css), decodes as it arrives
+  const DECODE_TEXT = ".review-text, .review-shoot, .price-intro, .price-note, .price-rows dt, .price-notes li";
+
   // A slight vertical motion blur for things sliding up and down (the photos page's sections):
   // blur(px) sets it, blur(0) takes it away. One SVG filter, blurring only up and down.
   let blurFilter = null;
@@ -1937,7 +1941,9 @@
   // leaving, every line un-types back to its start at once (~0.3s). Each letter is its own
   // span (the font is monospaced: nothing shifts while it scrambles); a screen reader gets a
   // plain copy.
-  function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300) {
+  // perLine (reviews, pricing): only the text inside `roots`, and every line decodes at once,
+  // start to finish together; the letters stay readable to screen readers where they are.
+  function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300, { roots = null, perLine = false } = {}) {
     const GLYPHS = "!<>-_/[]{}=+*^?#%&$@01";
     const W = 6;                                // letters scrambling ahead of the typed ones
     const chars = [];
@@ -1961,9 +1967,12 @@
         } else if (n.nodeType === 1) walk(n);
       }
     };
-    walk(box);
-    box.setAttribute("aria-hidden", "true");
-    box.after(plain);
+    if (roots) for (const r of roots) walk(r);
+    else {
+      walk(box);
+      box.setAttribute("aria-hidden", "true");
+      box.after(plain);
+    }
     const N = chars.length;
     let raf = 0, shown = true;
     const set = (sp, st) => {                   // 0 not yet typed, 1 scrambling, 2 typed
@@ -2010,6 +2019,16 @@
         cancelAnimationFrame(raf); raf = 0;
         all(0);
         if (delay > 0) { wait = setTimeout(() => this.in(0), delay); return; }
+        if (perLine) {
+          const ls = lines();
+          run(IN, t => {
+            for (const l of ls) {
+              const r = t * (l.length + W);
+              for (let j = 0; j < l.length; j++) set(l[j], j < r - W ? 2 : j < r ? 1 : 0);
+            }
+          }, () => all(2));
+          return;
+        }
         run(IN, t => {
           const r = t * (N + W);
           for (let i = 0; i < N; i++) set(chars[i], i < r - W ? 2 : i < r ? 1 : 0);
@@ -3127,7 +3146,10 @@
     body.classList.add("has-pager");
     for (const sec of sections) {
       const box = $(".intro-text", sec);
-      if (box) { sec._decode = createDecoder(box); sec._decode.hide(); }
+      if (box) { sec._decode = createDecoder(box); sec._decode.hide(); continue; }
+      // reviews and pricing: their plain text (not headings, names, prices or buttons) decodes too, faster
+      const roots = $$(DECODE_TEXT, sec);
+      if (roots.length) { sec._decode = createDecoder(sec, SETTINGS.textDecodeMs || 650, 300, { roots, perLine: true }); sec._decode.hide(); }
     }
     let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
     const H = () => body.clientHeight || 1;

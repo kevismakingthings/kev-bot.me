@@ -1517,6 +1517,21 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 }
 .price-notes { margin: 1.5rem 0 0; padding-left: 1.2em; color: #555; font-size: 14px; line-height: 1.55; }
 .price-notes li + li { margin-top: 4px; }
+/* reviews and pricing: their plain text in the about blurb's code font (and it decodes as it
+   arrives: site.js). Headings, names, prices and buttons keep their own fonts. */
+.review-text, .review-shoot, .price-intro, .price-note, .price-rows dt, .price-notes { font-family: var(--font-intro); letter-spacing: 0; }
+/* (a monospaced face runs wide: a touch smaller than the text it replaced) */
+.pricing-inner .price-intro { font-size: 14px; line-height: 1.6; }
+.pricing-inner .price-note { font-size: 13px; }
+.pricing-inner .price-rows dt { font-size: 14px; }
+.pricing-inner .price-notes { font-size: 13px; line-height: 1.55; }
+.review-text { font-size: 14.5px; }
+.review-shoot { font-size: 12.5px; }
+@media (max-height: 820px) {
+  .pricing-inner .price-intro { font-size: 13px; }
+  .pricing-inner .price-note, .pricing-inner .price-rows dt { font-size: 12.5px; }
+  .pricing-inner .price-notes { font-size: 12px; line-height: 1.45; }
+}
 @media (max-height: 820px) {          /* short screens (laptops): tighter, so the whole price list fits */
   .pricing-inner h2 { font-size: 28px; margin-bottom: .35rem; }
   .price-intro { margin: 0 0 .8rem; }

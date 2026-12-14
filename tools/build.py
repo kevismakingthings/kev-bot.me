@@ -525,7 +525,7 @@ def read_site(data, images, notes):
     s["timing"].update({
         "springMs": ms("window_spring_ms", 500), "reelEnterMs": ms("reel_enter_ms", 1500),
         "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 1100),
-        "sectionBlur": ms("section_blur_px", 1.4), "aboutTypeMs": ms("about_type_ms", 2000),
+        "sectionBlur": ms("section_blur_px", 1.4), "aboutTypeMs": ms("about_type_ms", 2000), "textDecodeMs": ms("text_decode_ms", 650),
         "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
         "popup": {"delayMs": ms("popup_delay_ms", 300), "inMs": ms("popup_in_ms", 720),
                   "staggerMs": ms("popup_stagger_ms", 110), "sharpenMs": ms("popup_sharpen_ms", 430),
@@ -805,7 +805,7 @@ def settings_tag(site):
     data = {"biosMs": t["biosMs"], "splashMs": t["splashMs"], "splashHoldMs": t["splashHoldMs"],
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
-            "sectionMs": t["sectionMs"], "sectionBlur": t["sectionBlur"], "aboutTypeMs": t["aboutTypeMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
+            "sectionMs": t["sectionMs"], "sectionBlur": t["sectionBlur"], "aboutTypeMs": t["aboutTypeMs"], "textDecodeMs": t["textDecodeMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
             "popup": t["popup"], "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}
