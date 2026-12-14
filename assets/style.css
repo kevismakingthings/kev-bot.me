@@ -826,6 +826,7 @@ html:not(.js) #bios { display: none; }
 .sub-window.has-full-reel .win-body { background: var(--shots-bg, #ffe8d6); }   /* the photos window: light peach */
 .win-body.has-pager { overflow: hidden; }
 .pager.is-paged { will-change: transform; }
+.win-body.is-touring > .pager, .win-body.is-touring .pager.is-paged { will-change: transform, filter; }   /* a deep link gliding to a section (site.js: tour) */
 .pager.is-paged > .snap-section {
   height: var(--body-h, 100%);
   overflow: hidden auto;              /* a section taller than the window scrolls inside itself */
