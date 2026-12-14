@@ -74,8 +74,11 @@ SECTIONS = [
         F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
         F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
         F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
-        F("section_ms", "ms", "Section scroll", "photos page: sliding from one section to the next", 800),
-        F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 700),
+        F("section_ms", "ms", "Section scroll", "photos page: sliding from one section to the next", 1100),
+        F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 950),
+        F("section_blur_px", "number", "Section motion blur", "  the most blur while sliding to the next section (more when skipping several; 0 = none)", 1.4),
+        F("about_type_ms", "ms", "About me typing", "  the about me text typing itself out", 2000),
+        F("text_decode_ms", "ms", "Reviews / pricing text", "  reviews and pricing: their text decoding, every line at once", 650),
         F("dial_rest_ms", "ms", "Dial rest", "what-I-shoot dial: how long it rests on each item", 2800),
         F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
         F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),
@@ -190,7 +193,7 @@ PAGE_FIELDS = {
         F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
         F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
         F("instagram_url", "text", "Instagram address", "where the instagram icon goes (opens in a new tab)", ""),
-        F("book_label", "text", "? icon's name", 'the ? icon goes to the inquiry form; shown when you point at it ("" hides it)',
+        F("book_label", "text", "? icon's name", 'the ? icon opens the inquiry form; shown when you point at it ("" hides it)',
           "Contact me / Book a Shoot"),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
@@ -223,14 +226,24 @@ PAGE_FIELDS = {
         F("popup_flip_s", "number", "Phones: next photo", "seconds before the one photo glitches to the next", 4, step=0.5),
         F("popup_feature_size", "number", "Featured photo's size", "the featured one (feature = true): its height beside the heading, in heading letters", 1.3, step=0.05),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
-          blank_before=True, above_note="The page is five full-window sections you scroll (or swipe) between, each snapping into\n"
-                                        "place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right."),
+          blank_before=True, above_note="The page is full-window sections you scroll (or swipe) between, each snapping into place: the\n"
+                                        "reel, what I shoot, reviews, pricing and about me. A dot for each, at the top right. (The inquiry form pops up as a window.)"),
         F("services", "services", "What you shoot (the dial)", "", [],
           above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
                      "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
           help="The dial in the what-I-shoot section, in order. Each one's photo fills the section while it's in the middle. "
                "Each kind can have a second photo for phones (and tablets held upright), which have a tall screen: "
                "a tall photo usually fits better there."),
+        F("reviews_heading", "text", "Reviews section's name", "testimonials, between what I shoot and pricing; shown by its dot", "kind words",
+          blank_before=True),
+        F("reviews_intro", "longtext", "Reviews intro", "", rows=2, help=TEXT_HELP),
+        F("reviews", "reviews", "Reviews", "", [],
+          above_note="Reviews from your Google Business Profile, shown as quotes. Only 5-star ones are shown (stars = 5).\n"
+                     "  name   who wrote it, as on Google     text   what they wrote (a blank line starts a paragraph)\n"
+                     "  shoot  what you shot (optional)       date   when, e.g. \"2026-12\" (optional, not shown)",
+          help="Copy them from your Google Business Profile (Reviews). Only the ones with 5 stars are shown. No reviews: no section."),
+        F("reviews_link", "text", "All reviews link", 'a link under the quotes, e.g. your Google reviews ("" = none)'),
+        F("reviews_link_label", "text", "Its text", "", "read more on Google"),
         F("pricing_heading", "text", "Pricing section's name", "", "pricing", blank_before=True),
         F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
         F("pricing", "pricing", "Price list", "", [],
@@ -244,7 +257,7 @@ PAGE_FIELDS = {
                "and the address shown if the form fails and on the order-tracking page. Leave it out to use your "
                "site email; empty hides it."),
         F("cta_subject", "text", "Email subject", "the subject those emails start with"),
-        F("inquiry_heading", "text", "Inquiry section's name", 'the last section: a form to book a shoot ("" = no form)', "book a shoot",
+        F("inquiry_heading", "text", "Inquiry form's title", 'a pop-up window with a form to book a shoot; also its title and the button under pricing ("" = no form)', "book a shoot",
           blank_before=True,
           help="The last section: a form for booking a shoot (name, email, phone, kind of shoot, date, where, and a "
                "message). What people send lands in Netlify (Forms, in the site's dashboard), which can email each one "

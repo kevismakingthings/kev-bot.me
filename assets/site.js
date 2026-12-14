@@ -42,7 +42,10 @@
     springMs: 500,           // a dragged window springing back to the center
     reelEnterMs: 1500,       // photos page: the reel sliding in from the right edge of the screen
     reelBurstMs: 2200,       //   its fast start easing into the normal glide
-    sectionMs: 800,          // photos page: sliding from one section to the next
+    sectionMs: 1100,         // photos page: sliding from one section to the next
+    sectionBlur: 1.4,        //   the most motion blur while sliding one section (more when skipping several)
+    aboutTypeMs: 2000,       //   the about me text typing itself out
+    textDecodeMs: 650,       //   reviews and pricing: their text decoding, every line at once
     dialRestMs: 2800,        // what-I-shoot dial: rest on each item
     dialStepMs: 340,         //   click to the next one
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
@@ -1152,11 +1155,11 @@
     });
   }
 
-  // Pricing and the inquiry form grow with a big window: each is laid out at its normal size,
+  // Reviews, pricing and the inquiry form grow with a big window: each is laid out at its normal size,
   // then scaled up (style.css: --fit, up to twice) as far as the room around it allows, so on a
   // large screen they fill the window instead of sitting small in the middle of it.
   function initFit(body) {
-    const blocks = $$(".pricing-inner, .inquiry-inner", body);
+    const blocks = $$(".pricing-inner, .reviews-inner", body);
     if (!blocks.length) return;
     const fit = () => {
       for (const el of blocks) {
@@ -1243,6 +1246,7 @@
 
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
+    for (const dlg of $$("dialog.inquiry-dialog", body)) initInquiryDialog(dlg);
     initPricing(body);
     initFit(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
@@ -1901,12 +1905,45 @@
     el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") settle(); });
   }
 
+  // the reviews' and pricing's plain text, in the about blurb's code font (style.css), decodes as it arrives
+  const DECODE_TEXT = ".review-text, .review-shoot, .price-intro, .price-note, .price-rows dt, .price-notes li";
+
+  // A slight vertical motion blur for things sliding up and down (the photos page's sections):
+  // blur(px) sets it, blur(0) takes it away. One SVG filter, blurring only up and down.
+  let blurFilter = null;
+  function motionBlur(els) {
+    els = els.filter(Boolean);
+    let on = false;
+    return px => {
+      if (reduceMotion) px = 0;
+      if (px > 0.15) {
+        if (!blurFilter) {
+          const NS = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(NS, "svg");
+          svg.setAttribute("aria-hidden", "true");
+          svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+          svg.innerHTML = '<filter id="kb-motion-blur" x="0" y="-5%" width="100%" height="110%" color-interpolation-filters="sRGB">' +
+            '<feGaussianBlur stdDeviation="0 0" edgeMode="duplicate"/></filter>';
+          document.body.appendChild(svg);
+          blurFilter = svg.querySelector("feGaussianBlur");
+        }
+        blurFilter.setAttribute("stdDeviation", "0 " + px.toFixed(2));
+        if (!on) { on = true; for (const el of els) el.style.filter = "url(#kb-motion-blur)"; }
+      } else if (on) {
+        on = false;
+        for (const el of els) el.style.filter = "";
+      }
+    };
+  }
+
   // The "about kev" blurb in a code font: arriving, it types itself out from start to finish
-  // (about a second), each letter decoding through a few random glyphs before it settles;
+  // (about two seconds), each letter decoding through a few random glyphs before it settles;
   // leaving, every line un-types back to its start at once (~0.3s). Each letter is its own
   // span (the font is monospaced: nothing shifts while it scrambles); a screen reader gets a
   // plain copy.
-  function createDecoder(box, IN = 1000, OUT = 300) {
+  // perLine (reviews, pricing): only the text inside `roots`, and every line decodes at once,
+  // start to finish together; the letters stay readable to screen readers where they are.
+  function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300, { roots = null, perLine = false } = {}) {
     const GLYPHS = "!<>-_/[]{}=+*^?#%&$@01";
     const W = 6;                                // letters scrambling ahead of the typed ones
     const chars = [];
@@ -1930,9 +1967,12 @@
         } else if (n.nodeType === 1) walk(n);
       }
     };
-    walk(box);
-    box.setAttribute("aria-hidden", "true");
-    box.after(plain);
+    if (roots) for (const r of roots) walk(r);
+    else {
+      walk(box);
+      box.setAttribute("aria-hidden", "true");
+      box.after(plain);
+    }
     const N = chars.length;
     let raf = 0, shown = true;
     const set = (sp, st) => {                   // 0 not yet typed, 1 scrambling, 2 typed
@@ -1970,17 +2010,32 @@
       }
       return out.map(l => l.list);
     };
+    let wait = 0;
     return {
-      in() {
+      in(delay = 0) {                           // (delay: start once the section has nearly slid into place)
         shown = true;
+        clearTimeout(wait);
         if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(2); return; }
+        cancelAnimationFrame(raf); raf = 0;
         all(0);
+        if (delay > 0) { wait = setTimeout(() => this.in(0), delay); return; }
+        if (perLine) {
+          const ls = lines();
+          run(IN, t => {
+            for (const l of ls) {
+              const r = t * (l.length + W);
+              for (let j = 0; j < l.length; j++) set(l[j], j < r - W ? 2 : j < r ? 1 : 0);
+            }
+          }, () => all(2));
+          return;
+        }
         run(IN, t => {
           const r = t * (N + W);
           for (let i = 0; i < N; i++) set(chars[i], i < r - W ? 2 : i < r ? 1 : 0);
         }, () => all(2));
       },
       out() {
+        clearTimeout(wait);
         if (!shown) return;
         shown = false;
         if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(0); return; }
@@ -1992,7 +2047,7 @@
           }
         }, () => all(0));
       },
-      hide() { cancelAnimationFrame(raf); raf = 0; shown = false; all(0); },
+      hide() { clearTimeout(wait); cancelAnimationFrame(raf); raf = 0; shown = false; all(0); },
     };
   }
 
@@ -2996,8 +3051,51 @@
   }
 
   /* ---------- the inquiry form (photos page) ----------
-     Sent to Netlify (which keeps it under Forms and can email it on) without leaving the page;
-     then the thank-you message takes the form's place. If it fails, the form stays filled in. */
+     An XP-style dialog over the page: the ? icon by the logo, "book a shoot…" under pricing, or
+     a #kbsp/inquire link opens it (a modal <dialog>: the page behind can't be used meanwhile).
+     It's moved to the document's end so its clicks, drags and keys never reach the page's pager. */
+  let inquiryDialog = null;
+  function initInquiryDialog(dlg) {
+    if (dlg._inquiry || typeof dlg.showModal !== "function") return;
+    dlg._inquiry = true;
+    if (inquiryDialog && inquiryDialog !== dlg) inquiryDialog.remove();
+    inquiryDialog = dlg;
+    document.body.appendChild(dlg);
+    for (const type of ["pointerdown", "wheel", "touchstart"])
+      dlg.addEventListener(type, e => e.stopPropagation(), { passive: true });
+    dlg.addEventListener("keydown", e => {
+      e.stopPropagation();                      // Esc closes the dialog, not the page behind it
+      if (e.key === "Escape") { e.preventDefault(); closeInquiry(); }
+    });
+    dlg.addEventListener("cancel", e => { e.preventDefault(); closeInquiry(); });
+    dlg.addEventListener("click", e => {
+      if (e.target.closest("[data-close-inquiry]")) { e.preventDefault(); closeInquiry(); }
+      else if (e.target === dlg) {              // a click on the dimmed page around it
+        const r = dlg.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeInquiry();
+      }
+    });
+  }
+  function openInquiry() {
+    const dlg = inquiryDialog;
+    if (!dlg || dlg.open) return !!dlg;
+    const form = $(".inquiry-form", dlg), thanks = $(".inquiry-thanks", dlg), oops = $(".inquiry-error", dlg);
+    if (form && thanks && !thanks.hidden) { thanks.hidden = true; form.hidden = false; }   // sent before: a fresh form
+    if (oops) oops.hidden = true;
+    dlg._back = document.activeElement;
+    dlg.showModal();
+    const first = $("input:not([type=hidden]):not([tabindex='-1'])", dlg);
+    if (first && matchMedia("(hover: hover)").matches) first.focus({ preventScroll: true });   // (no keyboard popping up on phones)
+    else $(".inq-body", dlg).scrollTop = 0;
+    return true;
+  }
+  function closeInquiry() {
+    const dlg = inquiryDialog;
+    if (!dlg || !dlg.open) return;
+    dlg.close();
+    const back = dlg._back;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+  }
   function initInquiry(form) {
     if (form._inquiry) return;
     form._inquiry = true;
@@ -3018,7 +3116,7 @@
         if (!res.ok) throw new Error(res.status);
         form.hidden = true;
         thanks.hidden = false;
-        thanks.focus({ preventScroll: true });
+        ($("button", thanks) || thanks).focus({ preventScroll: true });
         form.reset();
       } catch (err) {
         status.textContent = "";
@@ -3029,16 +3127,10 @@
       }
     });
   }
-  // a button that goes to one of the photos page's sections (the ? icon by the logo: the inquiry form)
+  // the ? icon by the logo and "book a shoot…" open the inquiry dialog
   document.addEventListener("click", e => {
-    const a = e.target.closest && e.target.closest("[data-go-section]");
-    const page = a && PAGES[current];
-    if (!page || !page.pager) return;
-    const secs = $$(".pager > .snap-section", page.body);
-    const k = secs.findIndex(s => s.id === "section-" + a.dataset.goSection);
-    if (k < 0) return;
-    e.preventDefault();
-    page.pager.goTo(k);
+    const a = e.target.closest && e.target.closest("[data-open-inquiry]");
+    if (a && openInquiry()) e.preventDefault();
   });
 
   /* ---------- photos page: one full-window section at a time ----------
@@ -3054,12 +3146,18 @@
     body.classList.add("has-pager");
     for (const sec of sections) {
       const box = $(".intro-text", sec);
-      if (box) { sec._decode = createDecoder(box); sec._decode.hide(); }
+      if (box) { sec._decode = createDecoder(box); sec._decode.hide(); continue; }
+      // reviews and pricing: their plain text (not headings, names, prices or buttons) decodes too, faster
+      const roots = $$(DECODE_TEXT, sec);
+      if (roots.length) { sec._decode = createDecoder(sec, SETTINGS.textDecodeMs || 650, 300, { roots, perLine: true }); sec._decode.hide(); }
     }
     let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
     const H = () => body.clientHeight || 1;
     const RESIST = 1;                          // a drag moves the sections this much of the way (1 = with the finger)
     const apply = () => { pager.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; };
+    // a slight vertical motion blur while the sections slide (more when skipping several)
+    const blur = motionBlur([pager, page && page.reelLayer]);
+    let typeDelay = 0;
     function setIndex(i) {
       const changed = i !== index;
       index = i;
@@ -3069,7 +3167,7 @@
       if (page && page.pops) page.pops.section(sections[i]);   // about me: its photos pop up (elsewhere: away)
       sections.forEach((sec, k) => {              // the about blurb types itself out (elsewhere: un-types)
         if (!sec._decode) return;
-        if (k === i) { if (changed || !sec._typed) sec._decode.in(); sec._typed = true; }
+        if (k === i) { if (changed || !sec._typed) sec._decode.in(typeDelay); sec._typed = true; }
         else if (sec._typed) { sec._decode.out(); sec._typed = false; }
       });
       return changed;
@@ -3088,9 +3186,13 @@
       // a section a drag has already pulled into view just slides the rest of the way: its
       // content is on screen, so restarting its entrance would make it jump and blink
       const inView = Math.abs(y - i * H()) < H() * 0.97;
-      if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
       const dur = reduceMotion || opts.instant ? 0 : SETTINGS.sectionMs * (opts.snapBack ? 0.55 : 1);
-      anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic };
+      typeDelay = dur * 0.55;                   // about me starts typing as it settles into place
+      if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
+      typeDelay = 0;
+      const n = Math.abs(i * H() - y) / H();    // how many sections it moves (a fraction after a drag)
+      anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic,
+               blur: opts.snapBack ? 0 : Math.min(SETTINGS.sectionBlur * 2.6, SETTINGS.sectionBlur * Math.pow(n, 0.75)) };
       if (!raf) raf = requestAnimationFrame(tick);
     }
     function tick(now) {
@@ -3098,7 +3200,10 @@
       if (anim) {
         const t = anim.dur ? clamp((now - anim.start) / anim.dur, 0, 1) : 1;
         y = anim.from + (anim.to - anim.from) * anim.ease(t);
-        if (t >= 1) { y = anim.to; anim = null; }
+        // blur follows the speed: none at the start and end, the most halfway (the curve's slope there is 3)
+        const speed = anim.ease === ease.inOutCubic ? (t < 0.5 ? 12 * t * t : 3 * Math.pow(2 - 2 * t, 2)) / 3 : 0;
+        blur(anim.blur * speed);
+        if (t >= 1) { y = anim.to; anim = null; blur(0); }
       }
       if (fling) {                              // a tall section coasting after a flick
         const sec = sections[index], dt = Math.min(0.05, (now - fling.last) / 1000);
@@ -3165,6 +3270,7 @@
         if (pager.querySelector(".dial.is-dragging")) { notMine(); return; }   // ...or turning the dial
         drag.moved = true;
         anim = null;
+        blur(0);
         drag.from = y;
         try { pager.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         pager.classList.add("is-dragging");
@@ -3256,8 +3362,8 @@
     const api = {
       goTo,
       offset: () => y,
-      reset() { anim = null; fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
-      resize() { anim = null; y = index * H(); apply(); },
+      reset() { anim = null; blur(0); fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
+      resize() { anim = null; blur(0); y = index * H(); apply(); },
     };
     pager._pager = api;
     if (page) page.pager = api;
@@ -3279,6 +3385,7 @@
   function goSection(page, sec) {
     if (!page || !sec) return;
     if (!page.pager) { page.wantSection = sec; return; }
+    if (sec === "inquire") { openInquiry(); return; }     // the inquiry form is a dialog now
     const secs = $$(".pager > .snap-section", page.body);
     const k = secs.findIndex(s => s.id === "section-" + sec);
     if (k > 0) page.pager.goTo(k, { instant: true });
@@ -3319,6 +3426,7 @@
   }
 
   function closeWindow() {
+    closeInquiry();
     const page = PAGES[current];
     if (!page) return;
     if (viewer.isOpen) viewer.close();

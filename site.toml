@@ -91,7 +91,7 @@ portfolio_label = "portfolio"             # shown when you point at its icon, le
 portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio icon goes (opens in a new tab)
 instagram_label = "instagram"             # shown when you point at its icon, left of the logo ("" hides it)
 instagram_url = "https://www.instagram.com/kev_bots_shots/"  # where the instagram icon goes (opens in a new tab)
-book_label = "Contact me / Book a Shoot"  # the ? icon goes to the inquiry form; shown when you point at it ("" hides it)
+book_label = "Contact me / Book a Shoot"  # the ? icon opens the inquiry form; shown when you point at it ("" hides it)
 hero_title = "shots"                      # shown by its dot (top right) when you point at it
 # The scrolling reel. Click a photo to see it full size.
 #   photo  file name in originals/ (or a web copy already in assets/img)
@@ -152,8 +152,8 @@ popup_glitch_s = 15                       # on average, seconds between one phot
 popup_flip_s = 4                          # seconds before the one photo glitches to the next
 popup_feature_size = 3.25                 # the featured one (feature = true): its height beside the heading, in heading letters
 
-# The page is five full-window sections you scroll (or swipe) between, each snapping into
-# place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right.
+# The page is full-window sections you scroll (or swipe) between, each snapping into place: the
+# reel, what I shoot, reviews, pricing and about me. A dot for each, at the top right. (The inquiry form pops up as a window.)
 services_heading = "what I shoot"         # the section with the dial; shown by its dot
 # The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.
 # photo_mobile (optional) is shown instead on phones, and on tablets held upright.
@@ -166,12 +166,24 @@ services = [
   { name = "maternity shoots", photo = "jaxonedits_0021.jpg", photo_mobile = "jaxon1.jpg" },
 ]
 
+reviews_heading = "kind words"            # testimonials, between what I shoot and pricing; shown by its dot
+# Reviews from your Google Business Profile, shown as quotes. Only 5-star ones are shown (stars = 5).
+#   name   who wrote it, as on Google     text   what they wrote (a blank line starts a paragraph)
+#   shoot  what you shot (optional)       date   when, e.g. "2026-12" (optional, not shown)
+reviews = [
+  { name = "Client name", shoot = "wedding", stars = 5, text = "Placeholder: paste a 5-star review from Google here." },
+  { name = "Client name", shoot = "family event", stars = 5, text = "Placeholder: paste a 5-star review from Google here." },
+  { name = "Client name", shoot = "portraits", stars = 5, text = "Placeholder: paste a 5-star review from Google here." },
+]
+reviews_link = ""                         # a link under the quotes, e.g. your Google reviews ("" = none)
+reviews_link_label = "read more on Google"
+
 pricing_heading = "pricing"
 pricing_intro = """
 Starting rates for Orange County and nearby. Every shoot is a little different, so tell me what you have in mind and I'll put together a quote.
 """
 pricing_notes = [
-  "A deposit holds your date (for weddings, a retainer). The rest is due before your gallery is delivered.",
+  "A deposit holds your date (for weddings, a retainer). The rest is due before your shoot.",
   "Travel beyond about 25 miles, weekends and holidays may add a fee.",
   "Rush editing is available for a fee.",
 ]
@@ -180,7 +192,7 @@ cta_phone = "(949)-459-4238"              # left of the logo, and on order track
 cta_email = "shots@kev-bot.me"            # left of the logo, the email icon, the form, order tracking (leave out = the site email)
 cta_subject = "Booking a shoot"           # the subject those emails start with
 
-inquiry_heading = "book a shoot"          # the last section: a form to book a shoot ("" = no form)
+inquiry_heading = "book a shoot"          # a pop-up window with a form to book a shoot; also its title and the button under pricing ("" = no form)
 inquiry_intro = "Tell me a little about what you have in mind, and I'll get back to you with dates and a quote."  # a line or two above the form
 inquiry_send = "send"
 inquiry_thanks = "Thanks! I'll get back to you within a day or two."  # shown once the form is sent
@@ -353,8 +365,11 @@ reel_enter_ms = 2000        # photos page: the reel sliding in from the right ed
 reel_burst_ms = 3300        #   its fast start easing into the normal glide
 reel_tile_ms = 600          #   each photo scaling + sliding in
 reel_tile_stagger_ms = 150  #   delay between one photo and the next
-section_ms = 800            # photos page: sliding from one section to the next
-section_rise_ms = 700       #   the new section's content rising into place
+section_ms = 1100           # photos page: sliding from one section to the next
+section_rise_ms = 950       #   the new section's content rising into place
+section_blur_px = 1.4       #   the most blur while sliding to the next section (more when skipping several; 0 = none)
+about_type_ms = 2000        #   the about me text typing itself out
+text_decode_ms = 650        #   reviews and pricing: their text decoding, every line at once
 dial_rest_ms = 2800         # what-I-shoot dial: how long it rests on each item
 dial_step_ms = 340          #   clicking to the next item
 photo_wipe_ms = 900         #   the new photo wiping in from the top-left

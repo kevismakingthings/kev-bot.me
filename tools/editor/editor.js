@@ -201,6 +201,7 @@
       case "sections": ctl.append(sectionsControl(path)); break;
       case "pricing": ctl.append(pricingControl(path)); break;
       case "services": ctl.append(servicesControl(path)); break;
+      case "reviews": ctl.append(reviewsControl(path)); break;
       case "pairs": ctl.append(pairsControl(path, "what it is", "price", "Add a row")); break;
       default: ctl.append(el("em", { text: "(edit this one in site.toml)" }));
     }
@@ -399,6 +400,30 @@
 
   // the dial's list: each kind of shoot, with the photo shown behind it (and, if chosen,
   // another one for phones and tablets held upright)
+  // Reviews (testimonials): who, what they shot, their words, and the stars (only 5-star ones are shown)
+  function reviewsControl(path) {
+    return listControl(path, (v, i) => {
+      const item = v && typeof v === "object" ? v : {};
+      const fix = () => { if (typeof listAt(path)[i] !== "object") setAt([...path, i], {}); };
+      const input = (key, attrs) => {
+        const box = el(attrs.rows ? "textarea" : "input", { ...attrs, ...(attrs.rows ? {} : { type: "text", value: item[key] ?? "" }) });
+        if (attrs.rows) box.value = item[key] ?? "";
+        box.addEventListener("input", () => { fix(); setAt([...path, i, key], box.value); });
+        return box;
+      };
+      const stars = el("select", { "aria-label": `Review ${i + 1} stars` },
+        ...[5, 4, 3, 2, 1].map(n => el("option", { value: String(n), text: "★".repeat(n) + (n < 5 ? " (not shown)" : "") })));
+      stars.value = String(item.stars ?? 5);
+      stars.addEventListener("change", () => { fix(); setAt([...path, i, "stars"], Number(stars.value)); });
+      return el("div", { style: "flex:1;min-width:0;display:grid;gap:6px;padding:6px 0;border-bottom:1px dashed #d8d3c4" },
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:6px" },
+          input("name", { placeholder: "Their name", "aria-label": `Review ${i + 1} name`, style: "flex:1 1 10rem" }),
+          input("shoot", { placeholder: "What you shot (optional)", "aria-label": `Review ${i + 1} shoot`, style: "flex:1 1 10rem" }),
+          stars),
+        input("text", { rows: 4, placeholder: "What they wrote", "aria-label": `Review ${i + 1} text` }));
+    }, () => ({ name: "", text: "", stars: 5 }), "Add a review");
+  }
+
   function servicesControl(path) {
     return listControl(path, (v, i) => {
       const item = v && typeof v === "object" ? v : { name: String(v || "") };
@@ -703,11 +728,12 @@
         main.append(
           group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base),
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
-          group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
-          group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base),
+          group("Section 3: reviews", by(["reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label"]), base),
+          group("Section 4: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
+          group("Section 5: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
+          group("Section 5: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base),
           group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
-          group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
+          group("Inquiry form (pop-up window)", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
       } else {
         main.append(group("Content", fields, base));
       }

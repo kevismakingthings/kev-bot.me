@@ -454,6 +454,7 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
+                     "reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
                      "popup_breathe", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"}   # (inquiry_button, popup_orbit_s, popup_breathe,
@@ -523,7 +524,8 @@ def read_site(data, images, notes):
     # every other animation's timing: the script's ones (JS) and the stylesheet's ones (CSS)
     s["timing"].update({
         "springMs": ms("window_spring_ms", 500), "reelEnterMs": ms("reel_enter_ms", 1500),
-        "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 800),
+        "reelBurstMs": ms("reel_burst_ms", 2200), "sectionMs": ms("section_ms", 1100),
+        "sectionBlur": ms("section_blur_px", 1.4), "aboutTypeMs": ms("about_type_ms", 2000), "textDecodeMs": ms("text_decode_ms", 650),
         "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
         "popup": {"delayMs": ms("popup_delay_ms", 300), "inMs": ms("popup_in_ms", 720),
                   "staggerMs": ms("popup_stagger_ms", 110), "sharpenMs": ms("popup_sharpen_ms", 430),
@@ -533,7 +535,7 @@ def read_site(data, images, notes):
     s["anim_css"] = {
         "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 150),
         "--photo-wipe": ms("photo_wipe_ms", 900), "--photo-fade": ms("photo_fade_ms", 900),
-        "--section-rise": ms("section_rise_ms", 700),
+        "--section-rise": ms("section_rise_ms", 950),
         "--menu-open": ms("menu_open_ms", 280), "--menu-close": ms("menu_close_ms", 160),
         "--grain-cycle": ms("grain_ms", 640),
         "--viewer-photo": ms("viewer_photo_ms", 300), "--hover": ms("hover_ms", 200),
@@ -722,6 +724,24 @@ def read_page(sec, images, notes, site):
         p["instagram_label"] = sec.get("instagram_label", "instagram").strip()
         p["book_label"] = sec.get("book_label", "Contact me / Book a Shoot").strip()
         p["instagram_url"] = sec.get("instagram_url", "").strip()
+        p["reviews_heading"] = sec.get("reviews_heading", "kind words")
+        p["reviews_intro"] = sec.get("reviews_intro", "")
+        p["reviews_link"] = sec.get("reviews_link", "").strip()
+        p["reviews_link_label"] = sec.get("reviews_link_label", "read more on Google").strip()
+        if p["reviews_link"] and not re.match(r"https?://", p["reviews_link"]):
+            notes.error(f'{where}: reviews_link should be a web address (https://…).')
+        # testimonials: reviews from your Google Business Profile; only 5-star ones are shown
+        p["reviews"] = []
+        for j, raw in enumerate(sec.get("reviews", [], "list")):
+            if not isinstance(raw, dict):
+                notes.error(f'{where}: review {j + 1} should look like  {{ name = "Sam", text = "…", stars = 5 }}')
+                continue
+            rv = Section(raw, f"{where}, review {j + 1}", notes)
+            r = {"name": rv.get("name", "", required=True).strip(), "text": rv.get("text", "", required=True).strip(),
+                 "stars": rv.get("stars", 5, "int"), "shoot": rv.get("shoot", "").strip(), "date": rv.get("date", "").strip()}
+            rv.finish()
+            if r["stars"] == 5 and r["name"] and r["text"]:
+                p["reviews"].append(r)
         p["pricing_heading"] = sec.get("pricing_heading", "pricing")
         p["pricing_intro"] = sec.get("pricing_intro", "")
         p["pricing"] = []
@@ -785,7 +805,7 @@ def settings_tag(site):
     data = {"biosMs": t["biosMs"], "splashMs": t["splashMs"], "splashHoldMs": t["splashHoldMs"],
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
-            "sectionMs": t["sectionMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
+            "sectionMs": t["sectionMs"], "sectionBlur": t["sectionBlur"], "aboutTypeMs": t["aboutTypeMs"], "textDecodeMs": t["textDecodeMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
             "popup": t["popup"], "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}
@@ -969,7 +989,7 @@ def page_content(p):
             icons.append(f'<a class="hero-icon icon-{kind}" href="{esc(url)}"{new_tab} aria-label="{esc(label)}" title="{esc(label)}">{HERO_ICONS[kind]}</a>')
     if form_on and p["book_label"]:
         label = p["book_label"]
-        icons.append(f'<a class="hero-icon icon-book" href="#section-inquire" data-go-section="inquire" aria-label="{esc(label)}" '
+        icons.append(f'<a class="hero-icon icon-book" href="#inquiry" data-open-inquiry aria-label="{esc(label)}" '
                      f'title="{esc(label)}">{HERO_ICONS["book"]}</a>')
     hero_icons = ("\n            <nav class=\"hero-icons\" aria-label=\"Find me\">" + "".join(icons) + "</nav>") if icons else ""
     # on the logo's left: your business email and phone (tap to email / call)
@@ -977,7 +997,8 @@ def page_content(p):
     if p["cta_email"]:
         lines.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}">{esc(p["cta_email"])}</a>')
     if p["cta_phone"]:
-        lines.append(f'<a href="tel:{esc(re.sub(r"[^\d+]", "", p["cta_phone"]))}">{esc(p["cta_phone"])}</a>')
+        tel = re.sub(r"[^\d+]", "", p["cta_phone"])     # (outside the f-string: Python before 3.12 can't have \ in one)
+        lines.append(f'<a href="tel:{esc(tel)}">{esc(p["cta_phone"])}</a>')
     hero_contact = ("\n            <address class=\"hero-contact\">" + "".join(lines) + "</address>") if lines else ""
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
@@ -1022,6 +1043,25 @@ def page_content(p):
               </ul>
             </div>
           </div>'''))
+    if p["reviews"]:
+        stars = '<span class="review-stars" aria-label="5 out of 5 stars">' + "★" * 5 + "</span>"
+        quotes = []
+        for r in p["reviews"]:
+            who = f'<span class="review-shoot">{esc(r["shoot"])}</span>' if r["shoot"] else ""
+            quotes.append(f'''              <figure class="review-card">
+                {stars}
+                <blockquote class="review-text">{paragraphs(r["text"], "                  ").strip()}</blockquote>
+                <figcaption class="review-by"><span class="review-name">{esc(r["name"])}</span>{who}</figcaption>
+              </figure>''')
+        intro = f'\n            <p class="reviews-intro">{inline(p["reviews_intro"])}</p>' if p["reviews_intro"].strip() else ""
+        more = (f'\n            <p class="reviews-more"><a href="{esc(p["reviews_link"])}" target="_blank" rel="noopener">'
+                f'{esc(p["reviews_link_label"])}</a></p>') if p["reviews_link"] else ""
+        sections.append(("reviews", p["reviews_heading"], f'''<div class="section-inner reviews-inner">
+            <h2>{inline(p["reviews_heading"])}</h2>{intro}
+            <div class="review-grid" style="--cards: {len(quotes)}" tabindex="0" aria-label="{esc(p["reviews_heading"])}">
+{chr(10).join(quotes)}
+            </div>{more}
+          </div>'''))
     if p["pricing"]:
         cards = []
         for j, g in enumerate(p["pricing"]):
@@ -1044,11 +1084,13 @@ def page_content(p):
             <div class="price-fine">
               <button class="price-toggle" type="button" aria-expanded="false" aria-controls="price-{p["id"]}-fine"><span class="price-name">good to know</span></button>
               <div class="price-body" id="price-{p["id"]}-fine"><div class="price-inner"><ul class="price-notes">''' + "".join(f"<li>{inline(x)}</li>" for x in p["pricing_notes"]) + "</ul></div></div>\n            </div>") if p["pricing_notes"] else ""
+        book = (f'\n            <p class="pricing-book"><a class="btn" href="#inquiry" data-open-inquiry>{esc(p["inquiry_heading"])}…</a></p>'
+                if form_on else "")
         sections.append(("pricing", p["pricing_heading"], f'''<div class="section-inner pricing-inner">
             <h2>{inline(p["pricing_heading"])}</h2>{intro}
             <div class="price-grid" style="--cards: {len(cards)}">
 {chr(10).join(cards)}
-            </div>{fine}
+            </div>{fine}{book}
           </div>'''))
     popups = ""
     if p["popups"]:                            # site.js lifts them out of the window, all around it
@@ -1065,8 +1107,9 @@ def page_content(p):
               </div>
             </div>{popups}
           </div>'''))
-    if form_on:
-        sections.append(("inquire", p["inquiry_heading"], inquiry_form(p)))
+    # the inquiry form is no longer a section: an XP-style dialog that pops up over the page
+    # (the ? icon, the "book a shoot" button under pricing, or a #kbsp/inquire link opens it)
+    dialog = ("\n" + inquiry_form(p)) if form_on else ""
     body = "\n".join(
         f'        <section class="snap-section {key}-section" id="section-{key}" data-title="{esc(title)}" aria-label="{esc(title)}">\n'
         f'          {inner}\n        </section>' for key, title, inner in sections)
@@ -1079,7 +1122,7 @@ def page_content(p):
         </div>
         <nav class="pager-dots" aria-label="Sections">
 {dots}
-        </nav>
+        </nav>{dialog}
       </div>'''
 
 
@@ -1096,37 +1139,80 @@ HERO_ICONS = {   # the photos page's icons beside the logo: simple line icons (2
 
 
 def inquiry_form(p):
-    """The inquiry form. Netlify finds it in the built page (data-netlify) and keeps what's sent
-    (Forms, in Netlify's dashboard, with an email to you for each one); site.js sends it without
-    leaving the page and shows the thank-you message."""
+    """The inquiry form: a Windows XP-style dialog that pops up over the photos page (site.js opens
+    it as a modal <dialog>; without JavaScript it simply shows at the end of the page). Netlify finds
+    the form in the built page (data-netlify) and keeps what's sent (Forms, in Netlify's dashboard,
+    with an email to you for each one); site.js sends it without leaving the page."""
     kinds = [re.sub(r"\s+", " ", s["name"]).strip() for s in p["services"]] + ["something else"]
     opts = "".join(f'<option>{esc(k)}</option>' for k in kinds)
-    intro = f'\n            <p class="inquiry-intro">{inline(p["inquiry_intro"])}</p>' if p["inquiry_intro"].strip() else ""
+    intro = f'\n                <p>{inline(p["inquiry_intro"])}</p>' if p["inquiry_intro"].strip() else ""
     reach = p["cta_email"] or p["email"]
-    return f'''<div class="section-inner inquiry-inner">
-            <h2>{inline(p["inquiry_heading"])}</h2>{intro}
+    # your logo on the banner's right (the photos page's logo; a camera if there's none)
+    if p["logo"]:
+        size = f' width="{p["logo"].w}" height="{p["logo"].h}"' if p["logo"].w else ""
+        art = f'<img class="inq-logo" src="{esc(p["logo"].url)}" alt=""{size}>'
+    else:
+        art = INQUIRY_ART
+
+    def row(label, key, control, req=False):
+        star = ' <b aria-hidden="true">*</b>' if req else ""
+        return (f'<label class="xp-row" for="inq-{key}"><span class="xp-label"><u>{esc(label[0].upper())}</u>{esc(label[1:])}:{star}</span>'
+                f'{control}</label>')
+    return f'''        <dialog class="window inquiry-dialog" id="inquiry" aria-labelledby="inquiry-title">
+          <div class="titlebar">
+            {INQUIRY_ICON}
+            <span class="title" id="inquiry-title">{esc(p["inquiry_heading"])}</span>
+            <button class="close" type="button" data-close-inquiry aria-label="Close">{CLOSE_X}</button>
+          </div>
+          <div class="inq-body">
+            <div class="inq-banner">
+              <div>
+                <h2>{inline(p["inquiry_heading"])}</h2>{intro}
+              </div>
+              {art}
+            </div>
             <form class="inquiry-form" name="inquiry" method="POST" action="/" data-netlify="true" netlify-honeypot="company">
               <input type="hidden" name="form-name" value="inquiry">
               <p class="inquiry-trap" aria-hidden="true"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
-              <div class="inquiry-grid">
-                <label class="field"><span>name <b aria-hidden="true">*</b></span><input name="name" required autocomplete="name"></label>
-                <label class="field"><span>email <b aria-hidden="true">*</b></span><input name="email" type="email" required autocomplete="email"></label>
-                <label class="field"><span>phone</span><input name="phone" type="tel" autocomplete="tel"></label>
-                <label class="field"><span>kind of shoot</span><select name="shoot">{opts}</select></label>
-                <label class="field"><span>date (if you have one)</span><input name="date" type="date"></label>
-                <label class="field"><span>where</span><input name="location" placeholder="city or venue"></label>
-                <label class="field field-wide"><span>tell me about it <b aria-hidden="true">*</b></span><textarea name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
-              </div>
-              <div class="inquiry-send">
-                <button class="btn" type="submit">{esc(p["inquiry_send"])}</button>
+              <fieldset class="xp-group">
+                <legend>About you</legend>
+                {row("name", "name", '<input id="inq-name" name="name" required autocomplete="name">', True)}
+                {row("email", "email", '<input id="inq-email" name="email" type="email" required autocomplete="email">', True)}
+                {row("phone", "phone", '<input id="inq-phone" name="phone" type="tel" autocomplete="tel">')}
+              </fieldset>
+              <fieldset class="xp-group">
+                <legend>The shoot</legend>
+                {row("kind of shoot", "shoot", f'<select id="inq-shoot" name="shoot">{opts}</select>')}
+                {row("date", "date", '<input id="inq-date" name="date" type="date">')}
+                {row("where", "location", '<input id="inq-location" name="location" placeholder="city or venue">')}
+                <label class="xp-row xp-row-tall" for="inq-message"><span class="xp-label"><u>T</u>ell me about it: <b aria-hidden="true">*</b></span><textarea id="inq-message" name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
+              </fieldset>
+              <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="{mailto(reach, p["cta_subject"])}">{esc(reach)}</a>.</p>
+              <div class="xp-buttons">
                 <p class="inquiry-status" role="status" aria-live="polite"></p>
+                <button class="btn is-default" type="submit">{esc(p["inquiry_send"])}</button>
+                <button class="btn" type="button" data-close-inquiry>Cancel</button>
               </div>
             </form>
             <div class="inquiry-thanks" hidden tabindex="-1">
+              {INFO_ICON}
               <p>{inline(p["inquiry_thanks"])}</p>
+              <div class="xp-buttons"><button class="btn is-default" type="button" data-close-inquiry>OK</button></div>
             </div>
-            <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="{mailto(reach, p["cta_subject"])}">{esc(reach)}</a>.</p>
-          </div>'''
+          </div>
+        </dialog>'''
+
+
+# the dialog's little title-bar icon (an envelope), the camera in its banner, and the XP "information" balloon
+INQUIRY_ICON = ('<svg class="title-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="4" width="17" height="12" rx="1.5" fill="#fffbe9" stroke="#6b5a26"/>'
+                '<path d="M2.2 4.8l7.8 6 7.8-6" fill="none" stroke="#6b5a26" stroke-width="1.2"/></svg>')
+INQUIRY_ART = ('<svg class="inq-art" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="13" width="40" height="27" rx="4" fill="#4a5a2b"/>'
+               '<rect x="4" y="13" width="40" height="6" rx="3" fill="#6b7f3c"/><path d="M16 13l3-5h10l3 5z" fill="#3b4722"/>'
+               '<circle cx="24" cy="27" r="9.5" fill="#20261a" stroke="#c9d5a1" stroke-width="2"/><circle cx="24" cy="27" r="5" fill="#33516e"/>'
+               '<circle cx="21.8" cy="24.8" r="1.6" fill="#fff" opacity=".8"/><rect x="35" y="17" width="5" height="3" rx="1" fill="#f6c35d"/></svg>')
+INFO_ICON = ('<svg class="inq-info" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#2c6ed5" stroke="#163f8f"/>'
+             '<path d="M5 13a12 12 0 0 1 22 0c-6-2.5-16-2.5-22 0z" fill="#fff" opacity=".3"/>'
+             '<circle cx="16" cy="9.5" r="2.1" fill="#fff"/><path d="M13 14h4.2v9H19v2h-6v-2h1.6v-7H13z" fill="#fff"/></svg>')
 
 
 def render_page(p, site, images):
