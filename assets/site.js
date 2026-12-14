@@ -1295,10 +1295,14 @@
      section, they pop up one after another at random spots scattered evenly over the screen (in
      and around the window, clear of its text, the logo, the dots and the close button, and of each
      other), each growing in place with a little stretch and settle while it sharpens out of big
-     pixels. Pointed at, one zooms in a little and tilts toward the pointer; clicked, it opens in
-     the photo viewer. Leaving the section (or closing the window), they pixelate and fade away.
-     Every visit they land somewhere new. Not on phones: no room. Settings: site.toml's popup_*
-     (the page) and popup_*_ms ([timing]). */
+     pixels. Each keeps its own shape. Pointed at, one zooms in and tilts toward the pointer;
+     clicked, it opens in the photo viewer. Now and then (each on its own, at random) one glitches
+     for a moment: static, scanlines, a little jitter and color split. The featured one (the logo)
+     is bigger, 3D with a rounded edge, swaying gently, with a metallic sheen; it doesn't open.
+     Leaving the section (or closing the window), they pixelate and fade away. Every visit they land
+     somewhere new. Phones: no room around the window, so one photo sits above the intro instead,
+     glitching to the next every few seconds. Settings: site.toml's popup_* (the page) and
+     popup_*_ms ([timing]). */
   const POP_SHADOW = "5px 11px 18px rgba(0, 0, 0, .34)";
   const POP_NONE = matchMedia("(max-width: 640px), (max-height: 500px)");   // phones: none
   function popOutPopups(page) {
@@ -1306,8 +1310,9 @@
     if (!src || page.pops) return;
     let cfg = {};
     try { cfg = JSON.parse(src.dataset.popups || "{}"); } catch (err) { /* defaults */ }
-    cfg = Object.assign({ count: 0, size: 190, vary: 0.3, spread: 1, tilt: 14, zoom: 1.12 }, cfg);
-    const T = Object.assign({ delayMs: 300, inMs: 720, staggerMs: 110, sharpenMs: 430, outMs: 340 }, SETTINGS.popup || {});
+    cfg = Object.assign({ count: 0, size: 200, vary: 0.3, spread: 1, tilt: 14, zoom: 1.3, glitchS: 15, flipS: 4, feature: 1.3 }, cfg);
+    const T = Object.assign({ delayMs: 300, inMs: 720, staggerMs: 110, sharpenMs: 430, outMs: 340, glitchMs: 200, flipMs: 380 }, SETTINGS.popup || {});
+    popNoise();
     const layer = document.createElement("div");
     layer.className = "pop-layer";
     windowsRoot.append(layer);
@@ -1318,23 +1323,46 @@
       const img = $("img", tile);
       if (img) img.loading = "eager";           // (hidden until it pops up: load it ahead)
       const label = img && img.alt ? img.alt : photoName(tile);
-      el.setAttribute("role", "button");
-      el.setAttribute("tabindex", "0");
-      el.setAttribute("aria-label", `View photo: ${label}`);
-      el.innerHTML = '<div class="pop-grow"><div class="pop-zoom"><div class="pop-card"><canvas class="pop-pix" aria-hidden="true"></canvas><div class="pop-glare"></div></div></div></div>';
+      const feature = tile.classList.contains("is-feature");
+      const card = '<div class="pop-card"><canvas class="pop-pix" aria-hidden="true"></canvas><div class="pop-glare"></div>' +
+                   (feature ? '<div class="pop-sheen"></div>' : "") + '<div class="pop-static"></div></div>';
+      if (feature) {                            // the logo: not a photo to open, just there to look at
+        el.classList.add("is-feature");
+        el.setAttribute("role", "img");
+        el.setAttribute("aria-label", label);
+        // its body: thin copies stacked behind it, shaded like a rounded edge (darker toward the
+        // back and front, lighter across the middle, the middle ones a touch wider)
+        const N = 9;
+        let edges = "";
+        for (let j = 1; j <= N; j++) {
+          const t = j / (N + 1), round = Math.sin(Math.PI * t);
+          edges += `<div class="pop-edge" style="--z:${(-j * 0.9).toFixed(1)}px;--b:${(0.34 + 0.4 * round).toFixed(2)};--s:${(0.965 + 0.035 * round).toFixed(3)}"></div>`;
+        }
+        el.innerHTML = `<div class="pop-grow"><div class="pop-zoom"><div class="pop-slab">${edges}${card}</div></div></div>`;
+        if (img) el.style.setProperty("--src", `url("${img.getAttribute("src")}")`);
+      } else {
+        el.setAttribute("role", "button");
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("aria-label", `View photo: ${label}`);
+        el.innerHTML = `<div class="pop-grow"><div class="pop-zoom">${card}</div></div>`;
+      }
       $(".pop-card", el).prepend(tile);
       layer.append(el);
-      const it = { el, tile, i, always: tile.classList.contains("is-always"), wide: tile.classList.contains("wide"),
+      const wide = tile.classList.contains("wide");
+      const it = { el, tile, i, feature, always: tile.classList.contains("is-always"),
+                   ar: parseFloat(tile.dataset.ar) || (wide ? 1.5 : 0.75),   // its own width to height
                    grow: $(".pop-grow", el), zoom: $(".pop-zoom", el), card: $(".pop-card", el), cv: $(".pop-pix", el) };
       // its starting size (for picking the right web copy ahead of time)
-      el.style.width = (it.wide ? cfg.size : cfg.size * 0.75) + "px";
-      el.style.height = (it.wide ? cfg.size / 1.5 : cfg.size) + "px";
+      const [w0, h0] = popDims(it, cfg.size * (feature ? cfg.feature : 1));
+      el.style.width = w0 + "px";
+      el.style.height = h0 + "px";
       bindPopHover(it, cfg);
       return it;
     });
     src.remove();
     if (!items.length) { layer.remove(); return; }
     let shown = [], gen = 0, timers = [], at = null;
+    const clickable = () => shown.filter(it => !it.feature);   // (what the viewer steps through)
 
     // a photo, or a placeholder box drawn like the page's gray ones, for the pixel effect
     function source(it) {
@@ -1435,13 +1463,12 @@
       at = sec;
       const avoid = keepOut(sec), M = 10, GAP = 14, placed = [];
       for (const it of pick()) {
-        const k = 1 - cfg.vary + Math.random() * cfg.vary * 1.5;
+        const k = (1 - cfg.vary + Math.random() * cfg.vary * 1.5) * (it.feature ? cfg.feature : 1);
         let best = null, w = 0, h = 0;
         // best of many random spots: the one farthest from the others and from the screen's edges
         // (spread 1), or just any that's clear (spread 0). No room: a little smaller, then left out.
         for (let f = 1; f >= 0.6 && !best; f -= 0.1) {
-          const L = cfg.size * k * f;
-          w = it.wide ? L : L * 0.75; h = it.wide ? L / 1.5 : L;
+          [w, h] = popDims(it, cfg.size * k * f);
           let bestScore = -Infinity;
           for (let n = 0; n < 120; n++) {
             const l = M + Math.random() * (innerWidth - w - 2 * M), t = M + Math.random() * (innerHeight - h - 2 * M);
@@ -1473,7 +1500,7 @@
           const a = it.grow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: "both" });
           it.card.style.boxShadow = POP_SHADOW;
           a.finished.then(() => { if (my === gen) it.el.classList.add("is-in"); }, () => {});
-          return;
+          return;                                 // (no glitches either)
         }
         // grows in place with one ease-out, never past full size: its height leads its width a
         // little (a hint of stretch), both arriving at 100% together
@@ -1491,7 +1518,9 @@
           { offset: 1,   boxShadow: POP_SHADOW },
         ], opts);
         grow.finished.then(() => {
-          if (my === gen) it.el.classList.add("is-in");
+          if (my !== gen) return;
+          it.el.classList.add("is-in");
+          glitchLater(it, my);
         }, () => {});
         if (pixelate(it, 19)) it.el.classList.add("is-pix");   // blocks from the start, until it sharpens
         timers.push(setTimeout(() => sharpen(it, my), delay));
@@ -1506,7 +1535,12 @@
       const going = shown;
       shown = [];
       for (const it of going) {
-        it.el.getAnimations({ subtree: true }).forEach(a => { try { a.commitStyles(); } catch (err) { /* (not rendered) */ } a.cancel(); });
+        clearTimeout(it.glitchT);
+        it.card.classList.remove("is-glitch");
+        it.el.getAnimations({ subtree: true }).forEach(a => {
+          if (a.animationName) return;            // (its CSS ones: the sway, a glitch)
+          try { a.commitStyles(); } catch (err) { /* (not rendered) */ } a.cancel();
+        });
         it.el.classList.add("is-leaving");
         it.el.classList.remove("is-hover", "is-in");
         it.el.style.pointerEvents = "none";
@@ -1530,9 +1564,70 @@
 
     // click (or Enter / Space): it opens in the photo viewer
     const openFrom = el => {
-      const i = shown.findIndex(it => it.el === el);
+      const i = clickable().findIndex(it => it.el === el);
       if (i >= 0 && !viewer.isOpen) viewer.open(i, true, "pops");
     };
+
+    // a glitch now and then, each photo on its own: at random, on average every glitchS seconds
+    function glitchLater(it, my) {
+      if (!cfg.glitchS || reduceMotion) return;
+      const wait = Math.max(1200, -Math.log(1 - Math.random()) * cfg.glitchS * 1000);
+      clearTimeout(it.glitchT);
+      it.glitchT = setTimeout(() => {
+        if (my !== gen) return;
+        glitch(it.card, T.glitchMs);
+        glitchLater(it, my);
+      }, wait);
+    }
+
+    // phones: one photo at a time at the top of the about section, glitching to the next
+    let flip = null, flipTimer = 0, flipAt = 0;
+    function buildFlip(sec) {
+      if (flip) return flip;
+      const host = $(".about-me > div", sec);
+      if (!host) return null;
+      flip = document.createElement("div");
+      flip.className = "pop-flip";
+      flip.innerHTML = '<div class="pop-flip-card" role="button" tabindex="0"><div class="pop-static"></div></div>';
+      const card = flip.firstChild, stat = card.firstChild;
+      flip.items = items.map(it => {
+        const c = it.tile.cloneNode(true);
+        c.hidden = true;
+        card.insertBefore(c, stat);
+        return { tile: c, ar: it.ar, feature: it.feature, label: it.el.getAttribute("aria-label") };
+      });
+      flip.card = card;
+      host.prepend(flip);
+      const open = () => {
+        const cur = flip.items[flipAt];
+        if (!cur || cur.feature || viewer.isOpen) return;
+        viewer.open(flip.items.filter(x => !x.feature).indexOf(cur), true, "pops");
+      };
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      pickPhotos(flip);
+      return flip;
+    }
+    function flipTo(k) {
+      flipAt = (k + flip.items.length) % flip.items.length;
+      const cur = flip.items[flipAt];
+      flip.items.forEach(x => { x.tile.hidden = x !== cur; });
+      flip.style.setProperty("--ar", cur.ar.toFixed(4));
+      flip.card.classList.toggle("is-feature", cur.feature);
+      flip.card.setAttribute("aria-label", cur.label);
+      flip.card.tabIndex = cur.feature ? -1 : 0;
+      flip.card.setAttribute("role", cur.feature ? "img" : "button");
+    }
+    function startFlip(sec) {
+      if (!buildFlip(sec) || flipTimer) return;
+      flipTo(flipAt);
+      flipTimer = setInterval(() => {
+        if (reduceMotion || !T.flipMs) { flipTo(flipAt + 1); return; }
+        glitch(flip.card, T.flipMs);            // the switch happens in the thick of it
+        setTimeout(() => { if (flipTimer) flipTo(flipAt + 1); }, T.flipMs * 0.45);
+      }, cfg.flipS * 1000);
+    }
+    function stopFlip() { clearInterval(flipTimer); flipTimer = 0; }
     layer.addEventListener("click", e => { const el = e.target.closest(".pop"); if (el) openFrom(el); });
     layer.addEventListener("keydown", e => {
       const el = e.target.closest(".pop");
@@ -1541,19 +1636,57 @@
     (page.win._extraFocus = page.win._extraFocus || []).push(layer);
     if (page.win._onTab) layer.addEventListener("keydown", page.win._onTab);
 
+    let here = null;                            // the section the page is on
     page.pops = {
       layer,
       section(sec) {
-        if (sec && sec.id === "section-about" && !POP_NONE.matches) { if (!shown.length) show(sec); }
-        else if (shown.length) hide(POP_NONE.matches);
+        here = sec;
+        const about = sec && sec.id === "section-about";
+        if (about && !POP_NONE.matches) { stopFlip(); if (!shown.length) show(sec); }
+        else {
+          if (shown.length) hide(POP_NONE.matches);
+          if (about) startFlip(sec); else stopFlip();
+        }
       },
-      hide: () => hide(),
-      tiles: () => shown.map(it => it.tile),
-      resize() { if (shown.length || (at && POP_NONE.matches)) { const sec = at; hide(true); if (!POP_NONE.matches && sec) show(sec); } },   // (lands anew)
+      hide: () => { hide(); stopFlip(); here = null; },
+      tiles: () => (POP_NONE.matches && flip ? flip.items.filter(x => !x.feature) : clickable()).map(x => x.tile),
+      resize() {                                // (they land anew; or the phone's one photo takes over)
+        if (!here || here.id !== "section-about") return;
+        hide(true);
+        stopFlip();
+        page.pops.section(here);
+      },
     };
   }
-  // pointed at (a mouse): it zooms in a little and tilts toward the pointer, with a soft light
-  // where the pointer is and its shadow falling away from it
+  // a pop-up photo's size: its long side L, in its own shape
+  function popDims(it, L) {
+    return it.ar >= 1 ? [L, L / it.ar] : [L * it.ar, L];
+  }
+  // one glitch on a photo's card (its CSS: static, scanlines, a little jitter and color split)
+  function glitch(card, ms) {
+    card.classList.remove("is-glitch");
+    void card.offsetWidth;                      // (restart it)
+    card.style.setProperty("--glitch-ms", ms + "ms");
+    card.classList.add("is-glitch");
+    clearTimeout(card._glitchEnd);
+    card._glitchEnd = setTimeout(() => card.classList.remove("is-glitch"), ms + 30);
+  }
+  // the static's grain: a small tile of random grays, made once
+  function popNoise() {
+    if (document.documentElement.style.getPropertyValue("--pop-noise")) return;
+    const c = document.createElement("canvas");
+    c.width = c.height = 96;
+    const g = c.getContext("2d"), d = g.createImageData(96, 96);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = Math.random() * 255;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+      d.data[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    document.documentElement.style.setProperty("--pop-noise", `url(${c.toDataURL()})`);
+  }
+  // pointed at (a mouse): it zooms in and tilts toward the pointer, with a soft light where the
+  // pointer is and its shadow falling away from it (the featured one: its sheen sliding across)
   function bindPopHover(it, cfg) {
     const { el, zoom, card } = it;
     el.addEventListener("pointermove", e => {
@@ -1562,18 +1695,19 @@
       const x = clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5), y = clamp((e.clientY - r.top) / r.height - 0.5, -0.5, 0.5);
       el.classList.add("is-hover");
       zoom.style.setProperty("--hz", cfg.zoom);
-      card.style.setProperty("--ry", (x * 2 * cfg.tilt).toFixed(2) + "deg");
-      card.style.setProperty("--rx", (-y * 2 * cfg.tilt).toFixed(2) + "deg");
-      card.style.setProperty("--gx", ((x + 0.5) * 100).toFixed(1) + "%");
-      card.style.setProperty("--gy", ((y + 0.5) * 100).toFixed(1) + "%");
-      card.style.boxShadow = `${(-x * 16 + 6).toFixed(1)}px ${(-y * 16 + 18).toFixed(1)}px 30px rgba(0, 0, 0, .32)`;
+      el.style.setProperty("--ry", (x * 2 * cfg.tilt).toFixed(2) + "deg");
+      el.style.setProperty("--rx", (-y * 2 * cfg.tilt).toFixed(2) + "deg");
+      el.style.setProperty("--gx", ((x + 0.5) * 100).toFixed(1) + "%");
+      el.style.setProperty("--gy", ((y + 0.5) * 100).toFixed(1) + "%");
+      el.style.setProperty("--sx", (50 - x * 90).toFixed(1) + "%");
+      el.style.setProperty("--sy", (50 - y * 90).toFixed(1) + "%");
+      if (!it.feature) card.style.boxShadow = `${(-x * 16 + 6).toFixed(1)}px ${(-y * 16 + 18).toFixed(1)}px 30px rgba(0, 0, 0, .32)`;
     });
     el.addEventListener("pointerleave", () => {
       el.classList.remove("is-hover");
       zoom.style.removeProperty("--hz");
-      card.style.removeProperty("--rx");
-      card.style.removeProperty("--ry");
-      if (el.classList.contains("is-in")) card.style.boxShadow = POP_SHADOW;
+      for (const v of ["--rx", "--ry", "--sx", "--sy"]) el.style.removeProperty(v);
+      if (el.classList.contains("is-in") && !it.feature) card.style.boxShadow = POP_SHADOW;
     });
   }
 
@@ -2268,7 +2402,7 @@
       win.classList.remove("is-open");
       shade.classList.remove("is-on");
       if (owner) { owner.inert = false; owner.classList.remove("is-viewing"); }
-      const target = item && item.tile && item.tile.isConnected ? item.tile.closest(".pop") || item.tile : returnFocus;
+      const target = item && item.tile && item.tile.isConnected ? item.tile.closest(".pop, .pop-flip-card") || item.tile : returnFocus;
       if (target && target.focus) target.focus({ preventScroll: true });
     }
 

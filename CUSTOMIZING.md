@@ -140,14 +140,18 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     the dots and each other. Point at one and it zooms in a little and tilts toward the pointer; click it to see it full
     size in the photo viewer. Moving to another section (or
     closing the window) pixelates them away. Every visit they land somewhere new.
-    Each is `{ photo = "…", alt = "…" }` like the reel (with `shape` too); `always = true` keeps one
-    in even when `popup_count` (how many at once; 0 = all) picks a few at random. Your photo
-    (kev.jpg) is the first and always shown; popup-01.jpg to popup-12.jpg are placeholders to swap
-    for your photos. The rest: `popup_size` (the biggest they get, in pixels; where there isn't room
-    they come out a little smaller, or are left out), `popup_size_vary`, `popup_spread` (0 = fully
-    random, 1 = evenly scattered over the screen), `popup_hover_tilt` and `popup_hover_zoom`. They stay
-    put once they're in. On computers the photos window is a bit smaller than the others to leave room
-    for them. Phones don't show them at all: there's no room around the window.
+    Each is `{ photo = "…", alt = "…" }` like the reel. Each keeps its own shape (its width to height);
+    `shape` ("tall" / "wide") only shapes a placeholder. `always = true` keeps one in even when
+    `popup_count` (how many at once; 0 = all) picks a few at random. `feature = true` (the logo) makes
+    one bigger (`popup_feature_size`), 3D with a slightly rounded edge, gently swaying, with a metallic
+    sheen that moves as it tilts. The rest: `popup_size` (the biggest they get, in pixels; where there
+    isn't room they come out a little smaller, or are left out), `popup_size_vary`, `popup_spread`
+    (0 = fully random, 1 = evenly scattered over the screen), `popup_hover_tilt` and `popup_hover_zoom`.
+    They stay put once they're in; now and then (on average every `popup_glitch_s` seconds, each on its
+    own) one glitches for a moment, with a little static and jitter (`popup_glitch_ms`). On computers the
+    photos window is a bit smaller than the others to leave room for them. On phones there's no room
+    around the window, so one photo sits above your intro instead, glitching to the next every
+    `popup_flip_s` seconds (`popup_flip_ms`); tap it to see it full size.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
     email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.
     Name, email and message are required. `inquiry_intro` is an optional line above it, `inquiry_send` the

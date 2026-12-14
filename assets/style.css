@@ -1118,9 +1118,95 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 .pop.is-hover .pop-glare { opacity: 1; }
 .pop:focus-visible .pop-card { outline: 2px dotted var(--ink); outline-offset: 3px; }
 .pop-card > .ph span::before { display: none; }   /* (a placeholder: just its file name, it's small) */
-@media (max-width: 640px), (max-height: 500px) {   /* phones: none (no room around the window) */
-  .pop-layer { display: none; }
+/* a glitch (site.js, now and then): static and scanlines washing over it, a tracking band
+   rolling down, and a little jitter with the colors split apart, smoothly in and out */
+.pop-static {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px),
+    var(--pop-noise, none) 0 0 / 96px 96px;
+  mix-blend-mode: hard-light;
 }
+.pop-static::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 22%; opacity: 0;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .55) 45%, rgba(255, 255, 255, .2) 60%, transparent);
+}
+.is-glitch > .pop-static { animation: pop-static var(--glitch-ms, .2s) linear both; }
+.is-glitch > .pop-static::after { animation: pop-track var(--glitch-ms, .2s) linear both; }
+.pop-card.is-glitch, .pop-flip-card.is-glitch { animation: pop-glitch var(--glitch-ms, .2s) ease-in-out both; }
+@keyframes pop-static {
+  0%   { opacity: 0;   background-position: 0 0, 0 0; }
+  20%  { opacity: .25; background-position: 0 1px, 31px 17px; }
+  40%  { opacity: .42; background-position: 0 0, -23px 48px; }
+  60%  { opacity: .36; background-position: 0 2px, 54px -9px; }
+  80%  { opacity: .18; background-position: 0 1px, -40px 27px; }
+  100% { opacity: 0;   background-position: 0 0, 11px 70px; }
+}
+@keyframes pop-track { 0% { opacity: 0; translate: 0 -30%; } 30% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 460%; } }
+@keyframes pop-glitch {
+  0%, 100% { translate: 0 0; filter: none; }
+  22% { translate: -2px 0; filter: saturate(1.5) contrast(1.15) hue-rotate(-10deg) drop-shadow(2px 0 0 rgba(255, 0, 70, .5)) drop-shadow(-2px 0 0 rgba(0, 220, 255, .5)); }
+  48% { translate: 2px 1px; filter: saturate(1.8) contrast(1.25) brightness(1.08) hue-rotate(8deg) drop-shadow(3px 0 0 rgba(255, 0, 70, .55)) drop-shadow(-3px 0 0 rgba(0, 220, 255, .55)); }
+  74% { translate: -1px 0; filter: saturate(1.3) contrast(1.1) drop-shadow(1px 0 0 rgba(255, 0, 70, .4)) drop-shadow(-1px 0 0 rgba(0, 220, 255, .4)); }
+}
+
+/* the featured one (the logo): 3D, a thin body behind it with a rounded edge, swaying gently,
+   with a metallic sheen that slides across as it tilts. It doesn't open, so no pointer hand */
+.pop.is-feature { cursor: default; }
+.pop.is-feature .pop-zoom { filter: drop-shadow(5px 12px 9px rgba(0, 0, 0, .33)); }
+.pop-slab {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .5s cubic-bezier(.2, .8, .3, 1);
+  animation: pop-sway 3.6s ease-in-out infinite alternate;
+}
+.pop.is-hover .pop-slab { transition-duration: .12s; animation-play-state: paused; }
+@keyframes pop-sway { from { rotate: .35 1 0 -11deg; } to { rotate: .35 1 0 11deg; } }
+.pop-edge {
+  position: absolute; inset: 0;
+  background: var(--src, #8a877f) center / 100% 100% no-repeat;
+  transform: translateZ(var(--z)) scale(var(--s, 1));
+  filter: brightness(var(--b, .5)) saturate(.6);
+}
+.pop.is-feature .pop-card {
+  overflow: visible; background: none; box-shadow: none !important;
+  transform: translateZ(0) scale(.965);       /* (a touch narrower than the middle of its edge: rounded) */
+}
+.pop.is-feature .pop-card > .ph { background: none; padding: 0; }
+.pop.is-feature .pop-glare { display: none; }
+.pop.is-feature .pop-static, .pop-sheen {
+  -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat;
+}
+.pop-sheen {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(112deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, .85) 46%, rgba(190, 215, 255, .45) 51%, rgba(255, 255, 255, 0) 64%)
+      var(--sx, 50%) var(--sy, 50%) / 320% 320% no-repeat,
+    linear-gradient(160deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .18));
+  mix-blend-mode: overlay;
+  transition: background-position .35s cubic-bezier(.2, .8, .3, 1);
+  animation: pop-sheen 3.6s ease-in-out infinite alternate;   /* (with the sway) */
+}
+.pop.is-hover .pop-sheen { animation: none; }
+@keyframes pop-sheen { from { background-position: 80% 60%, 0 0; } to { background-position: 20% 40%, 0 0; } }
+
+/* phones: one photo at a time, at the top of the about section, glitching to the next */
+.pop-flip { display: none; }
+@media (max-width: 640px), (max-height: 500px) {   /* phones: no room around the window for the pop-ups */
+  .pop-layer { display: none; }
+  .pop-flip { display: flex; justify-content: center; margin-bottom: .25rem; --fh: clamp(150px, 28vh, 230px); }
+  .pop-flip-card {
+    position: relative; overflow: hidden; cursor: pointer;
+    height: var(--fh); width: min(100%, calc(var(--fh) * var(--ar, .75)));
+    background: #d4d0c8; box-shadow: 5px 11px 18px rgba(0, 0, 0, .3);
+  }
+  .pop-flip-card > .ph { position: absolute; inset: 0; padding: .5rem; }
+  .pop-flip-card > .ph[hidden] { display: none; }
+  .pop-flip-card.is-feature { background: none; box-shadow: none; cursor: default; filter: drop-shadow(4px 9px 8px rgba(0, 0, 0, .3)); }
+  .pop-flip-card.is-feature > .ph { background: none; padding: 0; }
+  .pop-flip-card:focus-visible { outline: 2px dotted var(--ink); outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .pop-slab, .pop-sheen { animation: none; } }
 
 /* what I shoot: a big photo filling the window, with the dial along the bottom: a big wheel
    centered below the bottom edge, its names standing on the rim. The name in the middle is

@@ -354,6 +354,9 @@
           const cb = el("input", { type: "checkbox", checked: !!item.always, "aria-label": `Photo ${i + 1}: always shown` });
           cb.addEventListener("change", () => { fix(); setAt([...ip, "always"], cb.checked ? true : undefined); });
           always = el("label", { class: "switch", title: "Always one of the photos, even when only a few are picked" }, cb, el("span", { text: "always shown" }));
+          const fb = el("input", { type: "checkbox", checked: !!item.feature, "aria-label": `Photo ${i + 1}: featured` });
+          fb.addEventListener("change", () => { fix(); setAt([...ip, "feature"], fb.checked ? true : undefined); });
+          always = el("div", {}, always, el("label", { class: "switch", title: "Bigger, 3D with a rounded edge, and a metallic sheen as it tilts" }, fb, el("span", { text: "featured" })));
         }
         const card = el("div", { class: "card", draggable: "true" },
           t,
@@ -702,7 +705,7 @@
           group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
           group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
           group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom"]), base),
+          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base),
           group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
           group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
       } else {

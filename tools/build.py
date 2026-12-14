@@ -209,10 +209,21 @@ def safe_name(name):
 
 
 def image_size(path):
-    """(width, height) read from the file's header, or None. PNG, GIF, JPEG and WebP."""
+    """(width, height) read from the file's header, or None. PNG, GIF, JPEG, WebP and SVG."""
     try:
         with open(path, "rb") as f:
             head = f.read(64)
+            if str(path).lower().endswith(".svg"):   # its width and height, or its viewBox
+                text = (head + f.read(4000)).decode("utf-8", "replace")
+                tag = re.search(r"<svg\b[^>]*>", text, re.S)
+                if not tag:
+                    return None
+                num = lambda k: re.search(rf'\b{k}\s*=\s*"\s*([\d.]+)(?:px)?\s*"', tag.group(0))
+                w, h = num("width"), num("height")
+                if w and h:
+                    return round(float(w.group(1))), round(float(h.group(1)))
+                vb = re.search(r'viewBox\s*=\s*"\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', tag.group(0))
+                return (round(float(vb.group(1))), round(float(vb.group(2)))) if vb else None
             if head[:8] == b"\x89PNG\r\n\x1a\n":
                 return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
             if head[:6] in (b"GIF87a", b"GIF89a"):
@@ -445,7 +456,7 @@ OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo"
                      "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
-                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom"}   # (inquiry_button, popup_orbit_s, popup_breathe,
+                     "popup_breathe", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"}   # (inquiry_button, popup_orbit_s, popup_breathe,
                      # cta_heading, cta_button, hero_info: no longer used)
 
 
@@ -516,7 +527,8 @@ def read_site(data, images, notes):
         "dialRestMs": ms("dial_rest_ms", 2800), "dialStepMs": ms("dial_step_ms", 340),
         "popup": {"delayMs": ms("popup_delay_ms", 300), "inMs": ms("popup_in_ms", 720),
                   "staggerMs": ms("popup_stagger_ms", 110), "sharpenMs": ms("popup_sharpen_ms", 430),
-                  "outMs": ms("popup_out_ms", 340)},
+                  "outMs": ms("popup_out_ms", 340), "glitchMs": ms("popup_glitch_ms", 200),
+                  "flipMs": ms("popup_flip_ms", 380)},
     })
     s["anim_css"] = {
         "--tile-in": ms("reel_tile_ms", 600), "--tile-stagger": ms("reel_tile_stagger_ms", 150),
@@ -664,20 +676,26 @@ def read_page(sec, images, notes, site):
             alt = it.get("alt", "")
             shape = it.get("shape", "auto")
             always = it.get("always", False, "bool")
+            feature = it.get("feature", False, "bool")
             img = images.photo(ref, it.where)
             if shape not in ("tall", "wide", "auto"):
                 notes.error(f'{it.where}: "shape" should be "tall", "wide" or "auto".')
                 shape = "auto"
             if shape == "auto":
                 shape = "wide" if img and img.w and img.h and img.w > img.h * 1.05 else "tall"
-            p["popups"].append(photo_box(img, ref, shape + (" is-always" if always else ""), alt or Path(ref).stem))
+            box = photo_box(img, ref, shape + (" is-always" if always else "") + (" is-feature" if feature else ""), alt or Path(ref).stem)
+            if img and img.w and img.h:              # its own shape: the photo's width to height
+                box = box.replace('<div class="ph ', f'<div data-ar="{img.w / img.h:.4f}" class="ph ', 1)
+            p["popups"].append(box)
             it.finish()
 
         def num(k, d, lo, hi):
             return min(hi, max(lo, sec.get(k, d, "number")))
         p["popup_cfg"] = {"count": int(num("popup_count", 0, 0, 999)), "size": num("popup_size", 200, 40, 600),
                           "vary": num("popup_size_vary", 0.3, 0, 0.9), "spread": num("popup_spread", 1, 0, 1),
-                          "tilt": num("popup_hover_tilt", 14, 0, 45), "zoom": num("popup_hover_zoom", 1.12, 1, 2)}
+                          "tilt": num("popup_hover_tilt", 14, 0, 45), "zoom": num("popup_hover_zoom", 1.3, 1, 2),
+                          "glitchS": num("popup_glitch_s", 15, 0, 3600), "flipS": num("popup_flip_s", 4, 1, 120),
+                          "feature": num("popup_feature_size", 1.3, 0.5, 3)}
         p["intro_heading"] = sec.get("intro_heading", "")
         p["intro_text"] = sec.get("intro_text", "")
         p["intro_outline"] = sec.get("intro_outline", True, "bool")
