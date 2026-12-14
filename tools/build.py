@@ -996,7 +996,8 @@ def page_content(p):
     if p["cta_email"]:
         lines.append(f'<a href="{mailto(p["cta_email"], p["cta_subject"])}">{esc(p["cta_email"])}</a>')
     if p["cta_phone"]:
-        lines.append(f'<a href="tel:{esc(re.sub(r"[^\d+]", "", p["cta_phone"]))}">{esc(p["cta_phone"])}</a>')
+        tel = re.sub(r"[^\d+]", "", p["cta_phone"])     # (outside the f-string: Python before 3.12 can't have \ in one)
+        lines.append(f'<a href="tel:{esc(tel)}">{esc(p["cta_phone"])}</a>')
     hero_contact = ("\n            <address class=\"hero-contact\">" + "".join(lines) + "</address>") if lines else ""
 
     # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
