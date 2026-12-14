@@ -1,0 +1,72 @@
+# Tests for kev-bot.me, on every push and every pull request.
+#   checks:   the generated pages match site.toml, the scripts parse, and the tracker API's tests pass
+#   browsers: the pages driven for real in Chrome, Safari (WebKit) and Firefox, on a laptop screen,
+#             a narrow window, a big monitor and phones (tests/e2e). On a failure the report, with
+#             screenshots and a step-by-step trace, is under the run's Artifacts.
+# To keep anything from reaching main before these pass: GitHub > Settings > Branches > add a rule
+# for main > "Require status checks to pass" > pick the checks below.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pages match site.toml (run "python3 tools/build.py" and commit if this fails)
+        run: python3 tools/build.py --check
+      - name: Scripts parse
+        run: node --check assets/site.js
+      - name: Tracker API tests
+        run: node --test cloudflare/tracker-api/worker.test.js
+
+  browsers:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - name: Install ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run the browser tests in ${{ matrix.browser }}
+        run: npx playwright test --project="*-${{ matrix.browser }}"
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.browser }}
+          path: |
+            tests/playwright-report
+            tests/test-results
+          retention-days: 14

@@ -1205,9 +1205,12 @@
     // A finger opens a card as it lifts (if it barely moved), not on the click the phone makes
     // from the tap: that click can go missing (a wobble the page's swipe takes for a drag, or a
     // browser that holds it back), and then the tap would do nothing.
+    // (the click that follows a tap is ignored on every card: closing one re-centers the list,
+    // and that click can land on the card that moved under the finger)
+    let tapped = 0;
     for (const card of cards) {
       const t = $(".price-toggle", card);
-      let down = null, tapped = 0;
+      let down = null;
       t.addEventListener("pointerdown", e => {
         down = e.pointerType === "mouse" ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
       });
@@ -1914,8 +1917,10 @@
     const all = st => { for (const sp of chars) set(sp, st); };
     const run = (ms, frame, done) => {
       cancelAnimationFrame(raf);
-      const t0 = performance.now();
-      const tick = now => {
+      let t0 = 0;                               // (from the first frame drawn: arriving can hold up the first one)
+      const tick = () => {
+        const now = performance.now();          // (not the frame's time stamp: it can predate a hold-up)
+        if (!t0) t0 = now;
         const t = Math.min(1, (now - t0) / ms);
         frame(t);
         if (t < 1) raf = requestAnimationFrame(tick);

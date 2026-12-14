@@ -1,0 +1,94 @@
+// About kev: the blurb types itself out (and un-types when you leave), and the pop-up
+// photos: hover tilt (the logo doesn't zoom), touch-drag tilt, and the phone's one big photo.
+const { test, expect, kind, openPhotos, settle } = require("./helpers");
+
+const typing = page => page.evaluate(() => {
+  const d = [...document.querySelectorAll("#section-about .dc")];
+  return { n: d.length, off: d.filter(x => x.classList.contains("is-off")).length };
+});
+
+test("the heading reads about kev, with no card behind the text", async ({ page }) => {
+  await openPhotos(page, "about");
+  await expect(page.locator("#intro-heading")).toHaveText(/about kev/i);
+  await expect(page.locator("#section-about .intro-box")).toHaveCount(0);
+});
+
+test("the blurb types in on arrival and out on leaving", async ({ page }) => {
+  await openPhotos(page, "pricing");
+  let s = await typing(page);
+  expect(s.n).toBeGreaterThan(20);
+  expect(s.off, "hidden before you get there").toBe(s.n);
+  await page.locator(".pager-dot").nth(3).click();
+  await page.waitForTimeout(150);
+  s = await typing(page);
+  expect(s.off, "still typing a moment after arriving").toBeGreaterThan(0);
+  await expect.poll(async () => (await typing(page)).off, { timeout: 2500 }).toBe(0);
+  // screen readers get the plain text
+  await expect(page.locator("#section-about .intro-text + .sr-only")).toContainText(/\w{4,}/);
+  await page.locator(".pager-dot").nth(2).click();
+  await expect.poll(async () => (await typing(page)).off, { timeout: 1500 }).toBe(s.n);
+});
+
+test("pointing at the logo tilts it without zooming; other photos zoom", async ({ page }, info) => {
+  test.skip(kind(info).touch || kind(info).narrow, "mouse, with room for the photos around the window");
+  await openPhotos(page, "about");
+  await page.waitForTimeout(2500);             // (they pop up one after another)
+  const read = sel => page.evaluate(s => {
+    const e = document.querySelector(s);
+    return { ry: e.style.getPropertyValue("--ry"), zoom: getComputedStyle(e.querySelector(".pop-zoom")).transform };
+  }, sel);
+  for (const [sel, zooms] of [[".intro-logo .pop", false], [".pop-layer .pop.is-in:not(.is-feature)", true]]) {
+    const box = await page.locator(sel).first().boundingBox();
+    if (!box) continue;
+    await page.mouse.move(box.x + box.width * 0.7 - 4, box.y + box.height * 0.3);
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.3);
+    await page.waitForTimeout(800);
+    const r = await read(sel);
+    expect(r.ry, `${sel} tilts`).not.toBe("");
+    const scaled = r.zoom !== "none" && !/^matrix\(1, 0, 0, 1,/.test(r.zoom);
+    expect(scaled, `${sel} ${zooms ? "zooms" : "doesn't zoom"}`).toBe(zooms);
+    await page.mouse.move(2, 2);
+  }
+});
+
+test("phones: one big photo; tall ones centered at the bottom, wide ones in the middle", async ({ page }, info) => {
+  test.skip(!kind(info).phone, "phones only");
+  await openPhotos(page, "about");
+  const flip = page.locator(".pop-flip");
+  await expect(flip).toBeVisible({ timeout: 5000 });
+  const box = await flip.boundingBox(), vp = page.viewportSize();
+  expect(Math.abs(box.x + box.width / 2 - vp.width / 2), "centered side to side").toBeLessThanOrEqual(2);
+  if (box.width > box.height) expect(Math.abs(box.y + box.height / 2 - vp.height / 2), "wide: in the middle").toBeLessThanOrEqual(2);
+  else expect(Math.abs(box.y + box.height - (vp.height - 14)), "tall: at the bottom").toBeLessThanOrEqual(2);
+  expect(box.height, "big").toBeGreaterThan(vp.height * 0.3);
+});
+
+test("touch: dragging a photo (or the logo) tilts it, and a drag doesn't open it", async ({ page }, info) => {
+  test.skip(!kind(info).touch, "touch screens only");
+  await openPhotos(page, "about");
+  await page.waitForTimeout(1500);
+  for (const sel of [".pop-flip", ".intro-logo .pop"]) {
+    const el = page.locator(sel);
+    if (!(await el.count()) || !(await el.isVisible())) continue;
+    const result = await el.evaluate(async e => {
+      const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const fire = (type, dx, dy) => e.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x + dx, clientY: y + dy }));
+      fire("pointerdown", 0, 0);
+      for (let i = 1; i <= 6; i++) { fire("pointermove", i * 8, -i * 6); await new Promise(res => requestAnimationFrame(res)); }
+      const during = e.style.getPropertyValue("--ry");
+      fire("pointerup", 48, -36);
+      e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x + 48, clientY: y - 36 }));
+      return { during, after: e.style.getPropertyValue("--ry") };
+    });
+    expect(result.during, `${sel} tilts while dragged`).not.toBe("");
+    expect(result.after, `${sel} settles back`).toBe("");
+    await page.waitForTimeout(500);
+    await expect(page.locator(".is-viewing"), "a drag doesn't open the photo").toHaveCount(0);
+  }
+  // a plain tap still opens the phone's photo
+  const flip = page.locator(".pop-flip:not(.is-feature)");
+  if (await flip.count() && await flip.isVisible()) {
+    await flip.tap();
+    await expect(page.locator(".is-viewing")).toHaveCount(1);
+  }
+});
