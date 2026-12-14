@@ -1372,7 +1372,15 @@
       const step = now => {
         if (my !== gen) return;
         const t = clamp((now - t0) / T.sharpenMs, 0, 1), block = Math.round(1 + (1 - ease.outCubic(t)) * 18);
-        if (block <= 1 || !pixelate(it, block)) { it.el.classList.remove("is-pix"); return; }
+        // its photo may still be loading (the right-sized copy is picked as it pops up): keep the
+        // pixel copy up until the photo is loaded and decoded, so the empty box never flashes
+        const img = $("img", it.tile), ready = !img || (img.complete && img.naturalWidth > 0);
+        if (block <= 1 && ready) {
+          const done = () => { if (my === gen) it.el.classList.remove("is-pix"); };
+          if (img && img.decode) img.decode().then(done, done); else done();
+          return;
+        }
+        if (ready) pixelate(it, Math.max(block, 2));
         it.el.classList.add("is-pix");
         requestAnimationFrame(step);
       };
