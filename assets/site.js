@@ -1456,20 +1456,18 @@
           a.finished.then(() => { if (my === gen) it.el.classList.add("is-in"); }, () => {});
           return;
         }
-        // grows in place: a little stretch while it scales up (ease-out), then a small settle
+        // grows in place: a little stretch on the way up, a small overshoot, then one smooth
+        // ease-out to full size (never dipping back under it, so it doesn't look pushed back down)
         const opts = { duration: T.inMs, delay, fill: "both" };
         const grow = it.grow.animate([
-          { offset: 0,   opacity: 0, transform: "scale(.15, .22)", easing: "cubic-bezier(.15, .8, .3, 1)" },
+          { offset: 0,   opacity: 0, transform: "scale(.15, .22)", easing: "cubic-bezier(.2, .75, .35, 1)" },
           { offset: .15, opacity: 1 },
-          { offset: .5,  opacity: 1, transform: "scale(.97, 1.07)", easing: "cubic-bezier(.3, 0, .4, 1)" },
-          { offset: .68, opacity: 1, transform: "scale(1.04)", easing: "ease-in-out" },
-          { offset: .85, opacity: 1, transform: "scale(.99)", easing: "ease-in-out" },
+          { offset: .45, opacity: 1, transform: "scale(1.0, 1.05)", easing: "cubic-bezier(.35, 0, .3, 1)" },
+          { offset: .62, opacity: 1, transform: "scale(1.025)", easing: "cubic-bezier(.25, .1, .25, 1)" },
           { offset: 1,   opacity: 1, transform: "scale(1)" },
         ], opts);
-        const lift = it.card.animate([      // its shadow: lifted high as it grows, then settling
-          { offset: 0,   boxShadow: "0 0 0 rgba(0, 0, 0, 0)" },
-          { offset: .5,  boxShadow: "9px 18px 26px rgba(0, 0, 0, .3)" },
-          { offset: .68, boxShadow: "6px 13px 20px rgba(0, 0, 0, .33)" },
+        const lift = it.card.animate([      // its shadow: only grows, easing into place
+          { offset: 0,   boxShadow: "0 0 0 rgba(0, 0, 0, 0)", easing: "cubic-bezier(.2, .8, .3, 1)" },
           { offset: 1,   boxShadow: POP_SHADOW },
         ], opts);
         grow.finished.then(() => {
