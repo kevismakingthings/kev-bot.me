@@ -84,20 +84,20 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   it under "Photos not added yet". So you can set up a page first and add the photos later.
 - **Reel shape:** a reel photo is `"tall"` (3:4) or `"wide"` (3:2). Leave `shape` out and it follows the
   photo. Set it to crop a photo to the other shape.
-- **The photos page is five full-window sections**, one under the other: the reel, what I shoot, pricing,
-  about me, and the inquiry form. Scrolling, swiping or dragging slides to the next one and snaps it into place (a short drag
+- **The photos page is four full-window sections**, one under the other: the reel, what I shoot (with the
+  prices), reviews and about me. (The inquiry form is a window that pops up.) Scrolling, swiping or dragging slides to the next one and snaps it into place (a short drag
   springs back). Each section animates as it arrives: the reel's photos pop in again; the shoot photo
-  settles from a slight zoom as the heading drops in; the price cards pop up one after another; the about
+  settles from a slight zoom as the heading drops in and the price badge slides in; the about
   photo comes in from the left and its text from the right. A dot for each at the top right jumps to it; pointing at a dot shows the section's name.
-  The names are `hero_title`, `services_heading`, `pricing_heading`, `about_tab` and `inquiry_heading`. In the
-  editor: the photos page's **Section 1–5** groups.
+  The names are `hero_title`, `services_heading`, `reviews_heading` and `about_tab`. In the
+  editor: the photos page's **1–4** tabs.
   - **The window has a dark background**: dark gray and dark orange gradients with film grain on top.
     Set it with the photos page's `bg_*` settings (in the editor: the photos page's **Background** group):
     `bg_style` is `"ember"` (an orange glow in the center fading to charcoal), `"dusk"` (a glow rising from
     the bottom left, a fainter one top right), `"spot"` (a warm spotlight from above with an ember-colored
     floor) or `"flat"` (just the gray); `bg_gray` and `bg_orange` are its two colors (#hex); `bg_glow` is how
     far the orange spreads (0.3 tight … 1 … 2 wide); `bg_grain` is the film grain (0 none … 1 heavy). The
-    page's text is light, so keep both colors dark. The inquiry window and the price and review cards stay light.
+    page's text is light, so keep both colors dark. The inquiry window and the review cards stay light.
   - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
     the next section, it fades away, drifting up a little; the other sections have no logo. Back at the
     top it fades back in. It's above everything (so are the dots).
@@ -128,17 +128,22 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     **Phone photos:** add `photo_mobile = "IMG_2042.JPG"` to an entry (in the editor: the **phone** picker
     under its name) and phones, and tablets held upright, show that photo instead. Their screens are tall,
     so a tall photo usually fits better. Each screen only downloads the photo it shows.
-  - **pricing:** `pricing_intro`, then one card per `[[pages.pricing]]` block (`name`, `note`, and `items`
-    rows of `["what it is", "price"]`; an empty row is left out). `pricing_notes` (the fine print: deposit, travel…) shows at the bottom of
-    the inquiry form, under "Good to know".
-    The cards sit side by side in one row on a wide window (up to four; a fifth starts a new row), two by
-    two on a medium one, and one under the other on a phone. On a narrow card each price goes under its
-    label. On short screens (laptops) the section tightens its spacing so it all fits without scrolling.
-    When they still don't fit the window (two by two in a short one), the cards line up in one row that
-    scrolls sideways: drag it with the mouse, swipe it, or scroll sideways; it snaps to a card, and its
-    edges fade where there are more. On a big screen it scales up (up to twice its size) to fill the window.
-    On a phone each card folds to one row, its name and its first price as written (so put the starting
-    price first), and a tap opens it; one card is open at a time.
+  - **more photos:** a small round badge at the top left of the what-I-shoot photo with Pic-Time's camera
+    icon (`assets/img/pic-time.png`, in white). It links to `portfolio_url` in a new tab; pointing at it
+    slides out `more_photos_label` ("More photos here!"). On a phone it's just the icon (a tap opens the
+    portfolio). `""` (or no `portfolio_url`) hides it.
+  - **prices:** a badge under the dial and a caret (^): the lowest price of the kind of shoot in
+    the middle of the dial, as you wrote it (`from $1200`), decoding in as the dial turns (`text_decode_ms`).
+    Pressing it slides up a dark card above the dial with that kind's details (the photo dims behind it).
+    Turning the dial while it's open keeps it open, and the new details decode in (`text_decode_ms`); the dial doesn't
+    move on by itself until it's closed. The badge again, or Esc, closes it.
+    Each `[[pages.pricing]]` block is a price card (`name`, `note`, and `items` rows of
+    `["what it is", "price"]`; an empty row is left out), and each entry in `services` says which one it shows:
+    `pricing = "sessions"`. Several can share a card; without one, it shows no prices ("ask me" on the badge).
+    If you rename a card, pick it again for its kinds of shoot (the build warns you). `pricing_intro` is
+    optional small print under all of them, above the "book a shoot…" button (it opens the inquiry form with that kind of shoot already picked); `pricing_notes` (deposit, travel…) shows
+    at the bottom of the inquiry form, under "Good to know". `kev-bot.me/#kbsp/pricing` opens the page with
+    the prices out.
   - **about me:** your intro (`intro_heading`, big, and `intro_text` under it, on a soft card when
     `intro_outline` is on), filling the window. The text is in a code-style font (`font_intro` in
     `[theme]`: six are built in, listed there) and types itself out, each letter decoding through a few
@@ -233,7 +238,7 @@ Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order
 - **Layouts** (`type`):
   - `"essay"`: a big cover photo with a heading over it, then text (the about page)
   - `"article"`: sections, each with a heading, text and an optional photo beside it (tinker, hidden for now)
-  - `"photos"`: logo and photo reel, what I shoot, pricing, about me and contact, and the inquiry form, as five sections (the photos page)
+  - `"photos"`: logo and photo reel, what I shoot (with the prices), reviews and about me, as four sections, and the inquiry form (the photos page)
   - `"message"`: one short message, like "Under Construction… 🙂" (music)
 
 ## Icons

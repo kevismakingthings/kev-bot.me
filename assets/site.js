@@ -45,7 +45,7 @@
     sectionMs: 1100,         // photos page: sliding from one section to the next
     sectionBlur: 1.4,        //   the most motion blur while sliding one section (more when skipping several)
     aboutTypeMs: 2000,       //   the about me text typing itself out
-    textDecodeMs: 650,       //   reviews and pricing: their text decoding, every line at once
+    textDecodeMs: 650,       //   reviews and prices: their text decoding, every line at once
     dialRestMs: 2800,        // what-I-shoot dial: rest on each item
     dialStepMs: 340,         //   click to the next one
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
@@ -1155,25 +1155,16 @@
     });
   }
 
-  // Reviews, pricing and the inquiry form grow with a big window: each is laid out at its normal size,
-  // then scaled up (style.css: --fit, up to twice) as far as the room around it allows, so on a
-  // large screen they fill the window instead of sitting small in the middle of it.
+  // The reviews grow with a big window: they're laid out at their normal size, then scaled up
+  // (style.css: --fit, up to twice) as far as the room around them allows, so on a large screen
+  // they fill the window instead of sitting small in the middle of it.
   function initFit(body) {
-    const blocks = $$(".pricing-inner, .reviews-inner", body);
+    const blocks = $$(".reviews-inner", body);
     if (!blocks.length) return;
     const fit = () => {
       for (const el of blocks) {
         el.style.setProperty("--fit", "1");
         const sec = el.closest(".snap-section") || body, cs = getComputedStyle(el);
-        // pricing that doesn't fit the window: its cards line up in one row that scrolls sideways
-        // (phones keep their folded list)
-        const grid = $(".price-grid", el);
-        if (grid) {
-          grid.classList.remove("is-strip");
-          const peek = $(".price-peek", grid), folded = peek && getComputedStyle(peek).display !== "none";
-          if (!folded && sec.scrollHeight > sec.clientHeight + 1) grid.classList.add("is-strip");
-          stripEdges(grid);
-        }
         const availH = sec.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
         const padW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
         const availW = sec.clientWidth - padW, natW = el.clientWidth - padW;
@@ -1192,118 +1183,87 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   }
 
-  // the sideways row of price cards: a mouse drags it (a finger scrolls it natively); its edges
-  // fade where there are more cards
-  function stripEdges(grid) {
-    const on = grid.classList.contains("is-strip");
-    grid.classList.toggle("can-left", on && grid.scrollLeft > 2);
-    grid.classList.toggle("can-right", on && grid.scrollLeft < grid.scrollWidth - grid.clientWidth - 2);
-  }
-  function initPriceStrip(body) {
-    for (const grid of $$(".price-grid", body)) {
-      let drag = null, moved = false;
-      grid.addEventListener("scroll", () => stripEdges(grid), { passive: true });
-      grid.addEventListener("pointerdown", e => {
-        if (!grid.classList.contains("is-strip") || e.pointerType !== "mouse" || e.button !== 0) return;
-        drag = { id: e.pointerId, x0: e.clientX, left: grid.scrollLeft, last: e.clientX, t: e.timeStamp, v: 0 };
-        moved = false;
-      });
-      grid.addEventListener("pointermove", e => {
-        if (!drag || e.pointerId !== drag.id) return;
-        const dx = e.clientX - drag.x0;
-        if (!moved) {
-          if (Math.abs(dx) < 5) return;
-          moved = true;
-          grid.classList.add("is-dragging");     // (the pager leaves it alone; no snapping mid-drag)
-          try { grid.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
-        }
-        const dt = Math.max(1, e.timeStamp - drag.t);
-        drag.v = (e.clientX - drag.last) / dt;
-        drag.last = e.clientX; drag.t = e.timeStamp;
-        grid.scrollLeft = drag.left - dx;
-      });
-      const end = e => {
-        if (!drag || (e && e.pointerId !== drag.id)) return;
-        const v = drag.v;
-        drag = null;
-        if (!moved) return;
-        // a flick carries on a little, then it snaps to the nearest card
-        grid.scrollLeft -= clamp(v, -3, 3) * 120;
-        grid.classList.remove("is-dragging");
-      };
-      grid.addEventListener("pointerup", end);
-      grid.addEventListener("pointercancel", end);
-      // the click that ends a drag doesn't do anything
-      grid.addEventListener("click", e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
-    }
+  // Pressing a button, the same with a mouse, the keyboard and a finger. A finger presses as it lifts
+  // (if it barely moved), not on the click the phone makes from the tap: that click can go missing
+  // (a wobble the page's swipe takes for a drag, or a browser that holds it back), and then the tap
+  // would do nothing. The click that does follow a tap is ignored.
+  function onPress(btn, fn) {
+    let down = null, tapped = -Infinity;
+    btn.addEventListener("pointerdown", e => {
+      down = e.pointerType === "mouse" ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    addEventListener("pointerup", e => {
+      if (!down || e.pointerId !== down.id) return;
+      const near = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16;
+      down = null;
+      if (near) { tapped = performance.now(); fn(); }
+    }, true);
+    addEventListener("pointercancel", e => { if (down && e.pointerId === down.id) down = null; }, true);
+    btn.addEventListener("click", () => { if (performance.now() - tapped > 800) fn(); });
   }
 
-  // Price cards: on phones (a window 480px wide or less) each card folds to its name and first
-  // price, and a tap opens it, one at a time, so the list fits without scrolling. Wider, the
-  // cards are always open and their names are plain headings (the button is disabled).
-  function initPricing(body) {
-    const cards = $$(".price-card, .price-fine", body);
-    if (!cards.length) return;
-    const toggles = cards.map(c => $(".price-toggle", c));
-    const setOpen = (card, open) => {
-      card.classList.toggle("is-open", open);
-      const t = $(".price-toggle", card);
-      if (!t.disabled) t.setAttribute("aria-expanded", String(open));
+  // The prices (what I shoot): a badge under the dial with the lowest price of the kind of shoot
+  // in the middle of the dial ("from $1200"), decoding in as the dial turns. Pressing it slides up
+  // a card with that kind's details (the photo dims behind it). Turning the dial while it's open
+  // keeps it open, and the new details decode in too (startDial calls show). While it's open the dial doesn't move
+  // on by itself, so what you're reading stays put.
+  function initPrices(stage) {
+    const drawer = $(".price-drawer", stage);
+    if (!drawer || stage._prices) return;
+    const badge = $(".price-badge", drawer);
+    const labels = $$(".price-label", badge), kinds = $$(".price-kind", drawer);   // (one of each per kind, in the dial's order)
+    const ms = SETTINGS.textDecodeMs || 650;
+    const decoders = new Map([...labels, ...kinds].map(el => [el, createDecoder(el, ms, 300, { roots: [el], perLine: true })]));
+    let open = false, kind = 0;
+    const swap = (els, el) => {                 // show one of them, decoding
+      for (const x of els) x.classList.toggle("is-shown", x === el);
+      if (el) decoders.get(el).in();
     };
-    const toggle = card => {
-      const open = !card.classList.contains("is-open");
-      for (const c of cards) setOpen(c, c === card && open);
-      // on a small phone an opened card can run past the bottom: once it has unfolded, bring it into view
-      const sec = card.closest(".snap-section");
-      if (open && sec) setTimeout(() => {
-        const over = card.getBoundingClientRect().bottom - sec.getBoundingClientRect().bottom;
-        if (over > 0) sec.scrollBy({ top: over + 12, behavior: reduceMotion ? "auto" : "smooth" });
-      }, 300);
+    const setOpen = on => {
+      if (on === open) return;
+      open = on;
+      drawer.classList.toggle("is-open", on);
+      stage.classList.toggle("has-prices-open", on);
+      badge.setAttribute("aria-expanded", String(on));
+      if (on) swap(kinds, kinds[kind]);
     };
-    // A finger opens a card as it lifts (if it barely moved), not on the click the phone makes
-    // from the tap: that click can go missing (a wobble the page's swipe takes for a drag, or a
-    // browser that holds it back), and then the tap would do nothing.
-    // (the click that follows a tap is ignored on every card: closing one re-centers the list,
-    // and that click can land on the card that moved under the finger)
-    let tapped = 0;
-    for (const card of cards) {
-      const t = $(".price-toggle", card);
-      let down = null;
-      t.addEventListener("pointerdown", e => {
-        down = e.pointerType === "mouse" ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
-      });
-      addEventListener("pointerup", e => {
-        if (!down || e.pointerId !== down.id) return;
-        const near = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16;
-        down = null;
-        if (!near || t.disabled) return;
-        tapped = performance.now();
-        toggle(card);
-      }, true);
-      addEventListener("pointercancel", e => { if (down && e.pointerId === down.id) down = null; }, true);
-      t.addEventListener("click", () => {
-        if (performance.now() - tapped < 800) return;   // that tap already opened (or closed) it
-        toggle(card);
-      });
-    }
-    const fold = () => {
-      const phone = body.clientWidth > 0 && body.clientWidth <= 480;
-      for (const t of toggles) {
-        if (t.disabled === !phone) continue;
-        t.disabled = !phone;
-        if (phone) t.setAttribute("aria-expanded", String(t.closest(".price-card, .price-fine").classList.contains("is-open")));
-        else t.removeAttribute("aria-expanded");
-      }
+    onPress(badge, () => setOpen(!open));
+    // a card taller than its room (a phone held sideways) scrolls itself: a finger or the wheel on
+    // it scrolls the card instead of turning the page
+    const panel = $(".price-panel", drawer);
+    const tall = () => panel.scrollHeight > panel.clientHeight + 1;
+    const fits = () => panel.classList.toggle("is-scroll", tall());
+    if (typeof ResizeObserver === "function") new ResizeObserver(fits).observe(panel);
+    panel.addEventListener("wheel", e => { if (tall()) e.stopPropagation(); }, { passive: true });
+    panel.addEventListener("pointerdown", e => { if (tall() && e.pointerType !== "mouse") e.stopPropagation(); });
+    drawer.addEventListener("keydown", e => {   // Esc closes the prices, not the window
+      if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); badge.focus({ preventScroll: true }); }
+    });
+    drawer.classList.add("is-live");
+    if (kinds[0]) kinds[0].classList.add("is-shown");
+    stage._prices = {
+      get isOpen() { return open; },
+      // the kind of shoot in the middle of the dial, by its name on the dial (the inquiry form's
+      // "kind of shoot" has the same names)
+      get kindName() {
+        const li = $$(".dial-list > li:not([aria-hidden])", stage)[kind];
+        return li ? li.textContent.replace(/\s+/g, " ").trim() : "";
+      },
+      open: () => setOpen(true),
+      close: () => setOpen(false),
+      show(i) {                                 // the dial is turning to this kind of shoot
+        if (i === kind || !kinds[i]) return;
+        kind = i;
+        swap(labels, labels[i]);
+        if (open) swap(kinds, kinds[i]);
+      },
     };
-    fold();
-    if (typeof ResizeObserver === "function") new ResizeObserver(fold).observe(body);
   }
 
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
     for (const dlg of $$("dialog.inquiry-dialog", body)) initInquiryDialog(dlg);
-    initPricing(body);
-    initPriceStrip(body);
+    for (const stage of $$(".shoot-stage", body)) initPrices(stage);
     initFit(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
@@ -1970,8 +1930,8 @@
     el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") settle(); });
   }
 
-  // the reviews' and pricing's plain text, in the about blurb's code font (style.css), decodes as it arrives
-  const DECODE_TEXT = ".review-text, .review-shoot, .price-intro, .price-note, .price-rows dt, .price-notes li";
+  // the reviews' plain text, in the about blurb's code font (style.css), decodes as it arrives
+  const DECODE_TEXT = ".review-text, .review-shoot";
 
   // A slight vertical motion blur for things sliding up and down (the photos page's sections):
   // blur(px) sets it, blur(0) takes it away. One SVG filter, blurring only up and down.
@@ -2006,7 +1966,7 @@
   // leaving, every line un-types back to its start at once (~0.3s). Each letter is its own
   // span (the font is monospaced: nothing shifts while it scrambles); a screen reader gets a
   // plain copy.
-  // perLine (reviews, pricing): only the text inside `roots`, and every line decodes at once,
+  // perLine (reviews, prices): only the text inside `roots`, and every line decodes at once,
   // start to finish together; the letters stay readable to screen readers where they are.
   function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300, { roots = null, perLine = false } = {}) {
     const GLYPHS = "!<>-_/[]{}=+*^?#%&$@01";
@@ -2271,8 +2231,13 @@
       return x;
     };
     const click = t => { const c = 1.25; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // ease out, a hair past
+    // a kind of shoot is coming up: its photo wipes in, and its prices decode in if they're open
+    function show(i) {
+      photos.show(i);
+      if (stage && stage._prices) stage._prices.show(i);
+    }
     function stepTo(k, now = performance.now()) {
-      photos.show((((k % n) + n) % n) % n0);   // its photo wipes in as the dial heads there, with its name
+      show((((k % n) + n) % n) % n0);          // its photo wipes in as the dial heads there, with its name
       const dist = Math.abs(k - pos);
       tween = { from: pos, to: k, start: now, dur: reduceMotion ? 0 : SETTINGS.dialStepMs * (1 + 0.32 * Math.min(3, dist)) };
       wake();
@@ -2282,7 +2247,7 @@
       pos = ((Math.round(pos) % n) + n) % n;
       settledAt = now;
       place();
-      photos.show(current % n0);
+      show(current % n0);
     }
     dial.classList.add("is-live");
     if (stage) stage.classList.add("has-live-dial");
@@ -2308,6 +2273,9 @@
       if (stage) {
         stage.style.setProperty("--dial-top", Math.round(top - tall * BIG - 18) + "px");   // the heading above it
         stage.style.setProperty("--dial-mid", Math.round(top + 10) + "px");    // the arrows: at the rim's height, below the names
+        stage.style.setProperty("--under-rim", Math.round(h - top) + "px");     // the price badge: under the rim
+        const head = $(".dial-heading", stage);    // the prices' card: above the heading
+        stage.style.setProperty("--card-bottom", Math.round(h - (top - tall * BIG - 18) + (head ? head.offsetHeight : 20) + 14) + "px");
       }
     }
     function setCurrent(i) {
@@ -2350,6 +2318,7 @@
           if (t >= 1) { pos = tween.to; tween = null; place(); settle(now); }
         } else {
           const held = hover || focus || reduceMotion || (win && win.classList.contains("is-viewing"));
+          if (stage && stage._prices && stage._prices.isOpen) settledAt = now;   // reading the prices: it rests (a full rest again once they close)
           const k = Math.round(pos);
           if (Math.abs(pos - k) > 1e-4) stepTo(k, now);                   // between items: click into the nearest
           else if (!held && now - settledAt > DWELL) stepTo(k + 1, now);  // left alone: on to the next one
@@ -3116,7 +3085,7 @@
   }
 
   /* ---------- the inquiry form (photos page) ----------
-     An XP-style dialog over the page: the ? icon by the logo, "book a shoot…" under pricing, or
+     An XP-style dialog over the page: the ? icon by the logo, "book a shoot…" with the prices, or
      a #kbsp/inquire link opens it (a modal <dialog>: the page behind can't be used meanwhile).
      It's moved to the document's end so its clicks, drags and keys never reach the page's pager. */
   let inquiryDialog = null;
@@ -3141,12 +3110,15 @@
       }
     });
   }
-  function openInquiry() {
+  // shoot: a kind of shoot to pick in the form ("book a shoot…" in the prices: the one on the dial)
+  function openInquiry(shoot = "") {
     const dlg = inquiryDialog;
     if (!dlg || dlg.open) return !!dlg;
     const form = $(".inquiry-form", dlg), thanks = $(".inquiry-thanks", dlg), oops = $(".inquiry-error", dlg);
     if (form && thanks && !thanks.hidden) { thanks.hidden = true; form.hidden = false; }   // sent before: a fresh form
     if (oops) oops.hidden = true;
+    const pick = form && form.elements.shoot;
+    if (pick && shoot && [...pick.options].some(o => o.value === shoot)) pick.value = shoot;
     dlg._back = document.activeElement;
     dlg.showModal();
     const first = $("input:not([type=hidden]):not([tabindex='-1'])", dlg);
@@ -3192,10 +3164,13 @@
       }
     });
   }
-  // the ? icon by the logo and "book a shoot…" open the inquiry dialog
+  // the ? icon by the logo and "book a shoot…" open the inquiry dialog; "book a shoot…" in the
+  // prices fills in the kind of shoot on the dial
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("[data-open-inquiry]");
-    if (a && openInquiry()) e.preventDefault();
+    if (!a) return;
+    const stage = a.closest(".shoot-stage");
+    if (openInquiry(stage && stage._prices ? stage._prices.kindName : "")) e.preventDefault();
   });
 
   /* ---------- photos page: one full-window section at a time ----------
@@ -3212,7 +3187,7 @@
     for (const sec of sections) {
       const box = $(".intro-text", sec);
       if (box) { sec._decode = createDecoder(box); sec._decode.hide(); continue; }
-      // reviews and pricing: their plain text (not headings, names, prices or buttons) decodes too, faster
+      // reviews: their plain text (not headings or names) decodes too, faster
       const roots = $$(DECODE_TEXT, sec);
       if (roots.length) { sec._decode = createDecoder(sec, SETTINGS.textDecodeMs || 650, 300, { roots, perLine: true }); sec._decode.hide(); }
     }
@@ -3333,7 +3308,6 @@
         const notMine = () => { drag = null; html.classList.remove("is-paging"); };
         if (page && page.reelLayer && page.reelLayer.querySelector(".reel-row.is-dragging")) { notMine(); return; }   // it's dragging the reel
         if (pager.querySelector(".dial.is-dragging")) { notMine(); return; }   // ...or turning the dial
-        if (pager.querySelector(".price-grid.is-dragging")) { notMine(); return; }   // ...or the row of price cards
         drag.moved = true;
         anim = null;
         blur(0);
@@ -3428,7 +3402,7 @@
     const api = {
       goTo,
       offset: () => y,
-      reset() { anim = null; blur(0); fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
+      reset() { anim = null; blur(0); fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); for (const s of $$(".shoot-stage", pager)) if (s._prices) s._prices.close(); setIndex(0); y = 0; apply(); },
       resize() { anim = null; blur(0); y = index * H(); apply(); },
     };
     pager._pager = api;
@@ -3452,6 +3426,11 @@
     if (!page || !sec) return;
     if (!page.pager) { page.wantSection = sec; return; }
     if (sec === "inquire") { openInquiry(); return; }     // the inquiry form is a dialog now
+    if (sec === "pricing") {                    // the prices are on "what I shoot" now: open them there
+      const stage = $(".shoot-stage", page.body);
+      if (stage && stage._prices) stage._prices.open();
+      sec = "shoot";
+    }
     const secs = $$(".pager > .snap-section", page.body);
     const k = secs.findIndex(s => s.id === "section-" + sec);
     if (k > 0) page.pager.goTo(k, { instant: true });

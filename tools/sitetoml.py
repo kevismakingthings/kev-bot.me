@@ -78,7 +78,7 @@ SECTIONS = [
         F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 950),
         F("section_blur_px", "number", "Section motion blur", "  the most blur while sliding to the next section (more when skipping several; 0 = none)", 1.4),
         F("about_type_ms", "ms", "About me typing", "  the about me text typing itself out", 2000),
-        F("text_decode_ms", "ms", "Reviews / pricing text", "  reviews and pricing: their text decoding, every line at once", 650),
+        F("text_decode_ms", "ms", "Reviews / prices text", "  reviews and prices: their text decoding, every line at once", 650),
         F("dial_rest_ms", "ms", "Dial rest", "what-I-shoot dial: how long it rests on each item", 2800),
         F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
         F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),
@@ -236,16 +236,19 @@ PAGE_FIELDS = {
         F("popup_glitch_s", "number", "Glitches", "on average, seconds between one photo's glitches (0 = never)", 15, step=1),
         F("popup_flip_s", "number", "Phones: swap", "phones: seconds between glitches that swap the big photo with a small one", 4, step=0.5),
         F("popup_feature_size", "number", "Featured photo's size", "the featured one (feature = true): its height beside the heading, in heading letters", 1.3, step=0.05),
+        F("more_photos_label", "text", "More photos badge", 'what I shoot: a badge at the top left with the Pic-Time icon, linking to portfolio_url; pointing at it shows this ("" hides it)',
+          "More photos here!", blank_before=True),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
           blank_before=True, above_note="The page is full-window sections you scroll (or swipe) between, each snapping into place: the\n"
-                                        "reel, what I shoot, reviews, pricing and about me. A dot for each, at the top right. (The inquiry form pops up as a window.)"),
+                                        "reel, what I shoot (with the prices), reviews and about me. A dot for each, at the top right. (The inquiry form pops up as a window.)"),
         F("services", "services", "What you shoot (the dial)", "", [],
           above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
-                     "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
+                     "photo_mobile (optional) is shown instead on phones, and on tablets held upright.\n"
+                     "pricing = the name of the price card ([[pages.pricing]], below) the badge under the dial shows for it.",
           help="The dial in the what-I-shoot section, in order. Each one's photo fills the section while it's in the middle. "
                "Each kind can have a second photo for phones (and tablets held upright), which have a tall screen: "
-               "a tall photo usually fits better there."),
-        F("reviews_heading", "text", "Reviews section's name", "testimonials, between what I shoot and pricing; shown by its dot", "kind words",
+               "a tall photo usually fits better there. Its prices: the card (below) that the badge slides out for it."),
+        F("reviews_heading", "text", "Reviews section's name", "testimonials, after what I shoot; shown by its dot", "kind words",
           blank_before=True),
         F("reviews_intro", "longtext", "Reviews intro", "", rows=2, help=TEXT_HELP),
         F("reviews", "reviews", "Reviews", "", [],
@@ -255,10 +258,11 @@ PAGE_FIELDS = {
           help="Copy them from your Google Business Profile (Reviews). Only the ones with 5 stars are shown. No reviews: no section."),
         F("reviews_link", "text", "All reviews link", 'a link under the quotes, e.g. your Google reviews ("" = none)'),
         F("reviews_link_label", "text", "Its text", "", "read more on Google"),
-        F("pricing_heading", "text", "Pricing section's name", "", "pricing", blank_before=True),
-        F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
+        F("pricing_heading", "text", "Prices' name", "what screen readers call the prices", "pricing", blank_before=True),
+        F("pricing_intro", "longtext", "Pricing intro", "optional small print under every kind of shoot's prices", rows=3, help=TEXT_HELP),
         F("pricing", "pricing", "Price list", "", [],
-          help="Each group is one card: a name, a short note, and rows of what it is and what it costs."),
+          help="Each group is one card: a name, a short note, and rows of what it is and what it costs. Each kind of shoot "
+               "above picks the card it shows. The badge under the dial shows the lowest price on the card of the kind of shoot in the middle."),
         F("pricing_notes", "lines", "Fine print", "", [], help="Short notes (deposits, travel…), shown at the bottom of the inquiry form, under \"Good to know\"."),
         F("cta_phone", "text", "Business phone", 'left of the logo, and on order tracking ("" hides it)', blank_before=True,
           help="Shown left of the logo in the first section (tap to call) and on the order-tracking page. "
@@ -268,7 +272,7 @@ PAGE_FIELDS = {
                "and the address shown if the form fails and on the order-tracking page. Leave it out to use your "
                "site email; empty hides it."),
         F("cta_subject", "text", "Email subject", "the subject those emails start with"),
-        F("inquiry_heading", "text", "Inquiry form's title", 'a pop-up window with a form to book a shoot; also its title and the button under pricing ("" = no form)', "book a shoot",
+        F("inquiry_heading", "text", "Inquiry form's title", 'a pop-up window with a form to book a shoot; also its title and the button with the prices ("" = no form)', "book a shoot",
           blank_before=True,
           help="The last section: a form for booking a shoot (name, email, phone, kind of shoot, date, where, and a "
                "message). What people send lands in Netlify (Forms, in the site's dashboard), which can email each one "
@@ -514,7 +518,7 @@ def dump(data):
                     emit_fields(out, sec, SECTION_FIELDS, indent="  ")
             prices = p.get("pricing")   # photos page price cards: [[pages.pricing]] blocks
             if isinstance(prices, list) and prices and all(isinstance(x, dict) for x in prices):
-                out.extend(["", "  # Price list: each [[pages.pricing]] block is one card;",
+                out.extend(["", "  # Price list: each [[pages.pricing]] block is one card (services, above, pick theirs by name);",
                             '  # items = rows of ["what it is", "price"].'])
                 for g in prices:
                     out.extend(["", "  [[pages.pricing]]"])

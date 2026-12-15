@@ -37,8 +37,8 @@ test("typing in the inquiry dialog doesn't move the page behind it", async ({ pa
 test("the dots go to their sections", async ({ page }) => {
   await openPhotos(page);
   const dots = page.locator(".pager-dot");
-  const ids = ["section-shots", "section-shoot", "section-reviews", "section-pricing", "section-about"];
-  for (const k of [2, 4, 1, 0]) {
+  const ids = ["section-shots", "section-shoot", "section-reviews", "section-about"];
+  for (const k of [2, 3, 1, 0]) {
     await dots.nth(k).click();
     await settle(page);
     expect(await current(page)).toBe(ids[k]);
@@ -64,9 +64,9 @@ const steady = (frames, k) => {
 };
 
 for (const [name, from, to, sel] of [
-  ["the header (email, phone, icons)", "pricing", 0, "#section-shots .hero-contact"],
+  ["the header (email, phone, icons)", "about", 0, "#section-shots .hero-contact"],
   ["the header icons", "shoot", 0, "#section-shots .hero-icons"],
-  ['"what I shoot"', "pricing", 1, ".dial-heading"],
+  ['"what I shoot"', "reviews", 1, ".dial-heading"],
   ['"what I shoot" (from the top)', "shots", 1, ".dial-heading"],
 ]) {
   test(`${name} doesn't jump when its section arrives (dot press)`, async ({ page }) => {

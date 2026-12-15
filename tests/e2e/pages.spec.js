@@ -9,7 +9,7 @@ for (const path of ["/", "/#about", "/#music", "/#kbsp", "/about/", "/music/", "
   });
 }
 
-for (const section of ["shots", "shoot", "reviews", "pricing", "about"]) {
+for (const section of ["shots", "shoot", "reviews", "about"]) {
   test(`deep link /#kbsp/${section} opens that section`, async ({ page }) => {
     await openPhotos(page, section);
     expect(await current(page)).toBe(`section-${section}`);

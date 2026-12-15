@@ -14,11 +14,11 @@ test("the heading reads about kev, with no card behind the text", async ({ page 
 });
 
 test("the blurb types in on arrival and out on leaving", async ({ page }) => {
-  await openPhotos(page, "pricing");
+  await openPhotos(page, "reviews");
   let s = await typing(page);
   expect(s.n).toBeGreaterThan(20);
   expect(s.off, "hidden before you get there").toBe(s.n);
-  await page.locator(".pager-dot").nth(4).click();
+  await page.locator(".pager-dot").nth(3).click();
   await page.waitForTimeout(150);
   s = await typing(page);
   expect(s.off, "still typing a moment after arriving").toBeGreaterThan(0);
@@ -26,14 +26,14 @@ test("the blurb types in on arrival and out on leaving", async ({ page }) => {
   await expect.poll(async () => (await typing(page)).off, { timeout: 10_000 }).toBe(0);
   // screen readers get the plain text
   await expect(page.locator("#section-about .intro-text + .sr-only")).toContainText(/\w{4,}/);
-  await page.locator(".pager-dot").nth(3).click();
+  await page.locator(".pager-dot").nth(2).click();
   await expect.poll(async () => (await typing(page)).off, { timeout: 5000 }).toBe(s.n);
 });
 
 test("the pop-up photos keep clear of the text, the heading and the logo", async ({ page }, info) => {
   test.skip(kind(info).phone, "phones show one photo instead");
-  for (const from of ["", "pricing"]) {                 // (straight there, and sliding in)
-    if (from) { await openPhotos(page, from); await page.locator(".pager-dot").nth(4).click(); }
+  for (const from of ["", "reviews"]) {                 // (straight there, and sliding in)
+    if (from) { await openPhotos(page, from); await page.locator(".pager-dot").nth(3).click(); }
     else await openPhotos(page, "about");
     await page.waitForTimeout(3000);
     const clash = await page.evaluate(() => {

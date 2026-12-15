@@ -827,7 +827,7 @@ html:not(.js) #bios { display: none; }
   to   { opacity: 1; scale: 1; translate: 0 0; }
 }
 
-/* ---------- photos page: four full-window sections (reel, what I shoot, pricing, about me) ----------
+/* ---------- photos page: four full-window sections (reel, what I shoot, reviews, about me) ----------
    site.js turns the page into a pager (.is-paged): each section fills the window and they
    slide past one at a time; dots at the top right jump between them. Without JavaScript
    the sections simply follow each other. */
@@ -843,8 +843,8 @@ html:not(.js) #bios { display: none; }
 /* light text for the dark backgrounds (going back to a light color? delete this block) */
 .has-full-reel .win-body { --ink: #f1e9e1; color: var(--ink); }
 .has-full-reel .hero-icon:hover, .has-full-reel .hero-icon:focus-visible { background: rgba(255, 255, 255, .1); }
-.has-full-reel .price-intro, .has-full-reel .about-me p { color: #d6ccc2; }
-.has-full-reel .price-card, .has-full-reel .inquiry-dialog { --ink: #161616; color: var(--ink); }   /* (the cards and the inquiry window stay light) */
+.has-full-reel .about-me p { color: #d6ccc2; }
+.has-full-reel .inquiry-dialog { --ink: #161616; color: var(--ink); }   /* (the inquiry window stays light) */
 .win-body.has-pager { overflow: hidden; }
 .pager.is-paged { will-change: transform; }
 .pager.is-paged > .snap-section {
@@ -869,8 +869,8 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
 .pager.is-paged > .snap-section.is-arriving .section-inner > :nth-child(4) { animation-delay: 210ms; }
 @keyframes section-rise { from { opacity: 0; translate: 0 44px; } to { opacity: 1; translate: 0 0; } }
 /* ...each in its own way: the scrolling text slides in from the right; the shoot photo settles
-   from a slight zoom while the heading drops in and the arrows slide in from the sides; the
-   price cards pop up one after another; the about photo comes from the left and its text from
+   from a slight zoom while the heading drops in, the arrows slide in from the sides and the price
+   badge rises; the about photo comes from the left and its text from
    the right */
 .pager.is-paged > .snap-section.is-arriving .shoot-photos { animation: section-settle 1s cubic-bezier(.16, 1, .3, 1) both; }
 .pager.is-paged > .snap-section.is-arriving .dial-heading { animation: section-drop-t var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 120ms both; }
@@ -884,24 +884,17 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
 .pager.is-paged > .snap-section.is-arriving .dial { animation-delay: 60ms; }
 .pager.is-paged > .snap-section.is-arriving .dial-turn.is-prev { animation: dial-turn-in-r var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 200ms both; }
 .pager.is-paged > .snap-section.is-arriving .dial-turn.is-next { animation: dial-turn-in-l var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 200ms both; }
-.pager.is-paged > .snap-section.is-arriving .section-inner > .price-grid { animation: none; }
-.pager.is-paged > .snap-section.is-arriving .price-card { animation: card-pop .6s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(120ms + var(--n, 0) * 90ms); }
-.price-card:nth-child(2) { --n: 1; } .price-card:nth-child(3) { --n: 2; } .price-card:nth-child(4) { --n: 3; }
-.price-card:nth-child(5) { --n: 4; } .price-card:nth-child(6) { --n: 5; }
-.pager.is-paged > .snap-section.is-arriving .section-inner > .price-fine { animation-delay: 520ms; }
 .pager.is-paged > .snap-section.is-arriving .section-inner > .about-me { animation: none; }
 .pager.is-paged > .snap-section.is-arriving .about-me > div > :first-child { animation: section-slide-right .8s cubic-bezier(.16, 1, .3, 1) both; }
 /* (its text types itself out instead: site.js) */
 @keyframes section-slide-left { from { opacity: 0; translate: 48px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes section-slide-right { from { opacity: 0; translate: -48px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes section-drop { from { opacity: 0; translate: 0 -24px; } to { opacity: 1; translate: 0 0; } }
-@keyframes price-open { from { opacity: 0; transform: translateY(-10px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 -20px 0); } }
 @keyframes section-drop-t { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
 @keyframes section-rise-t { from { opacity: 0; transform: translateY(44px); } to { opacity: 1; transform: none; } }
 @keyframes section-settle { from { opacity: .4; scale: 1.08; } to { opacity: 1; scale: 1; } }
 @keyframes dial-turn-in-l { from { opacity: 0; translate: 40px -50%; } to { opacity: .8; translate: 0 -50%; } }   /* (the arrows are centered with translate) */
 @keyframes dial-turn-in-r { from { opacity: 0; translate: -40px -50%; } to { opacity: .8; translate: 0 -50%; } }
-@keyframes card-pop { from { opacity: 0; translate: 0 28px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
 
 /* the dots: one per section, top right */
 .pager-dots { display: none; }
@@ -1467,131 +1460,167 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   .review-text { font-size: 14.5px; line-height: 1.5; }
 }
 
-/* pricing: one card per kind of shoot */
-.price-intro { max-width: 44rem; margin: 0 0 1.5rem; color: #444; font-size: 15px; line-height: 1.6; }
-/* all the cards in one row in a wide window, two by two in a narrower one, one under another on phones */
-.price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 14px; align-items: start; }
-@container win (min-width: 481px) { .price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container win (min-width: 900px) { .price-grid { grid-template-columns: repeat(min(var(--cards, 3), 4), minmax(0, 1fr)); } }
-/* pricing that doesn't fit the window: the cards in one row that scrolls (and drags) sideways,
-   snapping to a card; its edges fade where there are more (site.js: initFit, initPriceStrip) */
-.price-grid.is-strip {
-  display: flex; align-items: flex-start; gap: 14px;
-  overflow: auto hidden; overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory; scroll-padding-inline: 2px;
-  padding: 2px 2px 12px; margin: 0 -2px;
-  touch-action: pan-x pinch-zoom; cursor: grab;
-  scrollbar-width: thin;
-  --fade-l: 0px; --fade-r: 0px;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-}
-.price-grid.is-strip.can-left { --fade-l: 36px; }
-.price-grid.is-strip.can-right { --fade-r: 36px; }
-.price-grid.is-strip > .price-card { flex: 0 0 clamp(14rem, 30cqi, 18.5rem); scroll-snap-align: start; }
-.price-grid.is-strip.is-dragging { cursor: grabbing; scroll-snap-type: none; -webkit-user-select: none; user-select: none; }
-.price-card {
-  container-type: inline-size;
-  padding: 16px 18px 12px;
-  border: 1px solid #b9b8ad;
-  border-top: 4px solid var(--select);
-  border-radius: 4px;
-  background: linear-gradient(180deg, #fff, #f6f5ef);
-}
-.price-card h3 { margin: 0 0 4px; font: 700 21px/1.2 var(--font-title); color: #0a2a7c; }
-/* the card's name is a button that folds the card on phones (site.js: initPricing); wider, it is just the heading */
-.price-toggle { all: unset; display: block; width: 100%; box-sizing: border-box; font: inherit; color: inherit; }
-.price-toggle:disabled { cursor: auto; }
-.price-peek, .price-fine > .price-toggle { display: none; }
-@container win (max-width: 480px) {      /* phones: every card folds to one row, name and first price; a tap opens it */
-  .pricing-inner .price-intro { margin: 0 0 .8rem; font-size: 14px; line-height: 1.5; }
-  .pricing-inner .price-grid { grid-template-columns: minmax(0, 1fr); gap: 7px; }
-  .pricing-inner .price-card { padding: 0 14px; }
-  .pricing-inner .price-card h3 { margin: 0; font-size: 18px; }
-  .price-toggle { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .pricing-inner .price-fine { margin-top: 10px; }
-  .pricing-inner .price-fine > .price-toggle { display: flex; padding: 4px 0; font-size: 14px; color: #555; }
-  .price-fine > .price-toggle::after { width: 5px; height: 5px; border-color: #555; }
-  .price-fine .price-notes { margin: 6px 0 0; font-size: 13px; line-height: 1.45; }
-  .price-toggle:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
-  .price-name { flex: 1; min-width: 0; }
-  .price-peek { display: inline; font: 700 15px/1.2 var(--font-title); color: var(--select); white-space: nowrap; }
-  .price-toggle::after {
-    content: ""; flex: none; align-self: center; width: 7px; height: 7px; margin: 0 2px 4px 2px;
-    border: solid #0a2a7c; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .45s cubic-bezier(.2, .8, .3, 1);
-  }
-  .is-open > .price-toggle::after, .is-open > h3 > .price-toggle::after { transform: translateY(3px) rotate(-135deg); }
-  .price-card.is-open .price-peek { visibility: hidden; }
-  /* (shown and hidden outright, with a short fade-down as it opens: an unfolding height
-     transition doesn't open at all in Safari) */
-  .price-body { display: none; }
-  .is-open > .price-body { display: block; animation: price-open .55s cubic-bezier(.2, .8, .3, 1) both; }
-  .price-inner > .price-rows { padding-bottom: 5px; }
-  .pricing-inner .price-note { margin: -3px 0 4px; font-size: 13px; }
-  .pricing-inner .price-rows div { padding: 5px 0; }
-  .pricing-inner h2 { margin-bottom: .3rem; }
-}
-@media (max-height: 700px) {             /* small phones: a smaller intro, so the folded cards fit */
-  @container win (max-width: 480px) { .pricing-inner .price-intro { font-size: 13px; line-height: 1.4; } }
-}
-.price-note { margin: 0 0 10px; color: #555; font-size: 14px; line-height: 1.45; }
-.price-rows { margin: 0; }
-.price-rows div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px dotted #c9c7bb; }
-.price-rows dt { font-size: 15px; }
-.price-rows dd { margin: 0; font: 700 16px/1.2 var(--font-title); color: var(--select); white-space: nowrap; }
-@container (max-width: 14.5rem) {        /* a narrow card: each price under its label */
-  .price-rows div { flex-direction: column; align-items: flex-start; gap: 2px; }
-}
-.price-notes { margin: 1.5rem 0 0; padding-left: 1.2em; color: #555; font-size: 14px; line-height: 1.55; }
-.price-notes li + li { margin-top: 4px; }
-/* reviews and pricing: their plain text in the about blurb's code font (and it decodes as it
-   arrives: site.js). Headings, names, prices and buttons keep their own fonts. */
-.review-text, .review-shoot, .price-intro, .price-note, .price-rows dt, .price-notes { font-family: var(--font-intro); letter-spacing: 0; }
-/* (a monospaced face runs wide: a touch smaller than the text it replaced) */
-.pricing-inner .price-intro { font-size: 14px; line-height: 1.6; }
-.pricing-inner .price-note { font-size: 13px; }
-.pricing-inner .price-rows dt { font-size: 14px; }
-.pricing-inner .price-notes { font-size: 13px; line-height: 1.55; }
-.review-text { font-size: 14.5px; }
+/* the reviews' plain text in the about blurb's code font (and it decodes as it arrives: site.js) */
+.review-text, .review-shoot { font-family: var(--font-intro); letter-spacing: 0; }
+.review-text { font-size: 14.5px; }      /* (a monospaced face runs wide: a touch smaller than the text it replaced) */
 .review-shoot { font-size: 12.5px; }
-@media (max-height: 820px) {
-  .pricing-inner .price-intro { font-size: 13px; }
-  .pricing-inner .price-note, .pricing-inner .price-rows dt { font-size: 12.5px; }
-  .pricing-inner .price-notes { font-size: 12px; line-height: 1.45; }
-}
-@media (max-height: 820px) {          /* short screens (laptops): tighter, so the whole price list fits */
-  .pricing-inner h2 { font-size: 28px; margin-bottom: .35rem; }
-  .price-intro { margin: 0 0 .8rem; }
-  .price-card { padding: 12px 14px 8px; }
-  .price-card h3 { font-size: 19px; }
-  .price-note { margin-bottom: 6px; font-size: 13px; }
-  .price-rows div { padding: 5px 0; }
-  .price-rows dt { font-size: 14px; }
-  .price-rows dd { font-size: 15px; }
-  .price-notes { margin-top: .9rem; font-size: 13px; line-height: 1.45; }
-}
 
-.pricing-inner {
+/* what I shoot: a small badge at the top left linking to the Pic-Time portfolio. Just the camera
+   icon (Pic-Time's, drawn white); pointing at it (or keyboard focus) slides out "More photos here!" */
+a.more-photos {                             /* (a.: over the page's link color) */
+  position: absolute;
+  left: clamp(10px, 1.6vw, 24px);
+  top: clamp(10px, 1.6vw, 24px);
+  z-index: 6;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100%;
-  max-width: calc(66rem * var(--fit, 1));
-  margin: 0 auto;
-  padding: clamp(1.5rem, 5vh, 3.5rem) 56px clamp(1.5rem, 5vh, 3.5rem) 24px;
+  align-items: center;
+  padding: .35em;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 999px;
+  background: rgba(17, 16, 17, .55);
+  color: #fff;
+  font: 400 clamp(13px, calc(7px + .4vw), 18px)/1.2 var(--font-intro);
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transition: background .25s, border-color .25s;
 }
+.more-photos img { display: block; flex: none; width: 1.9em; height: 1.9em; }   /* (pic-time.png: white lines on transparent) */
+.more-text {                                /* (the label's width opens from nothing: a 0fr → 1fr grid column) */
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns .35s cubic-bezier(.2, .8, .3, 1), opacity .25s ease-out;
+}
+.more-text > span { min-width: 0; overflow: hidden; }
+.more-text > span::before, .more-text > span::after { content: ""; display: inline-block; width: .45em; }   /* (gaps around the text, hidden with it) */
+.more-text > span::after { width: .3em; }
+.more-photos:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.more-photos:focus-visible .more-text { grid-template-columns: 1fr; opacity: 1; }
+@media (hover: hover) {
+  .more-photos:hover { background: rgba(17, 16, 17, .8); border-color: rgba(255, 255, 255, .6); }
+  .more-photos:hover .more-text { grid-template-columns: 1fr; opacity: 1; }
+}
+.has-prices-open .more-photos { opacity: .5; }
+.pager.is-paged > .snap-section.is-arriving .more-photos { animation: section-slide-right var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 250ms both; }
 
-/* a big window: reviews and pricing are scaled up to fill it (site.js: initFit sets --fit) */
-.pricing-inner > *, .reviews-inner > * { zoom: var(--fit, 1); }
+/* the prices, on the what-I-shoot photo (site.js: initPrices): a badge under the dial, "from $X"
+   and a caret; pressing it slides up a dark card with the details for the kind of shoot in the
+   middle of the dial, above the dial's heading, and the photo dims behind it. All in the code
+   font, so nothing shifts while it decodes. Sizes are in em: it all grows with the window from
+   the drawer's font size. (site.js: startDial measures --under-rim and --card-bottom.) */
+.price-drawer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  font: 400 clamp(14px, calc(8px + .45vw), 21px)/1.5 var(--font-intro);
+  color: #fff;
+  pointer-events: none;
+}
+.price-badge {                              /* centered in the room under the rim (with margins, not translate: it rises in on arrival) */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  width: fit-content;
+  height: var(--under-rim, 64px);
+  margin: 0 auto;
+  padding: 0 .5em;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15em;
+  line-height: 1.2;
+  text-shadow: 0 0 1px #000, 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .9), 0 0 16px rgba(0, 0, 0, .7);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.px-caret { flex: none; width: .9em; height: .5em; fill: currentColor; shape-rendering: crispEdges; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+@media (hover: hover) { .price-drawer:not(.is-open) .price-badge:hover .px-caret { transform: translateY(-.25em); } }
+.price-badge:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+.price-drawer.is-open .px-caret { transform: scaleY(-1); }
+.price-label:not(.is-shown) { display: none; }
+.price-drawer .dc.is-scr { color: #d8f0a0; }
+.pager.is-paged > .snap-section.is-arriving .price-badge { animation: section-rise var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 200ms both; }
+/* the photo dims while the card is up (the dial and the card stay bright) */
+.shoot-photos { transition: filter .45s ease-out; }
+.has-prices-open .shoot-photos { filter: brightness(.35) saturate(.7); }
+.price-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--card-bottom, 200px);
+  box-sizing: border-box;
+  width: min(26em, calc(100% - 32px));
+  max-height: calc(100% - var(--card-bottom, 200px) - 16px);
+  margin: 0 auto;
+  padding: 1.1em 1.3em 1.2em;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 6px;
+  background: rgba(17, 16, 17, .9);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, .55);
+  pointer-events: auto;
+}
+.price-panel.is-scroll { touch-action: pan-y; }
+.price-drawer.is-live .price-panel {
+  visibility: hidden;                       /* (closed: out of the tab order too) */
+  opacity: 0;
+  transform: translateY(3em);
+  transition: transform .35s cubic-bezier(.5, 0, .75, 0), opacity .3s ease-in, visibility 0s linear .35s;
+}
+.price-drawer.is-live.is-open .price-panel {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: transform .5s cubic-bezier(.16, 1, .3, 1), opacity .3s ease-out, visibility 0s;
+}
+/* every kind's details sit in the same spot, so the card doesn't jump as the dial turns */
+.price-drawer.is-live .price-kinds { display: grid; }
+.price-drawer.is-live .price-kind { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.price-drawer.is-live.is-open .price-kind.is-shown { visibility: visible; }
+.price-kind h3 { margin: 0 0 .25em; font: inherit; font-size: 1.2em; line-height: 1.25; }
+.price-note { margin: 0 0 .6em; color: #c9c2ba; line-height: 1.45; }
+.price-rows { margin: 0; }
+.price-rows div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1ch; padding: .45em 0; border-top: 1px dotted rgba(255, 255, 255, .22); }
+.price-rows dd { margin: 0; color: #d8f0a0; white-space: nowrap; }
+.price-intro { margin: .5em 0 0; color: #a9a29a; font-size: .9em; }
+@container win (max-width: 480px) { .price-drawer { font-size: 13px; } }   /* phones: most prices fit beside their label */
+.price-book { margin: 1em 0 0; }
+.price-book a {                             /* a plain white outline that glows when pointed at */
+  display: inline-block;
+  padding: .5em 1.2em;
+  border: 1px solid #fff;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  transition: box-shadow .25s ease-out, text-shadow .25s ease-out;
+}
+.price-book a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (hover: hover) {
+  .price-book a:hover {
+    box-shadow: 0 0 6px rgba(255, 255, 255, .9), 0 0 20px rgba(255, 255, 255, .6), inset 0 0 10px rgba(255, 255, 255, .35);
+    text-shadow: 0 0 8px rgba(255, 255, 255, .9);
+  }
+}
+html:not(.js) .price-drawer { position: relative; inset: auto; padding: 0 24px 24px; }
+html:not(.js) .price-panel { position: static; width: auto; max-height: none; }
+html:not(.js) .price-badge { display: none; }
+html:not(.js) .price-kind + .price-kind { margin-top: 1.2em; }
+
+/* a big window: the reviews are scaled up to fill it (site.js: initFit sets --fit) */
+.reviews-inner > * { zoom: var(--fit, 1); }
 
 /* room under the logo floating at the window's top left */
 .has-full-reel .reviews-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
-.has-full-reel .pricing-inner { padding-top: calc(var(--head-h, 60px) + 20px); padding-bottom: clamp(1rem, 3vh, 2rem); }
-
-/* "book a shoot…" under pricing opens the inquiry dialog */
-.pricing-book { margin: 1.1rem 0 0; }
-.pricing-book .btn { padding: 8px 24px; font-size: 15px; }
-
 /* ==========================================================
    INQUIRY DIALOG: a Windows XP form dialog over the photos page
    (site.js opens it with showModal; without JavaScript it shows at the page's end)
@@ -1806,7 +1835,7 @@ html:not(.js) .inquiry-dialog { display: flex; position: static; margin: 24px au
   .shoot-stage { height: clamp(320px, 58vh, 460px); }
 }
 @container win (max-width: 480px) {
-  .pricing-inner, .reviews-inner { padding-left: 16px; padding-right: 40px; }
+  .reviews-inner { padding-left: 16px; padding-right: 40px; }
   .about-me { padding-left: 16px; padding-right: 40px; }
   .about-me p, .intro-box p:first-child { font-size: 16.5px; line-height: 1.65; }
   .about-me .intro-text p, .about-me .intro-text p:first-child { font-size: 15px; line-height: 1.7; }
@@ -1889,7 +1918,7 @@ html:not(.js) .inquiry-dialog { display: flex; position: static; margin: 24px au
 @media (prefers-reduced-motion: reduce) {
   .shoot-photo.is-entering, .shoot-photo.is-leaving { animation: none; }
   .pager.is-paged > .snap-section.is-arriving * { animation: none !important; }
-  .is-open > .price-body { animation: none; }
+  .px-caret, .shoot-photos, .price-book a, .more-text, .price-drawer.is-live .price-panel, .price-drawer.is-live.is-open .price-panel { transition: none; }
   .reel.is-entering .reel-track > .ph { animation: none; }
   .sticker-layer.is-in .page-sticker, .sticker-layer.is-in.is-above .page-sticker { animation: sticker-fade .2s linear both; }
   .sticker-layer.is-out .page-sticker, .sticker-layer.is-out.is-above .page-sticker { animation: sticker-fade .15s linear reverse both; }

@@ -136,8 +136,9 @@ ITALIC_RE = re.compile(r"(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])", re.
 
 
 # a right arrow drawn in pixels (matches the pixel font); screen readers hear "to"
-PIXEL_ARROW = ('<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false">'
-               '<path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg><span class="sr-only">to</span>')
+PIXEL_ARROW_ONLY = ('<svg class="px-arrow" viewBox="0 0 9 7" aria-hidden="true" focusable="false">'
+                    '<path d="M5 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-5v-1h5z"/></svg>')
+PIXEL_ARROW = PIXEL_ARROW_ONLY + '<span class="sr-only">to</span>'
 
 
 def pixel_arrows(s):
@@ -453,7 +454,7 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
+                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "more_photos_label", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
                      "reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
@@ -716,12 +717,14 @@ def read_page(sec, images, notes, site):
             img = images.photo(ref, sv.where) if ref else None
             mref = sv.get("photo_mobile", "")     # optional: a different photo on phones (and tablets held upright)
             mimg = images.photo(mref, sv.where) if mref else None
-            p["services"].append({"name": name, "photo": img, "ref": ref, "mobile": mimg})
+            p["services"].append({"name": name, "photo": img, "ref": ref, "mobile": mimg,
+                                  "pricing": sv.get("pricing", "").strip()})   # the price card it goes with
             sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
         p["hero_title"] = sec.get("hero_title", "shots")
         p["portfolio_label"] = sec.get("portfolio_label", "portfolio").strip()
         p["portfolio_url"] = sec.get("portfolio_url", "").strip()
+        p["more_photos_label"] = sec.get("more_photos_label", "More photos here!").strip()
         p["instagram_label"] = sec.get("instagram_label", "instagram").strip()
         p["book_label"] = sec.get("book_label", "Contact me / Book a Shoot").strip()
         p["instagram_url"] = sec.get("instagram_url", "").strip()
@@ -757,6 +760,10 @@ def read_page(sec, images, notes, site):
                 rows = []
             p["pricing"].append({"name": ps.get("name", "", required=True), "note": ps.get("note", ""), "items": rows})
             ps.finish()
+        cards = {g["name"].strip().lower() for g in p["pricing"]}
+        for s in p["services"]:
+            if s["pricing"] and s["pricing"].lower() not in cards:
+                notes.warn(f'{where}: "{s["name"]}" uses the price card "{s["pricing"]}", but there\'s no card with that name, so it shows no prices.')
         p["pricing_notes"] = sec.get("pricing_notes", [], "texts")
         p["ask"] = sec.get("ask", "")
         p["ask_subject"] = sec.get("ask_subject", "")
@@ -1078,7 +1085,7 @@ def page_content(p):
         lines.append(f'<a href="tel:{esc(tel)}">{esc(p["cta_phone"])}</a>')
     hero_contact = ("\n            <address class=\"hero-contact\">" + "".join(lines) + "</address>") if lines else ""
 
-    # four full-window sections, one after another: the reel, what I shoot, pricing, about me.
+    # four full-window sections, one after another: the reel, what I shoot (with the prices), reviews, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
     # without JavaScript they simply follow each other.
     sections = []
@@ -1118,7 +1125,7 @@ def page_content(p):
               <ul class="dial-list">
 {items}
               </ul>
-            </div>
+            </div>{more_photos(p)}{price_drawer(p, form_on)}
           </div>'''))
     if p["reviews"]:
         stars = '<span class="review-stars" aria-label="5 out of 5 stars">' + "★" * 5 + "</span>"
@@ -1139,31 +1146,6 @@ def page_content(p):
 {chr(10).join(quotes)}
             </div>{more}
           </div>'''))
-    if p["pricing"]:
-        cards = []
-        for j, g in enumerate(p["pricing"]):
-            items = [(a, b) for a, b in g["items"] if a.strip() or b.strip()]
-            rows = "".join(f'<div><dt>{inline(a)}</dt><dd>{inline(b)}</dd></div>' for a, b in items)
-            note = f'\n                  <p class="price-note">{inline(g["note"])}</p>' if g["note"] else ""
-            # on phones each card folds to its name and first price; a tap opens it (site.js: initPricing)
-            first = next((b for a, b in items if b.strip()), "")
-            peek = f'<span class="price-peek">{inline(first)}</span>' if first else ""
-            body_id = f'price-{p["id"]}-{j + 1}'
-            cards.append(f'''              <article class="price-card">
-                <h3><button class="price-toggle" type="button" aria-expanded="false" aria-controls="{body_id}"><span class="price-name">{inline(g["name"])}</span>{peek}</button></h3>
-                <div class="price-body" id="{body_id}"><div class="price-inner">{note}
-                  <dl class="price-rows">{rows}</dl>
-                </div></div>
-              </article>''')
-        intro = f'\n            <p class="price-intro">{inline(p["pricing_intro"])}</p>' if p["pricing_intro"].strip() else ""
-        book = (f'\n            <p class="pricing-book"><a class="btn" href="#inquiry" data-open-inquiry>{esc(p["inquiry_heading"])}…</a></p>'
-                if form_on else "")
-        sections.append(("pricing", p["pricing_heading"], f'''<div class="section-inner pricing-inner">
-            <h2>{inline(p["pricing_heading"])}</h2>{intro}
-            <div class="price-grid" style="--cards: {len(cards)}">
-{chr(10).join(cards)}
-            </div>{book}
-          </div>'''))
     popups = ""
     if p["popups"]:                            # site.js lifts them out of the window, all around it
         cfg = esc(json.dumps(p["popup_cfg"], separators=(",", ":")))
@@ -1180,7 +1162,7 @@ def page_content(p):
             </div>{popups}
           </div>'''))
     # the inquiry form is no longer a section: an XP-style dialog that pops up over the page
-    # (the ? icon, the "book a shoot" button under pricing, or a #kbsp/inquire link opens it)
+    # (the ? icon, the "book a shoot" button with the prices, or a #kbsp/inquire link opens it)
     dialog = ("\n" + inquiry_form(p)) if form_on else ""
     body = "\n".join(
         f'        <section class="snap-section {key}-section" id="section-{key}" data-title="{esc(title)}" aria-label="{esc(title)}">\n'
@@ -1208,6 +1190,63 @@ HERO_ICONS = {   # the photos page's icons beside the logo: simple line icons (2
     "book": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/>'
             '<path d="M9.3 9.4a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4"/><circle class="dot" cx="12" cy="17.3" r="1.15"/></svg>',
 }
+
+
+AMOUNT_RE = re.compile(r"\$\s*(\d[\d,]*(?:\.\d+)?)")
+
+
+def lowest_price(rows):
+    """The lowest $ amount in some price rows: (the number, "$150" as written, the whole price), or None."""
+    found = [(float(m.group(1).replace(",", "")), "$" + m.group(1), b.strip()) for a, b in rows for m in AMOUNT_RE.finditer(b)]
+    return min(found, key=lambda f: f[0]) if found else None
+
+
+def more_photos(p):
+    """What I shoot: a small badge at the top left linking to the portfolio (portfolio_url, in a new
+    tab): Pic-Time's camera icon, and pointing at it slides out more_photos_label."""
+    if not (p["portfolio_url"] and p["more_photos_label"]):
+        return ""
+    return ('\n            <a class="more-photos" href="' + esc(p["portfolio_url"]) + '" target="_blank" rel="noopener">'
+            '<img src="/assets/img/pic-time.png" alt="" width="48" height="48">'
+            '<span class="more-text"><span>' + esc(p["more_photos_label"]) + '</span></span></a>')
+
+
+def price_drawer(p, form_on):
+    """The prices, on the what-I-shoot photo: a badge under the dial with the lowest price of the kind
+    of shoot in the middle of the dial ("from $1200"), that slides up a card with the details for the kind of shoot in the middle of the dial. Every kind's
+    details are in the page, in the dial's order; site.js (initPrices) shows one at a time."""
+    if not p["pricing"]:
+        return ""
+    cards = {g["name"].strip().lower(): g for g in p["pricing"]}
+    labels = []
+    kinds = []
+    for s in p["services"]:
+        g = cards.get(s["pricing"].lower()) if s["pricing"] else None
+        rows = [(a, b) for a, b in g["items"] if a.strip() or b.strip()] if g else []
+        mine = lowest_price(rows)
+        shown = "" if labels else " is-shown"
+        labels.append(f'<span class="price-label{shown}">{esc(mine[2] if mine else "ask me")}</span>')
+        note = f'\n                  <p class="price-note">{inline(g["note"])}</p>' if g and g["note"].strip() else ""
+        dl = ('\n                  <dl class="price-rows">' + "".join(f"<div><dt>{inline(a)}</dt><dd>{inline(b)}</dd></div>" for a, b in rows)
+              + "</dl>") if rows else ""
+        kinds.append(f'''                <div class="price-kind">
+                  <h3>{inline(s["name"])}</h3>{note}{dl}
+                </div>''')
+    intro = f'\n              <p class="price-intro">{inline(p["pricing_intro"])}</p>' if p["pricing_intro"].strip() else ""
+    book = (f'\n              <p class="price-book"><a href="#inquiry" data-open-inquiry>{esc(p["inquiry_heading"])}…</a></p>'
+            if form_on else "")
+    panel = f'prices-{p["id"]}'
+    caret = ('<svg class="px-caret" viewBox="0 0 9 5" aria-hidden="true" focusable="false">'
+             '<path d="M4 0h1v1h1v1h1v1h1v1h1v1h-2v-1h-1v-1h-1v-1h-1v1h-1v1h-1v1h-2v-1h1v-1h1v-1h1v-1h1z"/></svg>')
+    return f'''
+            <div class="price-drawer">
+              <button class="price-badge" type="button" aria-expanded="false" aria-controls="{panel}">{"".join(labels)}{caret}</button>
+              <div class="price-panel" id="{panel}" role="region" aria-label="{esc(p["pricing_heading"])}">
+                <div class="price-kinds">
+{chr(10).join(kinds)}
+                </div>{intro}{book}
+              </div>
+            </div>'''
 
 
 def inquiry_form(p):

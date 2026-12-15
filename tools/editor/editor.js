@@ -458,12 +458,27 @@
         return el("div", { class: "pick-pair", style: "display:flex;align-items:center;gap:6px;flex:1 1 14rem;min-width:0" },
           el("span", { class: "help", text: label.toLowerCase().replace(" photo", ""), style: "flex:none;width:4.4rem;margin:0" }), t, pick, ...(clear ? [clear] : []));
       };
-      // the name on top, the computer and phone photos under it
+      // which price card shows when it's in the middle of the dial (the list follows the cards below)
+      const price = el("select", { "aria-label": `Shoot ${i + 1} price card` });
+      const fillPrices = () => {
+        const cur = (listAt(path)[i] || {}).pricing || "";
+        const names = listAt([...path.slice(0, -1), "pricing"]).map(g => (g && g.name) || "").filter(Boolean);
+        if (cur && !names.includes(cur)) names.push(cur);
+        price.replaceChildren(el("option", { value: "", text: "no prices" }), ...names.map(x => el("option", { value: x, text: x })));
+        price.value = cur;
+      };
+      fillPrices();
+      price.addEventListener("pointerdown", fillPrices);
+      price.addEventListener("focus", fillPrices);
+      price.addEventListener("change", () => { fix(); setAt([...path, i, "pricing"], price.value || undefined); });
+      // the name on top, the computer and phone photos under it, then its prices
       return el("div", { style: "flex:1;min-width:0;display:grid;gap:6px;padding:6px 0;border-bottom:1px dashed #d8d3c4" },
         name,
         el("div", { style: "display:flex;flex-wrap:wrap;gap:6px 14px" },
           picker("photo", "Computer photo", "Photo…", "Choose the photo shown behind the dial"),
-          picker("photo_mobile", "Phone photo", "same as computer", "Choose a different photo for phones (and tablets held upright)")));
+          picker("photo_mobile", "Phone photo", "same as computer", "Choose a different photo for phones (and tablets held upright)")),
+        el("div", { style: "display:flex;align-items:center;gap:6px" },
+          el("span", { class: "help", text: "prices", style: "flex:none;width:4.4rem;margin:0" }), price));
     }, () => ({ name: "", photo: "" }), "Add a kind of shoot");
   }
 
@@ -732,11 +747,11 @@
         ["Page", [pageGroup, ...extras]],
         ["Background", [group("Background", by(["bg_style", "bg_gray", "bg_orange", "bg_glow", "bg_grain"]), base)]],
         ["1 · Reel", [group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base)]],
-        ["2 · What I shoot", [group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base)]],
+        ["2 · What I shoot", [group("Section 2: what I shoot (the dial)", by(["more_photos_label", "services_heading", "services", "ask", "ask_subject"]), base),
+                               group("Section 2: prices (the badge on the photo)", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base)]],
         ["3 · Reviews", [group("Section 3: reviews", by(["reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label"]), base)]],
-        ["4 · Pricing", [group("Section 4: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base)]],
-        ["5 · About me", [group("Section 5: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
-                          group("Section 5: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base)]],
+        ["4 · About me", [group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
+                          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base)]],
         ["Contact & form", [group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
                             group("Inquiry form (pop-up window)", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base)]],
       ]));
