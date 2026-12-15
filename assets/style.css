@@ -938,6 +938,23 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
 .hero-inner { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding: clamp(12px, 3vh, 32px) 0; }
 .hero-inner .shots-hero { padding-top: 0; }
 .reel-slot { min-height: var(--slot-h, auto); }
+/* a line of text gliding across between the logo and the reel (hero_ticker in site.toml): the
+   opposite way to the reel, to the right. One copy at a time: in from past the left edge, all the
+   way out past the right edge, then round again (site.js sets --ticker-time for an even speed) */
+.hero-ticker {
+  margin: 0 0 var(--ticker-gap, 10px);
+  overflow: hidden;
+  white-space: nowrap;
+  font: 400 var(--ticker-size, 24px)/1.1 var(--font-pixel);
+  color: var(--ink);
+  container-type: inline-size;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.ticker-track { display: inline-block; will-change: transform; animation: ticker-right var(--ticker-time, 14s) linear infinite; }
+@keyframes ticker-right { from { transform: translateX(-100%); } to { transform: translateX(100cqw); } }
+.pager.is-paged > .snap-section.is-arriving .hero-inner > .hero-ticker { animation: section-rise-t var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 80ms both; }
+@media (prefers-reduced-motion: reduce) { .hero-ticker { text-align: center; -webkit-mask-image: none; mask-image: none; } .ticker-track { animation: none; } }
 
 /* the reel, lifted out of its window by site.js into a layer above it (so the window's
    logo and dots can sit over it), clipped to the window's inside */
