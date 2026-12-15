@@ -196,6 +196,7 @@ PAGE_FIELDS = {
         F("book_label", "text", "? icon's name", 'the ? icon opens the inquiry form; shown when you point at it ("" hides it)',
           "Contact me / Book a Shoot"),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
+        F("hero_ticker", "text", "Ticker text", 'a line of text gliding across between the logo and the reel ("" hides it)', ""),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"
                                                          "  photo  file name in originals/ (or a web copy already in assets/img)\n"
                                                          "  alt    what's in the photo; also the photo viewer's title\n"

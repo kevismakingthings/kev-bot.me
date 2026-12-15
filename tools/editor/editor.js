@@ -746,7 +746,7 @@
       main.append(tabbed(`page:${p.id || i}`, [
         ["Page", [pageGroup, ...extras]],
         ["Background", [group("Background", by(["bg_style", "bg_gray", "bg_orange", "bg_glow", "bg_grain"]), base)]],
-        ["1 · Reel", [group("Section 1: logo, icons and photo reel", by(["hero_title", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base)]],
+        ["1 · Reel", [group("Section 1: logo, icons and photo reel", by(["hero_title", "hero_ticker", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base)]],
         ["2 · What I shoot", [group("Section 2: what I shoot (the dial)", by(["more_photos_label", "services_heading", "services", "ask", "ask_subject"]), base),
                                group("Section 2: prices (the badge on the photo)", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base)]],
         ["3 · Reviews", [group("Section 3: reviews", by(["reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label"]), base)]],

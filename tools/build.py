@@ -454,7 +454,7 @@ PAGE_TYPES = ("essay", "article", "photos", "message")
 OTHER_LAYOUT_KEYS = {"cover", "cover_alt", "heading", "text", "sections", "logo", "logo_alt", "reel", "reel_speed",
                      "intro_photo", "intro_photo_alt", "intro_heading", "intro_text", "intro_outline", "services_heading",
                      "services", "ask", "ask_subject", "cta_heading", "cta_phone", "cta_email", "cta_button", "cta_subject", "message",
-                     "about_tab", "hero_title", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "more_photos_label", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
+                     "about_tab", "hero_title", "hero_ticker", "hero_info", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "more_photos_label", "pricing_heading", "pricing_intro", "pricing", "pricing_notes",
                      "reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label",
                      "inquiry_heading", "inquiry_intro", "inquiry_button", "inquiry_send", "inquiry_thanks",
                      "popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_orbit_s",
@@ -722,6 +722,7 @@ def read_page(sec, images, notes, site):
             sv.finish()
         p["about_tab"] = sec.get("about_tab", "about me")
         p["hero_title"] = sec.get("hero_title", "shots")
+        p["hero_ticker"] = sec.get("hero_ticker", "").strip()
         p["portfolio_label"] = sec.get("portfolio_label", "portfolio").strip()
         p["portfolio_url"] = sec.get("portfolio_url", "").strip()
         p["more_photos_label"] = sec.get("more_photos_label", "More photos here!").strip()
@@ -1084,6 +1085,11 @@ def page_content(p):
         tel = re.sub(r"[^\d+]", "", p["cta_phone"])     # (outside the f-string: Python before 3.12 can't have \ in one)
         lines.append(f'<a href="tel:{esc(tel)}">{esc(p["cta_phone"])}</a>')
     hero_contact = ("\n            <address class=\"hero-contact\">" + "".join(lines) + "</address>") if lines else ""
+    # a line of text gliding across between the logo and the reel: one copy at a time, in from
+    # one side and all the way out the other before it comes round again
+    hero_ticker = ""
+    if p["hero_ticker"]:
+        hero_ticker = f'\n            <p class="hero-ticker"><span class="ticker-track">{esc(p["hero_ticker"])}</span></p>'
 
     # four full-window sections, one after another: the reel, what I shoot (with the prices), reviews, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -1092,7 +1098,7 @@ def page_content(p):
     sections.append(("shots", p["hero_title"], f'''<div class="hero-inner">
             <div class="shots-hero">
               {hero}
-            </div>{hero_contact}{hero_icons}
+            </div>{hero_contact}{hero_icons}{hero_ticker}
             <div class="reel-slot">
               <section class="reel" aria-label="Sample shots" style="--reel-time: {seconds}s">
                 <div class="reel-row">

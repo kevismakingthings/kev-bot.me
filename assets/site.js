@@ -2837,7 +2837,15 @@
     // logo (on a tall, narrow screen, no taller than about the width: so photos aren't cropped thin)
     const bottom = Math.round(clamp(body.clientHeight * 0.028, 8, 22));
     const tallest = Math.max(body.clientWidth * 1.45, 260);
-    const h = Math.max(100, Math.floor(Math.min(body.clientHeight - logoRoom - bottom, tallest) - extra));
+    // (the ticker line, if any, sits between the logo and the reel: its room comes out of the reel's)
+    const ticker = $(".hero-ticker", body);
+    if (ticker) {
+      ticker.style.setProperty("--ticker-size", Math.round(clamp(body.clientHeight * 0.035, 16, 28)) + "px");
+      const text = ticker.firstElementChild;   // the same speed on any screen: about 70px a second, all the way across
+      if (text) ticker.style.setProperty("--ticker-time", ((ticker.clientWidth + text.offsetWidth) / 70).toFixed(2) + "s");
+    }
+    const tickerRoom = ticker ? ticker.offsetHeight + (parseFloat(getComputedStyle(ticker).marginBottom) || 0) : 0;
+    const h = Math.max(100, Math.floor(Math.min(body.clientHeight - logoRoom - bottom - tickerRoom, tallest) - extra));
     holders.forEach(el => el.style.setProperty("--reel-h", h + "px"));
     if (page.reelLayer) page.reelLayer.style.setProperty("--reel-max-w", Math.max(160, body.clientWidth - 40) + "px");   // no photo wider than the window
     if (page.reelSlot) page.reelSlot.style.setProperty("--slot-h", h + extra + "px");
