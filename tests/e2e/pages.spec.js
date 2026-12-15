@@ -9,9 +9,15 @@ for (const path of ["/", "/#about", "/#music", "/#kbsp", "/about/", "/music/", "
   });
 }
 
-for (const section of ["shots", "shoot", "pricing", "about", "inquire"]) {
+for (const section of ["shots", "shoot", "reviews", "about"]) {
   test(`deep link /#kbsp/${section} opens that section`, async ({ page }) => {
     await openPhotos(page, section);
     expect(await current(page)).toBe(`section-${section}`);
   });
 }
+
+test("deep link /#kbsp/inquire opens the inquiry dialog", async ({ page }) => {
+  await openPhotos(page);
+  await page.goto("/#kbsp/inquire");
+  await expect(page.locator("dialog.inquiry-dialog")).toHaveJSProperty("open", true, { timeout: 10_000 });
+});

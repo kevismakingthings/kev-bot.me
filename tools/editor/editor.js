@@ -201,6 +201,7 @@
       case "sections": ctl.append(sectionsControl(path)); break;
       case "pricing": ctl.append(pricingControl(path)); break;
       case "services": ctl.append(servicesControl(path)); break;
+      case "reviews": ctl.append(reviewsControl(path)); break;
       case "pairs": ctl.append(pairsControl(path, "what it is", "price", "Add a row")); break;
       default: ctl.append(el("em", { text: "(edit this one in site.toml)" }));
     }
@@ -399,6 +400,30 @@
 
   // the dial's list: each kind of shoot, with the photo shown behind it (and, if chosen,
   // another one for phones and tablets held upright)
+  // Reviews (testimonials): who, what they shot, their words, and the stars (only 5-star ones are shown)
+  function reviewsControl(path) {
+    return listControl(path, (v, i) => {
+      const item = v && typeof v === "object" ? v : {};
+      const fix = () => { if (typeof listAt(path)[i] !== "object") setAt([...path, i], {}); };
+      const input = (key, attrs) => {
+        const box = el(attrs.rows ? "textarea" : "input", { ...attrs, ...(attrs.rows ? {} : { type: "text", value: item[key] ?? "" }) });
+        if (attrs.rows) box.value = item[key] ?? "";
+        box.addEventListener("input", () => { fix(); setAt([...path, i, key], box.value); });
+        return box;
+      };
+      const stars = el("select", { "aria-label": `Review ${i + 1} stars` },
+        ...[5, 4, 3, 2, 1].map(n => el("option", { value: String(n), text: "★".repeat(n) + (n < 5 ? " (not shown)" : "") })));
+      stars.value = String(item.stars ?? 5);
+      stars.addEventListener("change", () => { fix(); setAt([...path, i, "stars"], Number(stars.value)); });
+      return el("div", { style: "flex:1;min-width:0;display:grid;gap:6px;padding:6px 0;border-bottom:1px dashed #d8d3c4" },
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:6px" },
+          input("name", { placeholder: "Their name", "aria-label": `Review ${i + 1} name`, style: "flex:1 1 10rem" }),
+          input("shoot", { placeholder: "What you shot (optional)", "aria-label": `Review ${i + 1} shoot`, style: "flex:1 1 10rem" }),
+          stars),
+        input("text", { rows: 4, placeholder: "What they wrote", "aria-label": `Review ${i + 1} text` }));
+    }, () => ({ name: "", text: "", stars: 5 }), "Add a review");
+  }
+
   function servicesControl(path) {
     return listControl(path, (v, i) => {
       const item = v && typeof v === "object" ? v : { name: String(v || "") };
@@ -433,12 +458,27 @@
         return el("div", { class: "pick-pair", style: "display:flex;align-items:center;gap:6px;flex:1 1 14rem;min-width:0" },
           el("span", { class: "help", text: label.toLowerCase().replace(" photo", ""), style: "flex:none;width:4.4rem;margin:0" }), t, pick, ...(clear ? [clear] : []));
       };
-      // the name on top, the computer and phone photos under it
+      // which price card shows when it's in the middle of the dial (the list follows the cards below)
+      const price = el("select", { "aria-label": `Shoot ${i + 1} price card` });
+      const fillPrices = () => {
+        const cur = (listAt(path)[i] || {}).pricing || "";
+        const names = listAt([...path.slice(0, -1), "pricing"]).map(g => (g && g.name) || "").filter(Boolean);
+        if (cur && !names.includes(cur)) names.push(cur);
+        price.replaceChildren(el("option", { value: "", text: "no prices" }), ...names.map(x => el("option", { value: x, text: x })));
+        price.value = cur;
+      };
+      fillPrices();
+      price.addEventListener("pointerdown", fillPrices);
+      price.addEventListener("focus", fillPrices);
+      price.addEventListener("change", () => { fix(); setAt([...path, i, "pricing"], price.value || undefined); });
+      // the name on top, the computer and phone photos under it, then its prices
       return el("div", { style: "flex:1;min-width:0;display:grid;gap:6px;padding:6px 0;border-bottom:1px dashed #d8d3c4" },
         name,
         el("div", { style: "display:flex;flex-wrap:wrap;gap:6px 14px" },
           picker("photo", "Computer photo", "Photo…", "Choose the photo shown behind the dial"),
-          picker("photo_mobile", "Phone photo", "same as computer", "Choose a different photo for phones (and tablets held upright)")));
+          picker("photo_mobile", "Phone photo", "same as computer", "Choose a different photo for phones (and tablets held upright)")),
+        el("div", { style: "display:flex;align-items:center;gap:6px" },
+          el("span", { class: "help", text: "prices", style: "flex:none;width:4.4rem;margin:0" }), price));
     }, () => ({ name: "", photo: "" }), "Add a kind of shoot");
   }
 
@@ -692,28 +732,63 @@
             const a = pages.slice(); a.splice(i, 1); setAt(["pages"], a); show(a.length ? `page:${Math.min(i, a.length - 1)}` : "site");
           }, "small danger"))));
     const onType = () => rerender();
-    main.append(el("fieldset", { class: "group" }, el("legend", { text: "Page" }),
+    const pageGroup = el("fieldset", { class: "group" }, el("legend", { text: "Page" }),
       common.map(f => field(f, base, {
         onInput: f.key === "type" ? onType : f.key === "label" ? val => { title.textContent = val || p.id; renderNav(); } : f.key === "hidden" ? () => { renderNav(); } : null,
-      }))));
+      })));
+    const extras = [];
+    if (S.schema.ringFields) extras.push(group("Text around the window", S.schema.ringFields, base));
+    if (S.schema.stickerFields) extras.push(group("Sticker: pops out beside the window", S.schema.stickerFields, base));
     const fields = S.schema.pageFields[p.type] || [];
-    if (fields.length) {
-      if (p.type === "photos") {
-        const by = k => fields.filter(f => k.includes(f.key));
-        main.append(
-          group("Section 1: logo, icons and photo reel", by(["hero_title", "hero_ticker", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base),
-          group("Section 2: what I shoot (the dial)", by(["services_heading", "services", "ask", "ask_subject"]), base),
-          group("Section 3: pricing", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base),
-          group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
-          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base),
-          group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
-          group("Section 5: inquiry form", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base));
-      } else {
-        main.append(group("Content", fields, base));
-      }
+    if (p.type === "photos") {
+      // the photos page has a lot: one tab per part of it, so there's less to scroll through
+      const by = k => fields.filter(f => k.includes(f.key));
+      main.append(tabbed(`page:${p.id || i}`, [
+        ["Page", [pageGroup, ...extras]],
+        ["Background", [group("Background", by(["bg_style", "bg_gray", "bg_orange", "bg_glow", "bg_grain"]), base)]],
+        ["1 · Reel", [group("Section 1: logo, icons and photo reel", by(["hero_title", "hero_ticker", "logo", "logo_alt", "portfolio_label", "portfolio_url", "instagram_label", "instagram_url", "book_label", "reel", "reel_speed"]), base)]],
+        ["2 · What I shoot", [group("Section 2: what I shoot (the dial)", by(["more_photos_label", "services_heading", "services", "ask", "ask_subject"]), base),
+                               group("Section 2: prices (the badge on the photo)", by(["pricing_heading", "pricing_intro", "pricing", "pricing_notes"]), base)]],
+        ["3 · Reviews", [group("Section 3: reviews", by(["reviews_heading", "reviews_intro", "reviews", "reviews_link", "reviews_link_label"]), base)]],
+        ["4 · About me", [group("Section 4: about me", by(["about_tab", "intro_heading", "intro_text", "intro_outline"]), base),
+                          group("Section 4: pop-up photos all around the window", by(["popup_photos", "popup_count", "popup_size", "popup_size_vary", "popup_spread", "popup_hover_tilt", "popup_hover_zoom", "popup_glitch_s", "popup_flip_s", "popup_feature_size"]), base)]],
+        ["Contact & form", [group("Contact details", by(["cta_phone", "cta_email", "cta_subject"]), base),
+                            group("Inquiry form (pop-up window)", by(["inquiry_heading", "inquiry_intro", "inquiry_send", "inquiry_thanks"]), base)]],
+      ]));
+      return;
     }
-    if (S.schema.ringFields) main.append(group("Text around the window", S.schema.ringFields, base));
-    if (S.schema.stickerFields) main.append(group("Sticker: pops out beside the window", S.schema.stickerFields, base));
+    main.append(pageGroup);
+    if (fields.length) main.append(group("Content", fields, base));
+    main.append(...extras);
+  }
+
+  // tabs over a view's groups: all of them are built (so nothing is lost switching), one shown.
+  // The open tab is remembered per view.
+  S.tabs = S.tabs || {};
+  function tabbed(key, tabs) {
+    const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "Parts of this page" });
+    const panels = [], buttons = [];
+    let cur = Math.min(S.tabs[key] || 0, tabs.length - 1);
+    const select = (k, focus) => {
+      cur = S.tabs[key] = k;
+      buttons.forEach((b, j) => { b.setAttribute("aria-selected", String(j === k)); b.tabIndex = j === k ? 0 : -1; });
+      panels.forEach((pn, j) => { pn.hidden = j !== k; });
+      if (focus) buttons[k].focus();
+    };
+    tabs.forEach(([label, nodes], j) => {
+      const id = `tab-${++uid}`;
+      const b = el("button", { type: "button", role: "tab", class: "tab", id, "aria-controls": `${id}-panel`, onclick: () => select(j) }, label);
+      b.addEventListener("keydown", e => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (d) { e.preventDefault(); select((cur + d + tabs.length) % tabs.length, true); }
+        else if (e.key === "Home" || e.key === "End") { e.preventDefault(); select(e.key === "Home" ? 0 : tabs.length - 1, true); }
+      });
+      buttons.push(b);
+      bar.append(b);
+      panels.push(el("div", { role: "tabpanel", class: "tab-panel", id: `${id}-panel`, "aria-labelledby": id }, nodes));
+    });
+    select(cur);
+    return el("div", { class: "tabbed" }, bar, panels);
   }
 
   // HOME's bulleted list = the pages, in order. Reorder, show or hide them here.

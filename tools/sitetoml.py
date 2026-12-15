@@ -74,8 +74,11 @@ SECTIONS = [
         F("reel_burst_ms", "ms", "Reel burst", "  its fast start easing into the normal glide", 2200),
         F("reel_tile_ms", "ms", "Reel photo pop-in", "  each photo scaling + sliding in", 600),
         F("reel_tile_stagger_ms", "ms", "Reel pop-in stagger", "  delay between one photo and the next", 150),
-        F("section_ms", "ms", "Section scroll", "photos page: sliding from one section to the next", 800),
-        F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 700),
+        F("section_ms", "ms", "Section scroll", "photos page: sliding from one section to the next", 1100),
+        F("section_rise_ms", "ms", "Section content rising", "  the new section's content rising into place", 950),
+        F("section_blur_px", "number", "Section motion blur", "  the most blur while sliding to the next section (more when skipping several; 0 = none)", 1.4),
+        F("about_type_ms", "ms", "About me typing", "  the about me text typing itself out", 2000),
+        F("text_decode_ms", "ms", "Reviews / prices text", "  reviews and prices: their text decoding, every line at once", 650),
         F("dial_rest_ms", "ms", "Dial rest", "what-I-shoot dial: how long it rests on each item", 2800),
         F("dial_step_ms", "ms", "Dial click", "  clicking to the next item", 340),
         F("photo_wipe_ms", "ms", "Photo wipe", "  the new photo wiping in from the top-left", 900),
@@ -87,7 +90,7 @@ SECTIONS = [
         F("popup_zoom_ms", "ms", "Pop-up photos: hover zoom", "  a photo zooming in when you point at it", 550),
         F("popup_out_ms", "ms", "Pop-up photos: leave", "  pixelating and fading away when you move to another section", 340),
         F("popup_glitch_ms", "ms", "Pop-up photos: glitch", "  one glitch (static and a little jitter)", 200),
-        F("popup_flip_ms", "ms", "Pop-up photos: phone switch", "  phones: the glitch from one photo to the next", 380),
+        F("popup_flip_ms", "ms", "Pop-up photos: phone switch", "  phones: the glitch that swaps the big photo with a small one", 380),
         F("sticker_in_ms", "ms", "Sticker pop-out", "a page's sticker popping out beside its window", 750),
         F("sticker_out_ms", "ms", "Sticker exit", "  ...and zipping back as the window closes", 260),
         F("typing_type_ms", "ms", "Typing: per letter", "the typed ending after the HOME heading: per letter typed", 170),
@@ -190,7 +193,7 @@ PAGE_FIELDS = {
         F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
         F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
         F("instagram_url", "text", "Instagram address", "where the instagram icon goes (opens in a new tab)", ""),
-        F("book_label", "text", "? icon's name", 'the ? icon goes to the inquiry form; shown when you point at it ("" hides it)',
+        F("book_label", "text", "? icon's name", 'the ? icon opens the inquiry form; shown when you point at it ("" hides it)',
           "Contact me / Book a Shoot"),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("hero_ticker", "text", "Ticker text", 'a line of text gliding across between the logo and the reel ("" hides it)', ""),
@@ -199,6 +202,17 @@ PAGE_FIELDS = {
                                                          "  alt    what's in the photo; also the photo viewer's title\n"
                                                          "  shape  \"tall\" (3:4), \"wide\" (3:2), or leave it out to follow the photo"),
         F("reel_speed", "number", "Reel speed", "seconds per photo (bigger = slower); with border_text set, it matches that text instead", 17, step=1),
+        F("bg_style", "select", "Background style", "ember (glow in the center), dusk (glow from the bottom left), spot (light from above) or flat",
+          "ember", options=["ember", "dusk", "spot", "flat"],
+          optionLabels={"ember": "ember: an orange glow in the center", "dusk": "dusk: a glow rising from the bottom left",
+                        "spot": "spot: a spotlight from above", "flat": "flat: just the gray"},
+          blank_before=True,
+          above_note="The window's background: dark gray and dark orange gradients, with film grain on top.",
+          help="The page's text is light, so keep both colors dark."),
+        F("bg_gray", "css", "Background gray", "the dark gray (a #hex color)", "#1e1d1e"),
+        F("bg_orange", "css", "Background orange", "the dark orange glow (a #hex color)", "#7a3412"),
+        F("bg_glow", "number", "Glow size", "how far the orange spreads: 0.3 (tight) … 1 … 2 (wide)", 1, step=0.1),
+        F("bg_grain", "number", "Grain", "film grain: 0 = none … 0.5 … 1 = heavy", 0.5, step=0.05),
         F("intro_heading", "text", "Intro heading", "", blank_before=True),
         F("intro_text", "longtext", "Intro text", "", rows=6, help=TEXT_HELP),
         F("intro_outline", "bool", "Card behind the intro", "a soft card behind the intro text (true / false)", True),
@@ -206,7 +220,7 @@ PAGE_FIELDS = {
         F("popup_photos", "popups", "Pop-up photos", "", [],
           above_note="About me: photos that pop up all around the window (they can go outside it), sharpening out of\n"
                      "pixels. Point at one: it zooms and tilts toward the pointer; click it to see it full size. Now and then\n"
-                     "one glitches for a moment. On phones: one at a time at the bottom right, glitching from one to the next.\n"
+                     "one glitches for a moment. On phones: the first \"always\" one big and centered under the text, the rest small around it; a glitch swaps the big one's photo with a small one's.\n"
                      "  photo    file name in originals/ (or a web copy already in assets/img)\n"
                      "  alt      what's in the photo; also the photo viewer's title\n"
                      "  shape    a placeholder's shape: \"tall\" (3:4) or \"wide\" (3:2) (a photo keeps its own)\n"
@@ -221,22 +235,36 @@ PAGE_FIELDS = {
         F("popup_hover_tilt", "number", "Hover tilt", "degrees a photo leans toward the pointer (0 = none)", 14, step=1),
         F("popup_hover_zoom", "number", "Hover zoom", "how big a pointed-at photo gets (1.3 = 30% bigger; 1 = none)", 1.3, step=0.01),
         F("popup_glitch_s", "number", "Glitches", "on average, seconds between one photo's glitches (0 = never)", 15, step=1),
-        F("popup_flip_s", "number", "Phones: next photo", "seconds before the one photo glitches to the next", 4, step=0.5),
+        F("popup_flip_s", "number", "Phones: swap", "phones: seconds between glitches that swap the big photo with a small one", 4, step=0.5),
         F("popup_feature_size", "number", "Featured photo's size", "the featured one (feature = true): its height beside the heading, in heading letters", 1.3, step=0.05),
+        F("more_photos_label", "text", "More photos badge", 'what I shoot: a badge at the top left with the Pic-Time icon, linking to portfolio_url; pointing at it shows this ("" hides it)',
+          "More photos here!", blank_before=True),
         F("services_heading", "text", "What-I-shoot section's name", "the section with the dial; shown by its dot", "what I shoot",
-          blank_before=True, above_note="The page is five full-window sections you scroll (or swipe) between, each snapping into\n"
-                                        "place: the reel, what I shoot, pricing, about me, and the inquiry form. A dot for each, at the top right."),
+          blank_before=True, above_note="The page is full-window sections you scroll (or swipe) between, each snapping into place: the\n"
+                                        "reel, what I shoot (with the prices), reviews and about me. A dot for each, at the top right. (The inquiry form pops up as a window.)"),
         F("services", "services", "What you shoot (the dial)", "", [],
           above_note="The dial: each kind of shoot, with the big photo shown behind it when it's in the middle.\n"
-                     "photo_mobile (optional) is shown instead on phones, and on tablets held upright.",
+                     "photo_mobile (optional) is shown instead on phones, and on tablets held upright.\n"
+                     "pricing = the name of the price card ([[pages.pricing]], below) the badge under the dial shows for it.",
           help="The dial in the what-I-shoot section, in order. Each one's photo fills the section while it's in the middle. "
                "Each kind can have a second photo for phones (and tablets held upright), which have a tall screen: "
-               "a tall photo usually fits better there."),
-        F("pricing_heading", "text", "Pricing section's name", "", "pricing", blank_before=True),
-        F("pricing_intro", "longtext", "Pricing intro", "", rows=3, help=TEXT_HELP),
+               "a tall photo usually fits better there. Its prices: the card (below) that the badge slides out for it."),
+        F("reviews_heading", "text", "Reviews section's name", "testimonials, after what I shoot; shown by its dot", "kind words",
+          blank_before=True),
+        F("reviews_intro", "longtext", "Reviews intro", "", rows=2, help=TEXT_HELP),
+        F("reviews", "reviews", "Reviews", "", [],
+          above_note="Reviews from your Google Business Profile, shown as quotes. Only 5-star ones are shown (stars = 5).\n"
+                     "  name   who wrote it, as on Google     text   what they wrote (a blank line starts a paragraph)\n"
+                     "  shoot  what you shot (optional)       date   when, e.g. \"2026-12\" (optional, not shown)",
+          help="Copy them from your Google Business Profile (Reviews). Only the ones with 5 stars are shown. No reviews: no section."),
+        F("reviews_link", "text", "All reviews link", 'a link under the quotes, e.g. your Google reviews ("" = none)'),
+        F("reviews_link_label", "text", "Its text", "", "read more on Google"),
+        F("pricing_heading", "text", "Prices' name", "what screen readers call the prices", "pricing", blank_before=True),
+        F("pricing_intro", "longtext", "Pricing intro", "optional small print under every kind of shoot's prices", rows=3, help=TEXT_HELP),
         F("pricing", "pricing", "Price list", "", [],
-          help="Each group is one card: a name, a short note, and rows of what it is and what it costs."),
-        F("pricing_notes", "lines", "Fine print", "", [], help="Short notes under the price cards (deposits, travel…)."),
+          help="Each group is one card: a name, a short note, and rows of what it is and what it costs. Each kind of shoot "
+               "above picks the card it shows. The badge under the dial shows the lowest price on the card of the kind of shoot in the middle."),
+        F("pricing_notes", "lines", "Fine print", "", [], help="Short notes (deposits, travel…), shown at the bottom of the inquiry form, under \"Good to know\"."),
         F("cta_phone", "text", "Business phone", 'left of the logo, and on order tracking ("" hides it)', blank_before=True,
           help="Shown left of the logo in the first section (tap to call) and on the order-tracking page. "
                "Leave it empty to hide it."),
@@ -245,7 +273,7 @@ PAGE_FIELDS = {
                "and the address shown if the form fails and on the order-tracking page. Leave it out to use your "
                "site email; empty hides it."),
         F("cta_subject", "text", "Email subject", "the subject those emails start with"),
-        F("inquiry_heading", "text", "Inquiry section's name", 'the last section: a form to book a shoot ("" = no form)', "book a shoot",
+        F("inquiry_heading", "text", "Inquiry form's title", 'a pop-up window with a form to book a shoot; also its title and the button with the prices ("" = no form)', "book a shoot",
           blank_before=True,
           help="The last section: a form for booking a shoot (name, email, phone, kind of shoot, date, where, and a "
                "message). What people send lands in Netlify (Forms, in the site's dashboard), which can email each one "
@@ -491,7 +519,7 @@ def dump(data):
                     emit_fields(out, sec, SECTION_FIELDS, indent="  ")
             prices = p.get("pricing")   # photos page price cards: [[pages.pricing]] blocks
             if isinstance(prices, list) and prices and all(isinstance(x, dict) for x in prices):
-                out.extend(["", "  # Price list: each [[pages.pricing]] block is one card;",
+                out.extend(["", "  # Price list: each [[pages.pricing]] block is one card (services, above, pick theirs by name);",
                             '  # items = rows of ["what it is", "price"].'])
                 for g in prices:
                     out.extend(["", "  [[pages.pricing]]"])

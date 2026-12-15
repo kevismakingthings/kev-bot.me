@@ -41,7 +41,7 @@ Opening `index.html` straight from the file system won't work; use the preview.
 
 Every push and pull request runs `.github/workflows/test.yml` on GitHub: it checks the pages match
 `site.toml`, then drives the site in Chrome, Safari (WebKit) and Firefox at several screen sizes
-(`tests/e2e/`: pricing cards, paging by keys/dots/drags without jumps, the about section, the pop-up
+(`tests/e2e/`: the price badge, paging by keys/dots/drags without jumps, the about section, the pop-up
 photos, every page loading without script errors). To run them on your computer:
 
     cd tests && npm ci && npx playwright install --with-deps && npm test

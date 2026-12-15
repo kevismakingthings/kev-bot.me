@@ -42,7 +42,10 @@
     springMs: 500,           // a dragged window springing back to the center
     reelEnterMs: 1500,       // photos page: the reel sliding in from the right edge of the screen
     reelBurstMs: 2200,       //   its fast start easing into the normal glide
-    sectionMs: 800,          // photos page: sliding from one section to the next
+    sectionMs: 1100,         // photos page: sliding from one section to the next
+    sectionBlur: 1.4,        //   the most motion blur while sliding one section (more when skipping several)
+    aboutTypeMs: 2000,       //   the about me text typing itself out
+    textDecodeMs: 650,       //   reviews and prices: their text decoding, every line at once
     dialRestMs: 2800,        // what-I-shoot dial: rest on each item
     dialStepMs: 340,         //   click to the next one
     typing: { typeMs: 170, eraseMs: 100, holdMs: 1300, gapMs: 320 },   // the . ? ... ! after the title
@@ -1152,11 +1155,11 @@
     });
   }
 
-  // Pricing and the inquiry form grow with a big window: each is laid out at its normal size,
-  // then scaled up (style.css: --fit, up to twice) as far as the room around it allows, so on a
-  // large screen they fill the window instead of sitting small in the middle of it.
+  // The reviews grow with a big window: they're laid out at their normal size, then scaled up
+  // (style.css: --fit, up to twice) as far as the room around them allows, so on a large screen
+  // they fill the window instead of sitting small in the middle of it.
   function initFit(body) {
-    const blocks = $$(".pricing-inner, .inquiry-inner", body);
+    const blocks = $$(".reviews-inner", body);
     if (!blocks.length) return;
     const fit = () => {
       for (const el of blocks) {
@@ -1180,70 +1183,166 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   }
 
-  // Price cards: on phones (a window 480px wide or less) each card folds to its name and first
-  // price, and a tap opens it, one at a time, so the list fits without scrolling. Wider, the
-  // cards are always open and their names are plain headings (the button is disabled).
-  function initPricing(body) {
-    const cards = $$(".price-card, .price-fine", body);
-    if (!cards.length) return;
-    const toggles = cards.map(c => $(".price-toggle", c));
-    const setOpen = (card, open) => {
-      card.classList.toggle("is-open", open);
-      const t = $(".price-toggle", card);
-      if (!t.disabled) t.setAttribute("aria-expanded", String(open));
+  // Pressing a button, the same with a mouse, the keyboard and a finger. A finger presses as it lifts
+  // (if it barely moved), not on the click the phone makes from the tap: that click can go missing
+  // (a wobble the page's swipe takes for a drag, or a browser that holds it back), and then the tap
+  // would do nothing. The click that does follow a tap is ignored.
+  function onPress(btn, fn) {
+    let down = null, tapped = -Infinity;
+    btn.addEventListener("pointerdown", e => {
+      down = e.pointerType === "mouse" ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    addEventListener("pointerup", e => {
+      if (!down || e.pointerId !== down.id) return;
+      const near = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16;
+      down = null;
+      if (near) { tapped = performance.now(); fn(); }
+    }, true);
+    addEventListener("pointercancel", e => { if (down && e.pointerId === down.id) down = null; }, true);
+    btn.addEventListener("click", () => { if (performance.now() - tapped > 800) fn(); });
+  }
+
+  // The prices (what I shoot): a badge under the dial with the lowest price of the kind of shoot
+  // in the middle of the dial ("from $1200"), decoding in as the dial turns. Pressing it slides up
+  // a card with that kind's details (the photo dims behind it). Turning the dial while it's open
+  // keeps it open, and the new details decode in too (startDial calls show). While it's open the dial doesn't move
+  // on by itself, so what you're reading stays put.
+  function initPrices(stage) {
+    const drawer = $(".price-drawer", stage);
+    if (!drawer || stage._prices) return;
+    const badge = $(".price-badge", drawer);
+    const labels = $$(".price-label", badge), kinds = $$(".price-kind", drawer);   // (one of each per kind, in the dial's order)
+    const ms = SETTINGS.textDecodeMs || 650;
+    const decoders = new Map([...labels, ...kinds].map(el => [el, createDecoder(el, ms, 300, { roots: [el], perLine: true })]));
+    let open = false, kind = 0;
+    const swap = (els, el) => {                 // show one of them, decoding
+      for (const x of els) x.classList.toggle("is-shown", x === el);
+      if (el) decoders.get(el).in();
     };
-    const toggle = card => {
-      const open = !card.classList.contains("is-open");
-      for (const c of cards) setOpen(c, c === card && open);
-      // on a small phone an opened card can run past the bottom: once it has unfolded, bring it into view
-      const sec = card.closest(".snap-section");
-      if (open && sec) setTimeout(() => {
-        const over = card.getBoundingClientRect().bottom - sec.getBoundingClientRect().bottom;
-        if (over > 0) sec.scrollBy({ top: over + 12, behavior: reduceMotion ? "auto" : "smooth" });
-      }, 300);
+    const setOpen = on => {
+      if (on === open) return;
+      open = on;
+      drawer.classList.toggle("is-open", on);
+      stage.classList.toggle("has-prices-open", on);
+      badge.setAttribute("aria-expanded", String(on));
+      if (on) swap(kinds, kinds[kind]);
     };
-    // A finger opens a card as it lifts (if it barely moved), not on the click the phone makes
-    // from the tap: that click can go missing (a wobble the page's swipe takes for a drag, or a
-    // browser that holds it back), and then the tap would do nothing.
-    // (the click that follows a tap is ignored on every card: closing one re-centers the list,
-    // and that click can land on the card that moved under the finger)
-    let tapped = 0;
-    for (const card of cards) {
-      const t = $(".price-toggle", card);
-      let down = null;
-      t.addEventListener("pointerdown", e => {
-        down = e.pointerType === "mouse" ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
-      });
-      addEventListener("pointerup", e => {
-        if (!down || e.pointerId !== down.id) return;
-        const near = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16;
-        down = null;
-        if (!near || t.disabled) return;
-        tapped = performance.now();
-        toggle(card);
-      }, true);
-      addEventListener("pointercancel", e => { if (down && e.pointerId === down.id) down = null; }, true);
-      t.addEventListener("click", () => {
-        if (performance.now() - tapped < 800) return;   // that tap already opened (or closed) it
-        toggle(card);
-      });
-    }
-    const fold = () => {
-      const phone = body.clientWidth > 0 && body.clientWidth <= 480;
-      for (const t of toggles) {
-        if (t.disabled === !phone) continue;
-        t.disabled = !phone;
-        if (phone) t.setAttribute("aria-expanded", String(t.closest(".price-card, .price-fine").classList.contains("is-open")));
-        else t.removeAttribute("aria-expanded");
+    onPress(badge, () => setOpen(!open));
+    // a card taller than its room (a phone held sideways) scrolls itself: a finger or the wheel on
+    // it scrolls the card instead of turning the page
+    const panel = $(".price-panel", drawer);
+    const tall = () => panel.scrollHeight > panel.clientHeight + 1;
+    const fits = () => panel.classList.toggle("is-scroll", tall());
+    if (typeof ResizeObserver === "function") new ResizeObserver(fits).observe(panel);
+    panel.addEventListener("wheel", e => { if (tall()) e.stopPropagation(); }, { passive: true });
+    panel.addEventListener("pointerdown", e => { if (tall() && e.pointerType !== "mouse") e.stopPropagation(); });
+    drawer.addEventListener("keydown", e => {   // Esc closes the prices, not the window
+      if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); badge.focus({ preventScroll: true }); }
+    });
+    // a click or tap anywhere else closes it: on the photo, the page around it, anywhere. Not the
+    // dial's arrows or names (turning it keeps the prices open; the dial's drag area is the whole
+    // photo, and a drag isn't a tap), and not a window over the page (book a shoot…).
+    // (a press that barely moved: a swipe or a drag isn't a tap)
+    let down = null;
+    const keep = t => !t.closest || t.closest(".price-panel, .price-badge, .dial-list > li, .dial-turn, dialog");
+    addEventListener("pointerdown", e => { down = open && !keep(e.target) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+    addEventListener("pointerup", e => {
+      if (!down || e.pointerId !== down.id) return;
+      const near = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16;
+      down = null;
+      if (near && open) setOpen(false);
+    }, true);
+    addEventListener("pointercancel", () => { down = null; }, true);
+    drawer.classList.add("is-live");
+    if (kinds[0]) kinds[0].classList.add("is-shown");
+    stage._prices = {
+      get isOpen() { return open; },
+      // the kind of shoot in the middle of the dial, by its name on the dial (the inquiry form's
+      // "kind of shoot" has the same names)
+      get kindName() {
+        const li = $$(".dial-list > li:not([aria-hidden])", stage)[kind];
+        return li ? li.textContent.replace(/\s+/g, " ").trim() : "";
+      },
+      open: () => setOpen(true),
+      close: () => setOpen(false),
+      show(i) {                                 // the dial is turning to this kind of shoot
+        if (i === kind || !kinds[i]) return;
+        kind = i;
+        swap(labels, labels[i]);
+        if (open) swap(kinds, kinds[i]);
+      },
+    };
+  }
+
+  // Reviews: a long one is cut short in its card, with "read more..." under it, which opens the
+  // whole review in an XP window over the page (a modal <dialog>, moved to the document's end like
+  // the inquiry form's, so its clicks and keys never reach the pager behind it)
+  function initReviews(body) {
+    const cards = $$(".review-card", body), dlg = $("dialog.review-dialog", body);
+    if (!cards.length || !dlg || dlg._review || typeof dlg.showModal !== "function") return;
+    dlg._review = true;
+    document.body.appendChild(dlg);
+    const full = $(".review-full", dlg), title = $(".title", dlg), heading = title.textContent;
+    const cut = () => {
+      for (const card of cards) {
+        const text = $(".review-text", card), more = $(".review-more", card);
+        const long = text.scrollHeight > text.clientHeight + 2;
+        card.classList.toggle("is-cut", long);
+        if (more) more.hidden = !long;
       }
     };
-    fold();
-    if (typeof ResizeObserver === "function") new ResizeObserver(fold).observe(body);
+    cut();
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(cut);
+      for (const card of cards) ro.observe(card);
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(cut);
+    let back = null;
+    const close = () => {
+      if (!dlg.open) return;
+      dlg.close();
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+    };
+    const show = card => {
+      // a copy of the card, its letters as written (the decoding may be halfway through)
+      const copy = card.cloneNode(true), letters = $$(".dc", card);
+      $$(".dc", copy).forEach((sp, i) => sp.replaceWith(letters[i] && letters[i]._c != null ? letters[i]._c : sp.textContent));
+      copy.normalize();
+      for (const x of $$(".review-more", copy)) x.remove();
+      copy.classList.remove("is-cut");
+      copy.removeAttribute("style");
+      full.replaceChildren(copy);
+      const name = $(".review-name", card);
+      title.textContent = name ? `review from ${name.textContent.trim()}` : heading;
+      back = document.activeElement;
+      dlg.showModal();
+      $(".review-full-body", dlg).scrollTop = 0;
+    };
+    for (const card of cards) {
+      const more = $(".review-more", card);
+      if (more) onPress(more, () => show(card));
+    }
+    for (const type of ["pointerdown", "wheel", "touchstart"])
+      dlg.addEventListener(type, e => e.stopPropagation(), { passive: true });
+    dlg.addEventListener("keydown", e => {
+      e.stopPropagation();                      // Esc closes the review, not the page behind it
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+    });
+    dlg.addEventListener("cancel", e => { e.preventDefault(); close(); });
+    dlg.addEventListener("click", e => {
+      if (e.target.closest("[data-close-review]")) { e.preventDefault(); close(); }
+      else if (e.target === dlg) {              // a click on the dimmed page around it
+        const r = dlg.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+      }
+    });
   }
 
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
-    initPricing(body);
+    initReviews(body);
+    for (const dlg of $$("dialog.inquiry-dialog", body)) initInquiryDialog(dlg);
+    for (const stage of $$(".shoot-stage", body)) initPrices(stage);
     initFit(body);
     // Photo reel: every photo opens the viewer (click, tap, or Enter/Space)
     const tracks = $$(".reel-track", body);
@@ -1391,9 +1490,10 @@
      for a moment: static, scanlines, a little jitter and color split. The featured one (the logo)
      is bigger, 3D with a rounded edge, swaying gently, with a metallic sheen; it doesn't open.
      Leaving the section (or closing the window), they pixelate and fade away. Every visit they land
-     somewhere new. Phones: no room around the window, so one photo sits above the intro instead,
-     glitching to the next every few seconds. Settings: site.toml's popup_* (the page) and
-     popup_*_ms ([timing]). */
+     somewhere new. Phones: one photo (the first "always" one) sits big and centered under the
+     blurb, hanging out past the window's bottom edge; the rest, smaller, are scattered around the
+     text like on a computer. Every few seconds a glitch swaps the big one's photo with a random
+     small one's, instantly. Settings: site.toml's popup_* (the page) and popup_*_ms ([timing]). */
   const POP_SHADOW = "5px 11px 18px rgba(0, 0, 0, .34)";
   const POP_NONE = matchMedia("(max-width: 640px), (max-height: 500px)");   // phones: none
   function popOutPopups(page) {
@@ -1473,7 +1573,10 @@
     });
     src.remove();
     if (!items.length) { layer.remove(); return; }
-    let shown = [], gen = 0, timers = [], at = null;
+    // phones: the photo that starts big in the middle (the first "always" one, or the first photo)
+    const loose = items.filter(it => !it.inline && !it.feature);
+    const leadTile = ((loose.find(it => it.always) || loose[0]) || {}).tile || null;
+    let shown = [], gen = 0, timers = [], at = null, big = null;
     const clickable = () => shown.filter(it => !it.feature);   // (what the viewer steps through)
 
     // a photo, or a placeholder box drawn like the page's gray ones, for the pixel effect
@@ -1576,18 +1679,23 @@
       const my = ++gen;
       at = sec;
       const phone = POP_NONE.matches, logo = items.filter(it => it.inline);
-      // the photos all around, sized for the screen (220 on a 1440 x 900 one)
-      const vp = clamp(Math.min(innerWidth / 1440, innerHeight / 900), 0.8, 1.8);
-      const avoid = phone ? [] : keepOut(sec), M = 10, GAP = 14, placed = [];
-      for (const it of phone ? [] : pick().filter(it => !it.inline)) {
+      // the photos all around, sized for the screen (220 on a 1440 x 900 one; on a phone, small)
+      const vp = phone ? clamp(innerWidth / 412, 0.8, 1.3) * 0.48 : clamp(Math.min(innerWidth / 1440, innerHeight / 900), 0.8, 1.8);
+      const avoid = keepOut(sec), M = phone ? 6 : 10, GAP = phone ? 8 : 14, placed = [];
+      big = null;
+      if (phone) {                              // the big one first: under the blurb, centered
+        big = items.find(it => it.tile === leadTile) || null;
+        if (big) { placeBig(sec, avoid); avoid.push(big.rect); placed.push({ it: big, rect: big.rect, w: big.w, h: big.h, x: big.rect.l + big.w / 2, y: big.rect.t + big.h / 2 }); }
+      }
+      for (const it of pick().filter(it => !it.inline && it !== big)) {
         const k = (1 - cfg.vary + Math.random() * cfg.vary * 1.5) * (it.feature ? cfg.feature : 1);
         let best = null, w = 0, h = 0;
         // best of many random spots: the one farthest from the others and from the screen's edges
         // (spread 1), or just any that's clear (spread 0). No room: a little smaller, then left out.
-        for (let f = 1; f >= 0.6 && !best; f -= 0.1) {
+        for (let f = 1; f >= (phone ? 0.35 : 0.6) && !best; f -= 0.1) {
           [w, h] = popDims(it, cfg.size * vp * k * f);
           let bestScore = -Infinity;
-          for (let n = 0; n < 120; n++) {
+          for (let n = 0; n < (phone ? 240 : 120); n++) {
             const l = M + Math.random() * (innerWidth - w - 2 * M), t = M + Math.random() * (innerHeight - h - 2 * M);
             const r = { l, t, r: l + w, b: t + h }, x = l + w / 2, y = t + h / 2;
             if (avoid.some(a => hit(r, a)) || placed.some(o => hit(r, o.rect, GAP))) continue;
@@ -1600,7 +1708,6 @@
         if (!best) continue;
         placed.push(Object.assign(best, { it, w, h }));
       }
-      if (phone && buildFlip()) { flipTo(flipAt); placed.push({ it: flip }); }   // (its place and size: flipTo)
       shown = [...logo, ...placed.map(p => p.it)];
       // the logo pops up first, on its own; the photos follow once it's mostly in
       const lead = logo.length ? Math.round(T.inMs * 0.55) : 0;
@@ -1613,6 +1720,7 @@
         }
         it.el.hidden = false;
         it.el.classList.remove("is-in", "is-leaving", "is-pix", "is-hover");
+        it.el.classList.toggle("is-big", it === big);
         it.el.style.opacity = "";
         it.el.style.pointerEvents = "";
         it.card.style.boxShadow = POP_SHADOW;   // (its resting shadow from the start: nothing changes when the animation ends)
@@ -1642,7 +1750,8 @@
         grow.finished.then(() => {
           if (my !== gen) return;
           it.el.classList.add("is-in");
-          if (it === flip) startFlip(); else glitchLater(it, my);
+          if (!phone) glitchLater(it, my);
+          else if (it === big) swapLater(my);
         }, () => {});
         if (pixelate(it, 19)) it.el.classList.add("is-pix");   // blocks from the start, until it sharpens
         timers.push(setTimeout(() => sharpen(it, my), delay));
@@ -1654,6 +1763,7 @@
     function hide(instant) {
       gen++;
       timers.forEach(clearTimeout); timers = [];
+      clearTimeout(swapT);
       const going = shown;
       shown = [];
       for (const it of going) {
@@ -1686,11 +1796,6 @@
 
     // click (or Enter / Space): it opens in the photo viewer
     const openFrom = el => {
-      if (flip && el === flip.el) {
-        const cur = flip.items[flipAt];
-        if (cur && !cur.feature && !viewer.isOpen) viewer.open(flip.items.filter(x => !x.feature).indexOf(cur), true, "pops");
-        return;
-      }
       const i = clickable().findIndex(it => it.el === el);
       if (i >= 0 && !viewer.isOpen) viewer.open(i, true, "pops");
     };
@@ -1707,64 +1812,71 @@
       }, wait);
     }
 
-    // phones: one photo at a time, floating at the bottom of the screen (the text scrolls
-    // under it), glitching from one to the next. It pops up and goes like the others.
-    let flip = null, flipTimer = 0, flipAt = 0;
-    function buildFlip() {
-      if (flip) return flip;
-      const list = items.filter(it => !it.inline);
-      if (!list.length) return null;
-      const el = document.createElement("div");
-      el.className = "pop pop-flip";
-      el.hidden = true;
-      el.setAttribute("tabindex", "0");
-      el.innerHTML = '<div class="pop-grow"><div class="pop-zoom"><div class="pop-card"><canvas class="pop-pix" aria-hidden="true"></canvas>' +
-                     '<div class="pop-glare"></div><div class="pop-static"></div></div></div></div>';
-      const card = $(".pop-card", el), cv = $(".pop-pix", el);
-      flip = { el, card, cv, grow: $(".pop-grow", el), zoom: $(".pop-zoom", el), isFlip: true };
-      flip.items = list.map(it => {
-        const c = it.tile.cloneNode(true);
-        c.hidden = true;
-        card.insertBefore(c, cv);
-        return { tile: c, ar: it.ar, feature: it.feature, label: it.el.getAttribute("aria-label") };
-      });
-      layer.append(el);
-      bindPopHover(flip, cfg);
-      return flip;
+    // phones: the big photo, centered under the blurb (and the heading and its logo), as big as
+    // the room down to the bottom of the screen allows (at most two fifths of the screen tall), so
+    // it hangs out past the window's bottom edge without covering the text. A long blurb that leaves
+    // too little room: the section gets room at its bottom, so the text can scroll clear of it.
+    function placeBig(sec, avoid) {
+      const M = 12, GAP = 10, about = $(".about-me", sec);
+      let textBottom = 0;
+      const body = page.body.getBoundingClientRect();
+      for (const r of avoid) if (r.l < body.right && r.r > body.left && r.t > body.top + 20) textBottom = Math.max(textBottom, r.b);
+      const room = innerHeight - M - textBottom - GAP, MIN = 150;
+      let h = clamp(room, MIN, clamp(innerHeight * 0.4, 220, 440)), w = h * big.ar;
+      if (w > innerWidth - 2 * M) { w = innerWidth - 2 * M; h = w / big.ar; }
+      if (about) about.style.setProperty("--pop-room", room < MIN ? `${Math.ceil(MIN - room + 24)}px` : "0px");
+      fitBig(w, h);
     }
-    function flipTo(k) {
-      flipAt = (k + flip.items.length) % flip.items.length;
-      const cur = flip.items[flipAt];
-      flip.items.forEach(x => { x.tile.hidden = x !== cur; });
-      flip.tile = cur.tile;
-      flip.ar = cur.ar;
-      flip.feature = cur.feature;
-      // its own shape: big, about two fifths of the screen tall (at most its width), centered
-      // along the bottom (a wide one, as wide as the screen allows: in the middle of the screen)
-      const M = 14, H = clamp(innerHeight * 0.4, 220, 440);
-      let w = H * cur.ar, h = H;
-      if (w > innerWidth - 2 * M) { w = innerWidth - 2 * M; h = w / cur.ar; }
-      const el = flip.el;
-      el.style.width = w.toFixed(1) + "px";
-      el.style.height = h.toFixed(1) + "px";
-      const top = cur.ar > 1 ? (innerHeight - h) / 2 : innerHeight - h - M;   // (a wide one: in the middle, up and down)
-      el.style.transform = `translate(${((innerWidth - w) / 2).toFixed(1)}px, ${top.toFixed(1)}px)`;
-      el.classList.toggle("is-feature", cur.feature);
-      el.setAttribute("aria-label", cur.feature ? cur.label : `View photo: ${cur.label.replace(/^View photo: /, "")}`);
-      el.setAttribute("role", cur.feature ? "img" : "button");
-      el.tabIndex = cur.feature ? -1 : 0;
-      flip.cv.width = flip.cv.height = 0;       // (the pixel copy: of this one, next time)
+    function fitBig(w, h) {                     // its size, centered along the bottom of the screen
+      const M = 12, l = (innerWidth - w) / 2, t = innerHeight - h - M;
+      big.w = w; big.h = h;
+      big.rect = { l, t, r: l + w, b: t + h };
+      big.el.style.width = w.toFixed(1) + "px";
+      big.el.style.height = h.toFixed(1) + "px";
+      big.el.style.transform = `translate(${l.toFixed(1)}px, ${t.toFixed(1)}px)`;
     }
-    function startFlip() {
-      if (!flip || flipTimer) return;
-      flipTimer = setInterval(() => {
-        if (!shown.includes(flip)) { stopFlip(); return; }
-        if (reduceMotion || !T.flipMs) { flipTo(flipAt + 1); pickPhotos(layer); return; }
-        glitch(flip.card, T.flipMs);            // the switch happens in the thick of it
-        setTimeout(() => { if (flipTimer) { flipTo(flipAt + 1); pickPhotos(layer); } }, T.flipMs * 0.45);
+    // phones: every few seconds (popup_flip_s) the big one and a random small one glitch, and in
+    // the thick of it they swap photos, instantly. The big one takes its new photo's shape (same
+    // height, centered); a small one keeps its box and crops the photo to it.
+    let swapT = 0;
+    function swapLater(my) {
+      clearTimeout(swapT);
+      swapT = setTimeout(() => {
+        if (my !== gen || !big || !shown.includes(big)) return;
+        const small = shown.filter(it => it !== big && !it.feature && !it.inline);
+        if (!small.length) return;
+        const other = small[Math.floor(Math.random() * small.length)];
+        const swap = () => { if (my === gen) swapPhotos(big, other); };
+        if (reduceMotion || !T.flipMs) swap();
+        else {
+          glitch(big.card, T.flipMs);
+          glitch(other.card, T.flipMs);
+          timers.push(setTimeout(swap, T.flipMs * 0.45));
+        }
+        swapLater(my);
       }, cfg.flipS * 1000);
     }
-    function stopFlip() { clearInterval(flipTimer); flipTimer = 0; }
+    const tileLabel = tile => { const img = $("img", tile); return img && img.alt ? img.alt : photoName(tile); };
+    const tileAr = tile => parseFloat(tile.dataset.ar) || (tile.classList.contains("wide") ? 1.5 : 0.75);
+    function swapPhotos(a, b) {
+      const ta = a.tile, tb = b.tile;
+      a.card.prepend(tb);
+      b.card.prepend(ta);
+      a.tile = tb; b.tile = ta;
+      for (const it of [a, b]) {
+        it.ar = tileAr(it.tile);
+        it.el.setAttribute("aria-label", `View photo: ${tileLabel(it.tile)}`);
+        it.cv.width = it.cv.height = 0;         // (its pixel copy: of the new photo, next time)
+        it.phCanvas = null;
+        it.el.classList.remove("is-pix");
+      }
+      if (a === big) {
+        let h = big.h, w = h * big.ar;
+        if (w > innerWidth - 24) { w = innerWidth - 24; h = w / big.ar; }
+        fitBig(w, h);
+      }
+      pickPhotos(layer);
+    }
     layer.addEventListener("click", e => {
       const el = e.target.closest(".pop");
       if (el && !(el._dragged && performance.now() - el._dragged < 600)) openFrom(el);
@@ -1809,17 +1921,13 @@
         const about = sec && sec.id === "section-about";
         if (about) {
           if (!shown.length) whenSettled(sec);
-        } else {
-          if (shown.length) hide();
-          stopFlip();
-        }
+        } else if (shown.length) hide();
       },
-      hide: () => { hide(); stopFlip(); here = null; },
-      tiles: () => (POP_NONE.matches && flip ? flip.items.filter(x => !x.feature) : clickable().filter(it => !it.isFlip)).map(x => x.tile),
+      hide: () => { hide(); here = null; },
+      tiles: () => clickable().map(x => x.tile),
       resize() {                                // (they land anew; or the phone's one photo takes over)
         if (!here || here.id !== "section-about") return;
         hide(true);
-        stopFlip();
         page.pops.section(here);
       },
     };
@@ -1901,18 +2009,56 @@
     el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") settle(); });
   }
 
+  // the reviews' plain text, in the about blurb's code font (style.css), decodes as it arrives
+  const DECODE_TEXT = ".review-text, .review-shoot";
+
+  // A slight vertical motion blur for things sliding up and down (the photos page's sections):
+  // blur(px) sets it, blur(0) takes it away. One SVG filter, blurring only up and down.
+  let blurFilter = null;
+  function motionBlur(els) {
+    els = els.filter(Boolean);
+    let on = false;
+    return px => {
+      if (reduceMotion) px = 0;
+      if (px > 0.15) {
+        if (!blurFilter) {
+          const NS = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(NS, "svg");
+          svg.setAttribute("aria-hidden", "true");
+          svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+          svg.innerHTML = '<filter id="kb-motion-blur" x="0" y="-5%" width="100%" height="110%" color-interpolation-filters="sRGB">' +
+            '<feGaussianBlur stdDeviation="0 0" edgeMode="duplicate"/></filter>';
+          document.body.appendChild(svg);
+          blurFilter = svg.querySelector("feGaussianBlur");
+        }
+        blurFilter.setAttribute("stdDeviation", "0 " + px.toFixed(2));
+        if (!on) { on = true; for (const el of els) el.style.filter = "url(#kb-motion-blur)"; }
+      } else if (on) {
+        on = false;
+        for (const el of els) el.style.filter = "";
+      }
+    };
+  }
+
   // The "about kev" blurb in a code font: arriving, it types itself out from start to finish
-  // (about a second), each letter decoding through a few random glyphs before it settles;
+  // (about two seconds), each letter decoding through a few random glyphs before it settles;
   // leaving, every line un-types back to its start at once (~0.3s). Each letter is its own
   // span (the font is monospaced: nothing shifts while it scrambles); a screen reader gets a
   // plain copy.
-  function createDecoder(box, IN = 1000, OUT = 300) {
+  // perLine (prices): only the text inside `roots`, and every line decodes at once, start to
+  // finish together; the letters stay readable to screen readers where they are.
+  // lineByLine (reviews): only the text inside `roots` too, typed from start to finish, one line
+  // after another; roots that lineByLine(root) puts together (a review's text and its by-line)
+  // type as one, and each group at the same time as the others. Letters cut off out of sight
+  // (a long review's, under "read more...") are skipped.
+  function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300, { roots = null, perLine = false, lineByLine = null } = {}) {
     const GLYPHS = "!<>-_/[]{}=+*^?#%&$@01";
     const W = 6;                                // letters scrambling ahead of the typed ones
     const chars = [];
     const plain = document.createElement("div");
     plain.className = "sr-only";
     plain.innerHTML = box.innerHTML;
+    let root = null;
     const walk = node => {
       for (const n of [...node.childNodes]) {
         if (n.nodeType === 3) {
@@ -1922,6 +2068,7 @@
             sp.className = "dc";
             sp.textContent = ch;
             sp._c = ch;
+            sp._r = root;
             sp._s = 2;
             chars.push(sp);
             frag.append(sp);
@@ -1930,9 +2077,12 @@
         } else if (n.nodeType === 1) walk(n);
       }
     };
-    walk(box);
-    box.setAttribute("aria-hidden", "true");
-    box.after(plain);
+    if (roots) for (const r of roots) { root = r; walk(r); }
+    else {
+      walk(box);
+      box.setAttribute("aria-hidden", "true");
+      box.after(plain);
+    }
     const N = chars.length;
     let raf = 0, shown = true;
     const set = (sp, st) => {                   // 0 not yet typed, 1 scrambling, 2 typed
@@ -1970,17 +2120,54 @@
       }
       return out.map(l => l.list);
     };
+    let wait = 0;
     return {
-      in() {
+      in(delay = 0) {                           // (delay: start once the section has nearly slid into place)
         shown = true;
+        clearTimeout(wait);
         if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(2); return; }
+        cancelAnimationFrame(raf); raf = 0;
         all(0);
+        if (delay > 0) { wait = setTimeout(() => this.in(0), delay); return; }
+        if (lineByLine) {
+          // (every position read first, then the letters out of sight put straight to typed: reading
+          // and changing them in turn would lay the page out again for every letter)
+          const bottoms = new Map();
+          for (const r of new Set(chars.map(sp => sp._r))) bottoms.set(r, r.getBoundingClientRect().bottom);
+          const hidden = chars.map(sp => sp.getBoundingClientRect().top >= bottoms.get(sp._r) - 1);
+          const groups = new Map();
+          chars.forEach((sp, i) => {
+            if (hidden[i]) { set(sp, 2); return; }
+            const k = lineByLine(sp._r);
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push(sp);
+          });
+          const gs = [...groups.values()];
+          run(IN, t => {
+            for (const g of gs) {
+              const r = t * (g.length + W);
+              for (let j = 0; j < g.length; j++) set(g[j], j < r - W ? 2 : j < r ? 1 : 0);
+            }
+          }, () => all(2));
+          return;
+        }
+        if (perLine) {
+          const ls = lines();
+          run(IN, t => {
+            for (const l of ls) {
+              const r = t * (l.length + W);
+              for (let j = 0; j < l.length; j++) set(l[j], j < r - W ? 2 : j < r ? 1 : 0);
+            }
+          }, () => all(2));
+          return;
+        }
         run(IN, t => {
           const r = t * (N + W);
           for (let i = 0; i < N; i++) set(chars[i], i < r - W ? 2 : i < r ? 1 : 0);
         }, () => all(2));
       },
       out() {
+        clearTimeout(wait);
         if (!shown) return;
         shown = false;
         if (reduceMotion || !N) { cancelAnimationFrame(raf); raf = 0; all(0); return; }
@@ -1992,7 +2179,7 @@
           }
         }, () => all(0));
       },
-      hide() { cancelAnimationFrame(raf); raf = 0; shown = false; all(0); },
+      hide() { clearTimeout(wait); cancelAnimationFrame(raf); raf = 0; shown = false; all(0); },
     };
   }
 
@@ -2151,8 +2338,13 @@
       return x;
     };
     const click = t => { const c = 1.25; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // ease out, a hair past
+    // a kind of shoot is coming up: its photo wipes in, and its prices decode in if they're open
+    function show(i) {
+      photos.show(i);
+      if (stage && stage._prices) stage._prices.show(i);
+    }
     function stepTo(k, now = performance.now()) {
-      photos.show((((k % n) + n) % n) % n0);   // its photo wipes in as the dial heads there, with its name
+      show((((k % n) + n) % n) % n0);          // its photo wipes in as the dial heads there, with its name
       const dist = Math.abs(k - pos);
       tween = { from: pos, to: k, start: now, dur: reduceMotion ? 0 : SETTINGS.dialStepMs * (1 + 0.32 * Math.min(3, dist)) };
       wake();
@@ -2162,7 +2354,7 @@
       pos = ((Math.round(pos) % n) + n) % n;
       settledAt = now;
       place();
-      photos.show(current % n0);
+      show(current % n0);
     }
     dial.classList.add("is-live");
     if (stage) stage.classList.add("has-live-dial");
@@ -2188,6 +2380,9 @@
       if (stage) {
         stage.style.setProperty("--dial-top", Math.round(top - tall * BIG - 18) + "px");   // the heading above it
         stage.style.setProperty("--dial-mid", Math.round(top + 10) + "px");    // the arrows: at the rim's height, below the names
+        stage.style.setProperty("--under-rim", Math.round(h - top) + "px");     // the price badge: under the rim
+        const head = $(".dial-heading", stage);    // the prices' card: above the heading
+        stage.style.setProperty("--card-bottom", Math.round(h - (top - tall * BIG - 18) + (head ? head.offsetHeight : 20) + 14) + "px");
       }
     }
     function setCurrent(i) {
@@ -2230,6 +2425,7 @@
           if (t >= 1) { pos = tween.to; tween = null; place(); settle(now); }
         } else {
           const held = hover || focus || reduceMotion || (win && win.classList.contains("is-viewing"));
+          if (stage && stage._prices && stage._prices.isOpen) settledAt = now;   // reading the prices: it rests (a full rest again once they close)
           const k = Math.round(pos);
           if (Math.abs(pos - k) > 1e-4) stepTo(k, now);                   // between items: click into the nearest
           else if (!held && now - settledAt > DWELL) stepTo(k + 1, now);  // left alone: on to the next one
@@ -3004,8 +3200,54 @@
   }
 
   /* ---------- the inquiry form (photos page) ----------
-     Sent to Netlify (which keeps it under Forms and can email it on) without leaving the page;
-     then the thank-you message takes the form's place. If it fails, the form stays filled in. */
+     An XP-style dialog over the page: the ? icon by the logo, "book a shoot…" with the prices, or
+     a #kbsp/inquire link opens it (a modal <dialog>: the page behind can't be used meanwhile).
+     It's moved to the document's end so its clicks, drags and keys never reach the page's pager. */
+  let inquiryDialog = null;
+  function initInquiryDialog(dlg) {
+    if (dlg._inquiry || typeof dlg.showModal !== "function") return;
+    dlg._inquiry = true;
+    if (inquiryDialog && inquiryDialog !== dlg) inquiryDialog.remove();
+    inquiryDialog = dlg;
+    document.body.appendChild(dlg);
+    for (const type of ["pointerdown", "wheel", "touchstart"])
+      dlg.addEventListener(type, e => e.stopPropagation(), { passive: true });
+    dlg.addEventListener("keydown", e => {
+      e.stopPropagation();                      // Esc closes the dialog, not the page behind it
+      if (e.key === "Escape") { e.preventDefault(); closeInquiry(); }
+    });
+    dlg.addEventListener("cancel", e => { e.preventDefault(); closeInquiry(); });
+    dlg.addEventListener("click", e => {
+      if (e.target.closest("[data-close-inquiry]")) { e.preventDefault(); closeInquiry(); }
+      else if (e.target === dlg) {              // a click on the dimmed page around it
+        const r = dlg.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeInquiry();
+      }
+    });
+  }
+  // shoot: a kind of shoot to pick in the form ("book a shoot…" in the prices: the one on the dial)
+  function openInquiry(shoot = "") {
+    const dlg = inquiryDialog;
+    if (!dlg || dlg.open) return !!dlg;
+    const form = $(".inquiry-form", dlg), thanks = $(".inquiry-thanks", dlg), oops = $(".inquiry-error", dlg);
+    if (form && thanks && !thanks.hidden) { thanks.hidden = true; form.hidden = false; }   // sent before: a fresh form
+    if (oops) oops.hidden = true;
+    const pick = form && form.elements.shoot;
+    if (pick && shoot && [...pick.options].some(o => o.value === shoot)) pick.value = shoot;
+    dlg._back = document.activeElement;
+    dlg.showModal();
+    const first = $("input:not([type=hidden]):not([tabindex='-1'])", dlg);
+    if (first && matchMedia("(hover: hover)").matches) first.focus({ preventScroll: true });   // (no keyboard popping up on phones)
+    else $(".inq-body", dlg).scrollTop = 0;
+    return true;
+  }
+  function closeInquiry() {
+    const dlg = inquiryDialog;
+    if (!dlg || !dlg.open) return;
+    dlg.close();
+    const back = dlg._back;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+  }
   function initInquiry(form) {
     if (form._inquiry) return;
     form._inquiry = true;
@@ -3026,7 +3268,7 @@
         if (!res.ok) throw new Error(res.status);
         form.hidden = true;
         thanks.hidden = false;
-        thanks.focus({ preventScroll: true });
+        ($("button", thanks) || thanks).focus({ preventScroll: true });
         form.reset();
       } catch (err) {
         status.textContent = "";
@@ -3037,16 +3279,13 @@
       }
     });
   }
-  // a button that goes to one of the photos page's sections (the ? icon by the logo: the inquiry form)
+  // the ? icon by the logo, the bookings ticker and "book a shoot…" open the inquiry dialog;
+  // "book a shoot…" in the prices fills in the kind of shoot on the dial
   document.addEventListener("click", e => {
-    const a = e.target.closest && e.target.closest("[data-go-section]");
-    const page = a && PAGES[current];
-    if (!page || !page.pager) return;
-    const secs = $$(".pager > .snap-section", page.body);
-    const k = secs.findIndex(s => s.id === "section-" + a.dataset.goSection);
-    if (k < 0) return;
-    e.preventDefault();
-    page.pager.goTo(k);
+    const a = e.target.closest && e.target.closest("[data-open-inquiry]");
+    if (!a) return;
+    const stage = a.closest(".shoot-stage");
+    if (openInquiry(stage && stage._prices ? stage._prices.kindName : "")) e.preventDefault();
   });
 
   /* ---------- photos page: one full-window section at a time ----------
@@ -3062,12 +3301,19 @@
     body.classList.add("has-pager");
     for (const sec of sections) {
       const box = $(".intro-text", sec);
-      if (box) { sec._decode = createDecoder(box); sec._decode.hide(); }
+      if (box) { sec._decode = createDecoder(box); sec._decode.hide(); continue; }
+      // reviews: their plain text (not headings or names) decodes too
+      const roots = $$(DECODE_TEXT, sec);
+      // (each review types out line by line, the cards side by side, in about 1.6s)
+      if (roots.length) { sec._decode = createDecoder(sec, 1600, 300, { roots, lineByLine: r => r.closest(".review-card") || r }); sec._decode.hide(); }
     }
     let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
     const H = () => body.clientHeight || 1;
     const RESIST = 1;                          // a drag moves the sections this much of the way (1 = with the finger)
     const apply = () => { pager.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; };
+    // a slight vertical motion blur while the sections slide (more when skipping several)
+    const blur = motionBlur([pager, page && page.reelLayer]);
+    let typeDelay = 0;
     function setIndex(i) {
       const changed = i !== index;
       index = i;
@@ -3077,7 +3323,7 @@
       if (page && page.pops) page.pops.section(sections[i]);   // about me: its photos pop up (elsewhere: away)
       sections.forEach((sec, k) => {              // the about blurb types itself out (elsewhere: un-types)
         if (!sec._decode) return;
-        if (k === i) { if (changed || !sec._typed) sec._decode.in(); sec._typed = true; }
+        if (k === i) { if (changed || !sec._typed) sec._decode.in(typeDelay); sec._typed = true; }
         else if (sec._typed) { sec._decode.out(); sec._typed = false; }
       });
       return changed;
@@ -3096,9 +3342,13 @@
       // a section a drag has already pulled into view just slides the rest of the way: its
       // content is on screen, so restarting its entrance would make it jump and blink
       const inView = Math.abs(y - i * H()) < H() * 0.97;
-      if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
       const dur = reduceMotion || opts.instant ? 0 : SETTINGS.sectionMs * (opts.snapBack ? 0.55 : 1);
-      anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic };
+      typeDelay = dur * 0.55;                   // about me starts typing as it settles into place
+      if (setIndex(i) && !opts.instant && !inView) arrive(sections[i]);
+      typeDelay = 0;
+      const n = Math.abs(i * H() - y) / H();    // how many sections it moves (a fraction after a drag)
+      anim = { from: y, to: i * H(), start: performance.now(), dur, ease: opts.snapBack ? ease.outCubic : ease.inOutCubic,
+               blur: opts.snapBack ? 0 : Math.min(SETTINGS.sectionBlur * 2.6, SETTINGS.sectionBlur * Math.pow(n, 0.75)) };
       if (!raf) raf = requestAnimationFrame(tick);
     }
     function tick(now) {
@@ -3106,7 +3356,10 @@
       if (anim) {
         const t = anim.dur ? clamp((now - anim.start) / anim.dur, 0, 1) : 1;
         y = anim.from + (anim.to - anim.from) * anim.ease(t);
-        if (t >= 1) { y = anim.to; anim = null; }
+        // blur follows the speed: none at the start and end, the most halfway (the curve's slope there is 3)
+        const speed = anim.ease === ease.inOutCubic ? (t < 0.5 ? 12 * t * t : 3 * Math.pow(2 - 2 * t, 2)) / 3 : 0;
+        blur(anim.blur * speed);
+        if (t >= 1) { y = anim.to; anim = null; blur(0); }
       }
       if (fling) {                              // a tall section coasting after a flick
         const sec = sections[index], dt = Math.min(0.05, (now - fling.last) / 1000);
@@ -3173,6 +3426,7 @@
         if (pager.querySelector(".dial.is-dragging")) { notMine(); return; }   // ...or turning the dial
         drag.moved = true;
         anim = null;
+        blur(0);
         drag.from = y;
         try { pager.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ }
         pager.classList.add("is-dragging");
@@ -3264,8 +3518,8 @@
     const api = {
       goTo,
       offset: () => y,
-      reset() { anim = null; fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); setIndex(0); y = 0; apply(); },
-      resize() { anim = null; y = index * H(); apply(); },
+      reset() { anim = null; blur(0); fling = null; sections.forEach(sec => { sec.scrollTop = 0; }); for (const s of $$(".shoot-stage", pager)) if (s._prices) s._prices.close(); setIndex(0); y = 0; apply(); },
+      resize() { anim = null; blur(0); y = index * H(); apply(); },
     };
     pager._pager = api;
     if (page) page.pager = api;
@@ -3287,6 +3541,12 @@
   function goSection(page, sec) {
     if (!page || !sec) return;
     if (!page.pager) { page.wantSection = sec; return; }
+    if (sec === "inquire") { openInquiry(); return; }     // the inquiry form is a dialog now
+    if (sec === "pricing") {                    // the prices are on "what I shoot" now: open them there
+      const stage = $(".shoot-stage", page.body);
+      if (stage && stage._prices) stage._prices.open();
+      sec = "shoot";
+    }
     const secs = $$(".pager > .snap-section", page.body);
     const k = secs.findIndex(s => s.id === "section-" + sec);
     if (k > 0) page.pager.goTo(k, { instant: true });
@@ -3327,6 +3587,7 @@
   }
 
   function closeWindow() {
+    closeInquiry();
     const page = PAGES[current];
     if (!page) return;
     if (viewer.isOpen) viewer.close();

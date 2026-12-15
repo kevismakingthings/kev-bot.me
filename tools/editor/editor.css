@@ -86,6 +86,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .view-head > div:first-child { flex: 1; min-width: 220px; }
 .view-head .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
+/* tabs: the photos page's parts, one at a time (XP-style property-sheet tabs) */
+.tabbed { max-width: 60rem; }
+.tabs { position: sticky; top: -1px; z-index: 3; display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 12px; padding: 6px 0 0; background: var(--face); border-bottom: 1px solid var(--line); }
+.tab { margin-bottom: -1px; padding: 5px 12px 6px; border: 1px solid var(--line); border-bottom-color: var(--line); border-radius: 4px 4px 0 0; background: linear-gradient(#fbfbf7, #e9e7dc); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.tab:hover { background: linear-gradient(#fff, #f1f0e6); border-top-color: #e0a73a; }
+.tab[aria-selected="true"] { position: relative; background: var(--panel); border-bottom-color: var(--panel); border-top: 2px solid #e0a73a; padding-top: 4px; font-weight: bold; }
+.tab:focus-visible { outline: 1px dotted var(--ink); outline-offset: -4px; }
+.tab-panel > fieldset.group:first-child { margin-top: 0; }
 fieldset.group { margin: 0 0 16px; padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); max-width: 60rem; }
 fieldset.group > legend { padding: 0 6px; font-weight: bold; color: #3d4d1a; }
 
@@ -97,6 +105,17 @@ fieldset.group > legend { padding: 0 6px; font-weight: bold; color: #3d4d1a; }
 .field.wide { grid-template-columns: minmax(0, 1fr); }
 .field.wide .help { grid-column: 1; }
 .field.invalid input { border-color: var(--bad); background: var(--bad-soft); }
+/* fields inside a field (a price card's, a review's...): label above its box, so they use the room */
+.field .field { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 5px 0; }
+.field .field .help { grid-column: 1; }
+.field .field > label, .field .field > .label { padding-top: 0; }
+/* a narrow editing column (the preview open beside it): every label above its box */
+.main { container-type: inline-size; }
+@container (max-width: 600px) {
+  .field { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .field .help { grid-column: 1; }
+  .field > label, .field > .label { padding-top: 0; }
+}
 
 input[type=text], input[type=url], input[type=number], input[type=search], select, textarea {
   width: 100%; padding: 5px 7px; border: 1px solid #7f9db9; border-radius: 2px; background: var(--field);

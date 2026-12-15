@@ -27,7 +27,7 @@ const kind = testInfo => {
   return {
     touch: !!u.hasTouch,
     phone: !!u.isMobile,
-    narrow: w <= 520,                          // the window's inside is phone-sized: price cards fold
+    narrow: w <= 520,                          // the window's inside is phone-sized
     big: w >= 2000,
     webkit: testInfo.project.name.includes("webkit"),
   };
