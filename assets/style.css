@@ -844,7 +844,7 @@ html:not(.js) #bios { display: none; }
 .has-full-reel .win-body { --ink: #f1e9e1; color: var(--ink); }
 .has-full-reel .hero-icon:hover, .has-full-reel .hero-icon:focus-visible { background: rgba(255, 255, 255, .1); }
 .has-full-reel .about-me p { color: #d6ccc2; }
-.has-full-reel .inquiry-dialog { --ink: #161616; color: var(--ink); }   /* (the inquiry window stays light) */
+.has-full-reel .inquiry-dialog, .has-full-reel .review-dialog { --ink: #161616; color: var(--ink); }   /* (the pop-up windows stay light) */
 .win-body.has-pager { overflow: hidden; }
 .pager.is-paged { will-change: transform; }
 .pager.is-paged > .snap-section {
@@ -957,6 +957,8 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
           mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 .ticker-track { display: inline-block; will-change: transform; animation: ticker-right var(--ticker-time, 14s) linear infinite; }
+.hero-ticker a.ticker-track { color: inherit; text-decoration: none; cursor: pointer; }   /* (it opens the inquiry form) */
+.hero-ticker a.ticker-track:hover, .hero-ticker a.ticker-track:focus-visible { animation-play-state: paused; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes ticker-right { from { transform: translateX(-100%); } to { transform: translateX(100cqw); } }
 .pager.is-paged > .snap-section.is-arriving .hero-inner > .hero-ticker { animation: section-rise-t var(--section-rise, .7s) cubic-bezier(.16, 1, .3, 1) 80ms both; }
 @media (prefers-reduced-motion: reduce) { .hero-ticker { text-align: center; -webkit-mask-image: none; mask-image: none; } .ticker-track { animation: none; } }
@@ -1445,6 +1447,26 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
 .review-text { flex: 1; margin: 0; font-size: 15.5px; line-height: 1.6; color: #222; }
 .review-text p { margin: 0; }
 .review-text p + p { margin-top: .7em; }
+/* a long review is cut short at --review-lines lines (site.js shows "read more..." on it) */
+html.js .review-text { max-height: calc(var(--review-lines, 7) * var(--review-lh, 1.6) * 1em); overflow: hidden; }
+html.js .review-card.is-cut .review-text {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 1.6em), transparent);
+          mask-image: linear-gradient(180deg, #000 calc(100% - 1.6em), transparent);
+}
+.review-more {
+  align-self: flex-start;
+  margin: -4px 0 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--link, #0b3ea8);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.review-more:hover { color: #0a2a7c; }
+.review-more[hidden] { display: none; }
 .review-by { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; border-top: 1px dotted #c9c7bb; }
 .review-name { font: 700 17px/1.2 var(--font-title); color: #0a2a7c; }
 .review-shoot { color: #666; font-size: 13px; }
@@ -1474,7 +1496,7 @@ body.standalone .hero-icons, body.standalone .hero-contact { position: static; t
   .reviews-inner h2 { font-size: 28px; margin-bottom: .35rem; }
   .reviews-intro { margin: 0 0 .8rem; }
   .review-card { padding: 16px 18px 12px; }
-  .review-text { font-size: 14.5px; line-height: 1.5; }
+  .review-text { font-size: 14.5px; line-height: 1.5; --review-lh: 1.5; }
 }
 
 /* the reviews' plain text in the about blurb's code font (and it decodes as it arrives: site.js) */
@@ -1642,7 +1664,7 @@ html:not(.js) .price-kind + .price-kind { margin-top: 1.2em; }
    INQUIRY DIALOG: a Windows XP form dialog over the photos page
    (site.js opens it with showModal; without JavaScript it shows at the page's end)
    ========================================================== */
-.inquiry-dialog {
+.inquiry-dialog, .review-dialog {
   width: min(540px, calc(100vw - 20px));
   max-width: none;
   max-height: calc(100dvh - 20px);
@@ -1651,15 +1673,31 @@ html:not(.js) .price-kind + .price-kind { margin-top: 1.2em; }
   color: #000;
   font: 13px/1.35 var(--font-ui);
 }
-.inquiry-dialog:not([open]) { display: none; }
+.inquiry-dialog:not([open]), .review-dialog:not([open]) { display: none; }
 html:not(.js) .inquiry-dialog { display: flex; position: static; margin: 24px auto; }
-.inquiry-dialog::backdrop { background: rgba(20, 28, 10, .38); }
-.inquiry-dialog[open] { animation: inq-in .22s cubic-bezier(.16, 1, .3, 1); }
+.inquiry-dialog::backdrop, .review-dialog::backdrop { background: rgba(20, 28, 10, .38); }
+.inquiry-dialog[open], .review-dialog[open] { animation: inq-in .22s cubic-bezier(.16, 1, .3, 1); }
 @keyframes inq-in { from { opacity: 0; transform: scale(.94) translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .inquiry-dialog[open] { animation: none; } }
-.inquiry-dialog .titlebar .title { font-size: 15px; }
-.inquiry-dialog .close { width: 23px; height: 23px; }
-.inquiry-dialog .close svg { width: 11px; height: 11px; }
+@media (prefers-reduced-motion: reduce) { .inquiry-dialog[open], .review-dialog[open] { animation: none; } }
+.inquiry-dialog .titlebar .title, .review-dialog .titlebar .title { font-size: 15px; }
+.inquiry-dialog .close, .review-dialog .close { width: 23px; height: 23px; }
+.inquiry-dialog .close svg, .review-dialog .close svg { width: 11px; height: 11px; }
+
+/* a review, whole (site.js: initReviews copies its card in) */
+.review-dialog { width: min(600px, calc(100vw - 20px)); }
+html:not(.js) .review-dialog { display: none; }
+.review-full-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  background: var(--face);
+  border: 1px solid var(--frame-inner);
+}
+.review-full .review-card { border-top-width: 4px; }
+html.js .review-full .review-text { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.review-full-body .xp-buttons { margin-top: 12px; }
 
 .inq-body {
   flex: 1;

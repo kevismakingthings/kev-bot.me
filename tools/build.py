@@ -1087,9 +1087,12 @@ def page_content(p):
     hero_contact = ("\n            <address class=\"hero-contact\">" + "".join(lines) + "</address>") if lines else ""
     # a line of text gliding across between the logo and the reel: one copy at a time, in from
     # one side and all the way out the other before it comes round again
+    # (with the inquiry form on, it's a link to the form)
     hero_ticker = ""
     if p["hero_ticker"]:
-        hero_ticker = f'\n            <p class="hero-ticker"><span class="ticker-track">{esc(p["hero_ticker"])}</span></p>'
+        track = (f'<a class="ticker-track" href="#inquiry" data-open-inquiry>{esc(p["hero_ticker"])}</a>' if form_on
+                 else f'<span class="ticker-track">{esc(p["hero_ticker"])}</span>')
+        hero_ticker = f'\n            <p class="hero-ticker">{track}</p>'
 
     # four full-window sections, one after another: the reel, what I shoot (with the prices), reviews, about me.
     # site.js turns them into a pager (one section at a time, dots at the top right);
@@ -1141,6 +1144,7 @@ def page_content(p):
             quotes.append(f'''              <figure class="review-card">
                 {stars}
                 <blockquote class="review-text">{paragraphs(r["text"], "                  ").strip()}</blockquote>
+                <button class="review-more" type="button" hidden>read more...</button>
                 <figcaption class="review-by"><span class="review-name">{esc(r["name"])}</span>{who}</figcaption>
               </figure>''')
         intro = f'\n            <p class="reviews-intro">{inline(p["reviews_intro"])}</p>' if p["reviews_intro"].strip() else ""
@@ -1170,6 +1174,8 @@ def page_content(p):
     # the inquiry form is no longer a section: an XP-style dialog that pops up over the page
     # (the ? icon, the "book a shoot" button with the prices, or a #kbsp/inquire link opens it)
     dialog = ("\n" + inquiry_form(p)) if form_on else ""
+    if p["reviews"]:
+        dialog += "\n" + review_dialog(p)
     body = "\n".join(
         f'        <section class="snap-section {key}-section" id="section-{key}" data-title="{esc(title)}" aria-label="{esc(title)}">\n'
         f'          {inner}\n        </section>' for key, title, inner in sections)
@@ -1327,6 +1333,25 @@ def inquiry_form(p):
 
 
 # the dialog's little title-bar icon (an envelope), the camera in its banner, and the XP "information" balloon
+# a long review, whole, in its own XP window (site.js fills it in from the review's card)
+REVIEW_ICON = ('<svg class="title-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7'
+               '-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="#ffd34d" stroke="#8a5a00" stroke-linejoin="round"/></svg>')
+
+
+def review_dialog(p):
+    return f'''        <dialog class="window review-dialog" id="review-full" aria-labelledby="review-full-title">
+          <div class="titlebar">
+            {REVIEW_ICON}
+            <span class="title" id="review-full-title">{esc(p["reviews_heading"])}</span>
+            <button class="close" type="button" data-close-review aria-label="Close">{CLOSE_X}</button>
+          </div>
+          <div class="review-full-body">
+            <div class="review-full"></div>
+            <div class="xp-buttons"><button class="btn is-default" type="button" data-close-review>OK</button></div>
+          </div>
+        </dialog>'''
+
+
 INQUIRY_ICON = ('<svg class="title-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="4" width="17" height="12" rx="1.5" fill="#fffbe9" stroke="#6b5a26"/>'
                 '<path d="M2.2 4.8l7.8 6 7.8-6" fill="none" stroke="#6b5a26" stroke-width="1.2"/></svg>')
 INQUIRY_ART = ('<svg class="inq-art" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="13" width="40" height="27" rx="4" fill="#4a5a2b"/>'

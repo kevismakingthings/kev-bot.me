@@ -98,6 +98,11 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     floor) or `"flat"` (just the gray); `bg_gray` and `bg_orange` are its two colors (#hex); `bg_glow` is how
     far the orange spreads (0.3 tight … 1 … 2 wide); `bg_grain` is the film grain (0 none … 1 heavy). The
     page's text is light, so keep both colors dark. The inquiry window and the review cards stay light.
+  - **The pop-ups:** the bookings ticker (`hero_ticker`) is a link to the inquiry form. The prices card
+    under the dial closes with a click or tap anywhere but the card, its badge and the dial's arrows and
+    names. A review longer than about 7 lines (6 on a phone) is cut short with a fade and "read more...",
+    which opens the whole review in its own XP window. Each review types itself out line by line as the
+    section arrives (in about 1.6 seconds).
   - **your logo** sits big and centered at the top of the first section, above the reel. Sliding to
     the next section, it fades away, drifting up a little; the other sections have no logo. Back at the
     top it fades back in. It's above everything (so are the dots).

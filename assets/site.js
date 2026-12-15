@@ -1239,6 +1239,20 @@
     drawer.addEventListener("keydown", e => {   // Esc closes the prices, not the window
       if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); badge.focus({ preventScroll: true }); }
     });
+    // a click or tap anywhere else closes it: on the photo, the page around it, anywhere. Not the
+    // dial's arrows or names (turning it keeps the prices open; the dial's drag area is the whole
+    // photo, and a drag isn't a tap), and not a window over the page (book a shoot…).
+    // (a press that barely moved: a swipe or a drag isn't a tap)
+    let down = null;
+    const keep = t => !t.closest || t.closest(".price-panel, .price-badge, .dial-list > li, .dial-turn, dialog");
+    addEventListener("pointerdown", e => { down = open && !keep(e.target) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+    addEventListener("pointerup", e => {
+      if (!down || e.pointerId !== down.id) return;
+      const near = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16;
+      down = null;
+      if (near && open) setOpen(false);
+    }, true);
+    addEventListener("pointercancel", () => { down = null; }, true);
     drawer.classList.add("is-live");
     if (kinds[0]) kinds[0].classList.add("is-shown");
     stage._prices = {
@@ -1260,8 +1274,73 @@
     };
   }
 
+  // Reviews: a long one is cut short in its card, with "read more..." under it, which opens the
+  // whole review in an XP window over the page (a modal <dialog>, moved to the document's end like
+  // the inquiry form's, so its clicks and keys never reach the pager behind it)
+  function initReviews(body) {
+    const cards = $$(".review-card", body), dlg = $("dialog.review-dialog", body);
+    if (!cards.length || !dlg || dlg._review || typeof dlg.showModal !== "function") return;
+    dlg._review = true;
+    document.body.appendChild(dlg);
+    const full = $(".review-full", dlg), title = $(".title", dlg), heading = title.textContent;
+    const cut = () => {
+      for (const card of cards) {
+        const text = $(".review-text", card), more = $(".review-more", card);
+        const long = text.scrollHeight > text.clientHeight + 2;
+        card.classList.toggle("is-cut", long);
+        if (more) more.hidden = !long;
+      }
+    };
+    cut();
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(cut);
+      for (const card of cards) ro.observe(card);
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(cut);
+    let back = null;
+    const close = () => {
+      if (!dlg.open) return;
+      dlg.close();
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+    };
+    const show = card => {
+      // a copy of the card, its letters as written (the decoding may be halfway through)
+      const copy = card.cloneNode(true), letters = $$(".dc", card);
+      $$(".dc", copy).forEach((sp, i) => sp.replaceWith(letters[i] && letters[i]._c != null ? letters[i]._c : sp.textContent));
+      copy.normalize();
+      for (const x of $$(".review-more", copy)) x.remove();
+      copy.classList.remove("is-cut");
+      copy.removeAttribute("style");
+      full.replaceChildren(copy);
+      const name = $(".review-name", card);
+      title.textContent = name ? `review from ${name.textContent.trim()}` : heading;
+      back = document.activeElement;
+      dlg.showModal();
+      $(".review-full-body", dlg).scrollTop = 0;
+    };
+    for (const card of cards) {
+      const more = $(".review-more", card);
+      if (more) onPress(more, () => show(card));
+    }
+    for (const type of ["pointerdown", "wheel", "touchstart"])
+      dlg.addEventListener(type, e => e.stopPropagation(), { passive: true });
+    dlg.addEventListener("keydown", e => {
+      e.stopPropagation();                      // Esc closes the review, not the page behind it
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+    });
+    dlg.addEventListener("cancel", e => { e.preventDefault(); close(); });
+    dlg.addEventListener("click", e => {
+      if (e.target.closest("[data-close-review]")) { e.preventDefault(); close(); }
+      else if (e.target === dlg) {              // a click on the dimmed page around it
+        const r = dlg.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+      }
+    });
+  }
+
   function initContent(body) {
     for (const form of $$(".inquiry-form", body)) initInquiry(form);
+    initReviews(body);
     for (const dlg of $$("dialog.inquiry-dialog", body)) initInquiryDialog(dlg);
     for (const stage of $$(".shoot-stage", body)) initPrices(stage);
     initFit(body);
@@ -1966,15 +2045,20 @@
   // leaving, every line un-types back to its start at once (~0.3s). Each letter is its own
   // span (the font is monospaced: nothing shifts while it scrambles); a screen reader gets a
   // plain copy.
-  // perLine (reviews, prices): only the text inside `roots`, and every line decodes at once,
-  // start to finish together; the letters stay readable to screen readers where they are.
-  function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300, { roots = null, perLine = false } = {}) {
+  // perLine (prices): only the text inside `roots`, and every line decodes at once, start to
+  // finish together; the letters stay readable to screen readers where they are.
+  // lineByLine (reviews): only the text inside `roots` too, typed from start to finish, one line
+  // after another; roots that lineByLine(root) puts together (a review's text and its by-line)
+  // type as one, and each group at the same time as the others. Letters cut off out of sight
+  // (a long review's, under "read more...") are skipped.
+  function createDecoder(box, IN = SETTINGS.aboutTypeMs || 2000, OUT = 300, { roots = null, perLine = false, lineByLine = null } = {}) {
     const GLYPHS = "!<>-_/[]{}=+*^?#%&$@01";
     const W = 6;                                // letters scrambling ahead of the typed ones
     const chars = [];
     const plain = document.createElement("div");
     plain.className = "sr-only";
     plain.innerHTML = box.innerHTML;
+    let root = null;
     const walk = node => {
       for (const n of [...node.childNodes]) {
         if (n.nodeType === 3) {
@@ -1984,6 +2068,7 @@
             sp.className = "dc";
             sp.textContent = ch;
             sp._c = ch;
+            sp._r = root;
             sp._s = 2;
             chars.push(sp);
             frag.append(sp);
@@ -1992,7 +2077,7 @@
         } else if (n.nodeType === 1) walk(n);
       }
     };
-    if (roots) for (const r of roots) walk(r);
+    if (roots) for (const r of roots) { root = r; walk(r); }
     else {
       walk(box);
       box.setAttribute("aria-hidden", "true");
@@ -2044,6 +2129,28 @@
         cancelAnimationFrame(raf); raf = 0;
         all(0);
         if (delay > 0) { wait = setTimeout(() => this.in(0), delay); return; }
+        if (lineByLine) {
+          // (every position read first, then the letters out of sight put straight to typed: reading
+          // and changing them in turn would lay the page out again for every letter)
+          const bottoms = new Map();
+          for (const r of new Set(chars.map(sp => sp._r))) bottoms.set(r, r.getBoundingClientRect().bottom);
+          const hidden = chars.map(sp => sp.getBoundingClientRect().top >= bottoms.get(sp._r) - 1);
+          const groups = new Map();
+          chars.forEach((sp, i) => {
+            if (hidden[i]) { set(sp, 2); return; }
+            const k = lineByLine(sp._r);
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push(sp);
+          });
+          const gs = [...groups.values()];
+          run(IN, t => {
+            for (const g of gs) {
+              const r = t * (g.length + W);
+              for (let j = 0; j < g.length; j++) set(g[j], j < r - W ? 2 : j < r ? 1 : 0);
+            }
+          }, () => all(2));
+          return;
+        }
         if (perLine) {
           const ls = lines();
           run(IN, t => {
@@ -3172,8 +3279,8 @@
       }
     });
   }
-  // the ? icon by the logo and "book a shoot…" open the inquiry dialog; "book a shoot…" in the
-  // prices fills in the kind of shoot on the dial
+  // the ? icon by the logo, the bookings ticker and "book a shoot…" open the inquiry dialog;
+  // "book a shoot…" in the prices fills in the kind of shoot on the dial
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("[data-open-inquiry]");
     if (!a) return;
@@ -3195,9 +3302,10 @@
     for (const sec of sections) {
       const box = $(".intro-text", sec);
       if (box) { sec._decode = createDecoder(box); sec._decode.hide(); continue; }
-      // reviews: their plain text (not headings or names) decodes too, faster
+      // reviews: their plain text (not headings or names) decodes too
       const roots = $$(DECODE_TEXT, sec);
-      if (roots.length) { sec._decode = createDecoder(sec, SETTINGS.textDecodeMs || 650, 300, { roots, perLine: true }); sec._decode.hide(); }
+      // (each review types out line by line, the cards side by side, in about 1.6s)
+      if (roots.length) { sec._decode = createDecoder(sec, 1600, 300, { roots, lineByLine: r => r.closest(".review-card") || r }); sec._decode.hide(); }
     }
     let index = 0, y = 0, anim = null, raf = 0, drag = null, wheelSum = 0, wheelLock = 0, wheelReset = 0, fling = null;
     const H = () => body.clientHeight || 1;
