@@ -46,6 +46,15 @@
   ],
   "long": 1800
  },
+ "bryan-lin-headshots-deliver-3.jpg": {
+  "w": 1202,
+  "h": 1800,
+  "sizes": [
+   480,
+   960
+  ],
+  "long": 1800
+ },
  "cathy-mom-bday-kevshot-054.jpg": {
   "w": 1800,
   "h": 1201,
@@ -196,6 +205,44 @@
   ],
   "long": 1800
  },
+ "nathan-c-proposal-deliver-16.jpg": {
+  "w": 1350,
+  "h": 1800,
+  "sizes": [
+   480,
+   960
+  ],
+  "long": 1800
+ },
+ "nathan-c-proposal-deliver-17.jpg": {
+  "w": 1350,
+  "h": 1800,
+  "sizes": [
+   480,
+   960
+  ],
+  "long": 1800
+ },
+ "nathan-c-proposal-deliver-35.jpg": {
+  "w": 1800,
+  "h": 1125,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
+ "nathan-c-proposal-deliver-5.jpg": {
+  "w": 1800,
+  "h": 1800,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
  "partay-0074.jpg": {
   "w": 1200,
   "h": 1800,
@@ -224,6 +271,15 @@
   ],
   "long": 1800
  },
+ "r-s-final-full-res-29.jpg": {
+  "w": 1202,
+  "h": 1800,
+  "sizes": [
+   480,
+   960
+  ],
+  "long": 1800
+ },
  "r-s-final-full-res-369.jpg": {
   "w": 1800,
   "h": 1350,
@@ -237,6 +293,16 @@
  "r-s-final-full-res-376.jpg": {
   "w": 1800,
   "h": 1202,
+  "sizes": [
+   480,
+   960,
+   1440
+  ],
+  "long": 1800
+ },
+ "rodrigo-shoko-sneak-peek-1.jpg": {
+  "w": 1800,
+  "h": 1012,
   "sizes": [
    480,
    960,
