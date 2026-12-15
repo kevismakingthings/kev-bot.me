@@ -1119,7 +1119,17 @@
       const full = img.getAttribute("data-full"), info = photoSizes[photoKey(full)];
       let src = full, w = info ? info.w : Infinity;
       const box = img.offsetWidth || img.offsetHeight ? img : img.parentElement;
-      const bw = box ? box.offsetWidth : 0, bh = box ? box.offsetHeight : 0;
+      let bw = box ? box.offsetWidth : 0, bh = box ? box.offsetHeight : 0;
+      if (!bw && !bh) {
+        // about me's pop-up photos are hidden until they pop up, so they have no size yet. Lifted
+        // out around the window, each has a starting size: picked from that (with room for their
+        // sizes varying and the zoom when pointed at), they load and decode ahead, at a size
+        // that's sharp. Still tucked away in the page, they wait: given the full-size file now,
+        // they would keep it, and decoding a dozen of those as they pop up stalls the page.
+        if (img.closest(".pop-photos")) continue;
+        const pop = img.closest(".pop");
+        if (pop && pop.style.width) { bw = parseFloat(pop.style.width) * 1.7; bh = parseFloat(pop.style.height) * 1.7; }
+      }
       if (info && (bw || bh)) {
         // object-fit: cover can crop, so the photo may need to be wider than its box
         const need = Math.max(bw, bh * (info.w / info.h)) * dpr;
@@ -1131,6 +1141,9 @@
         img.decoding = "async";
         img.src = src;
         img.dataset.w = w === Infinity ? 1e9 : w;
+        // a pop-up photo is hidden until it pops up, so the browser would decode it right then, in
+        // the middle of the animation: decode it now, away from the page's own work
+        if (img.closest(".pop-layer") && img.decode) img.decode().catch(() => {});
       }
     }
   }
@@ -1931,6 +1944,7 @@
         page.pops.section(here);
       },
     };
+    pickPhotos(layer);                          // (their photos load and decode ahead, at their starting size)
   }
   // a pop-up photo's size: its long side L, in its own shape
   function popDims(it, L) {
