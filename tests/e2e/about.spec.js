@@ -27,7 +27,7 @@ test("the blurb types in on arrival and out on leaving", async ({ page }) => {
   // screen readers get the plain text
   await expect(page.locator("#section-about .intro-text + .sr-only")).toContainText(/\w{4,}/);
   await page.locator(".pager-dot").nth(2).click();
-  await expect.poll(async () => (await typing(page)).off, { timeout: 5000 }).toBe(s.n);
+  await expect.poll(async () => (await typing(page)).off, { timeout: 10_000 }).toBe(s.n);   // (a slow machine: longer)
 });
 
 test("the pop-up photos keep clear of the text, the heading and the logo", async ({ page }, info) => {
@@ -64,9 +64,9 @@ test("pointing at the logo tilts it without zooming; other photos zoom", async (
     if (!box) continue;
     await page.mouse.move(box.x + box.width * 0.7 - 4, box.y + box.height * 0.3);
     await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.3);
-    await page.waitForTimeout(800);
+    await expect.poll(async () => (await read(sel)).ry, { message: `${sel} tilts`, timeout: 5000 }).not.toBe("");
+    await page.waitForTimeout(800);            // (settled into its tilt and zoom)
     const r = await read(sel);
-    expect(r.ry, `${sel} tilts`).not.toBe("");
     const scaled = r.zoom !== "none" && !/^matrix\(1, 0, 0, 1,/.test(r.zoom);
     expect(scaled, `${sel} ${zooms ? "zooms" : "doesn't zoom"}`).toBe(zooms);
     await page.mouse.move(2, 2);

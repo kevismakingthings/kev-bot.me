@@ -16,26 +16,35 @@ test("there is no pricing section any more", async ({ page }) => {
   await expect(page.locator(".pager-dot")).toHaveCount(4);
 });
 
-// the lowest price listed for the kind of shoot in the middle of the dial
-const lowestOnDial = async page => {
-  const name = (await onDial(page).textContent()).trim();
-  const kind = page.locator(".price-kind").filter({ has: page.locator("h3", { hasText: new RegExp(`^${name.replace(/[/]/g, "\\/")}$`) }) });
-  const dds = await kind.locator("dd").allTextContents();
+// The badge says the lowest price of the kind of shoot in the middle of the dial. Read both at once,
+// in the page, until they agree: the dial ticks on by itself, and the badge decodes as it changes
+// (on a slow machine, reading them one after the other can catch the dial moving in between).
+const badgeAgrees = (page, timeout = 10_000) => expect.poll(() => page.evaluate(() => {
+  const li = document.querySelector(".dial-list li.is-current");
+  const name = li ? li.textContent.trim() : "";
+  const k = [...document.querySelectorAll(".price-kind")].find(x => x.querySelector("h3").textContent.trim() === name);
+  const dds = k ? [...k.querySelectorAll("dd")].map(d => d.textContent.trim()) : [];
   const amount = t => { const m = t.match(/\$([\d,]+)/); return m ? Number(m[1].replace(/,/g, "")) : Infinity; };
-  return dds.length ? dds.reduce((a, b) => (amount(b) < amount(a) ? b : a)) : "ask me";
-};
+  const want = dds.length ? dds.reduce((a, b) => (amount(b) < amount(a) ? b : a)) : "ask me";
+  const got = document.querySelector(".price-label.is-shown").textContent.trim();
+  return got === want ? "agrees" : `badge "${got}", dial "${name}" (${want})`;
+}), { timeout }).toBe("agrees");
 
 test("the badge shows the price of the kind of shoot on the dial, and opens and closes the details", async ({ page }, info) => {
   await openPhotos(page, "shoot");
   if (!kind(info).touch) await page.mouse.move(2, 2);
-  await expect(label(page)).toHaveText(await lowestOnDial(page));
+  await badgeAgrees(page);
   await expect(badge(page).locator(".px-caret")).toBeVisible();
   await expect(panel(page)).toBeHidden();
   // under the middle of the dial
   const win = await page.locator("#section-shoot").boundingBox();
-  const b = await badge(page).boundingBox(), name = await onDial(page).boundingBox();
+  const b = await badge(page).boundingBox();
   expect(Math.abs(b.x + b.width / 2 - (win.x + win.width / 2)), "centered").toBeLessThan(4);
-  expect(b.y, "under the dial's names").toBeGreaterThan(name.y + name.height - 2);
+  // (with the name at rest in the middle: while the dial turns, it rides lower along the arc)
+  await expect.poll(async () => {
+    const name = await onDial(page).boundingBox();
+    return b.y - (name.y + name.height);
+  }, { message: "under the dial's names", timeout: 10_000 }).toBeGreaterThan(-2);
   expect(b.y + b.height, "inside the window").toBeLessThanOrEqual(win.y + win.height + 1);
   const dim = () => page.locator(".shoot-photos").evaluate(e => getComputedStyle(e).filter);
   expect(await dim()).toBe("none");
@@ -54,7 +63,7 @@ test("the badge shows the price of the kind of shoot on the dial, and opens and 
   await press(badge(page), info);
   await expect(badge(page)).toHaveAttribute("aria-expanded", "false");
   await expect(panel(page)).toBeHidden();
-  await expect(label(page)).toHaveText(await lowestOnDial(page));
+  await badgeAgrees(page);
   await expect.poll(dim).toBe("none");
 });
 
@@ -67,16 +76,17 @@ test("turning the dial keeps the prices open and decodes in the new ones", async
   expect(at).toBeGreaterThanOrEqual(0);
   for (let i = 0; i < names.length; i++) {
     at = (at + 1) % names.length;
-    // (count the scrambling letters from inside the page: it's over in well under a second)
+    // (watch the letters from inside the page for any that scramble: it's over in well under a
+    // second, and on a slow machine it can start and end between two frames, so every change of
+    // class is seen, not just what each frame shows)
     const scrambled = await page.evaluate(() => new Promise(res => {
+      let seen = 0;
+      const mo = new MutationObserver(list => {
+        for (const m of list) if (m.target.classList.contains("is-scr") && m.target.closest(".price-kind.is-shown")) seen++;
+      });
+      mo.observe(document.querySelector(".price-drawer"), { attributes: true, attributeFilter: ["class"], subtree: true });
       document.querySelector(".dial-turn.is-next").click();
-      let most = 0;
-      const t0 = performance.now();
-      const step = () => {
-        most = Math.max(most, document.querySelectorAll(".price-kind.is-shown .dc.is-scr").length);
-        if (performance.now() - t0 < 600) requestAnimationFrame(step); else res(most);
-      };
-      requestAnimationFrame(step);
+      setTimeout(() => { mo.disconnect(); res(seen); }, 2000);
     }));
     expect(scrambled, "the details decode").toBeGreaterThan(0);
     await expect(badge(page)).toHaveAttribute("aria-expanded", "true");
@@ -94,7 +104,7 @@ test("with the prices closed, the badge follows the dial as it ticks on", async 
   const seen = new Set();
   for (let i = 0; i < 3; i++) {
     const name = await onDial(page).textContent();
-    await expect(label(page)).toHaveText(await lowestOnDial(page));
+    await badgeAgrees(page);
     seen.add(await label(page).textContent());
     await expect(onDial(page)).not.toHaveText(name, { timeout: 8000 });   // it ticks on by itself
     await page.waitForTimeout(800);            // (the new price decoding in)
