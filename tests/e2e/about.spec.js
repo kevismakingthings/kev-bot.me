@@ -127,3 +127,13 @@ test("touch: dragging a photo (or the logo) tilts it, and a drag doesn't open it
     await expect(page.locator(".is-viewing")).toHaveCount(1);
   }
 });
+
+test("the pop-up photos load ahead, as a smaller copy sized for them, not the full-size file", async ({ page }) => {
+  await openPhotos(page);                       // (on the first section: about me not visited yet)
+  const imgs = page.locator(".pop-layer img");
+  test.skip((await imgs.count()) === 0, "no pop-up photos on this screen");
+  await expect.poll(() => imgs.evaluateAll(els => els.filter(i => i.complete && i.naturalWidth).length), { timeout: 15_000 })
+    .toBe(await imgs.count());
+  const srcs = await imgs.evaluateAll(els => els.map(i => i.getAttribute("src")));
+  for (const s of srcs) expect(s, "a sized copy (NAME.480w.jpg…)").toMatch(/\.\d+w\.jpg$/);
+});
