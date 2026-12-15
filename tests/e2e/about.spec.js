@@ -137,3 +137,29 @@ test("the pop-up photos load ahead, as a smaller copy sized for them, not the fu
   const srcs = await imgs.evaluateAll(els => els.map(i => i.getAttribute("src")));
   for (const s of srcs) expect(s, "a sized copy (NAME.480w.jpg…)").toMatch(/\.\d+w\.jpg$/);
 });
+
+// Leaving about me while its pop-ups are still growing in froze them as they were then (see through
+// and small, in their own style), so on the next visit each grew in and then vanished.
+for (const motion of ["no-preference", "reduce"]) {
+  test(`the pop-ups come back whole after leaving mid-arrival (${motion} motion)`, async ({ page }, info) => {
+    test.skip(kind(info).phone, "phones: covered on a computer");
+    await page.emulateMedia({ reducedMotion: motion });
+    await openPhotos(page, "reviews");
+    const dot = i => page.locator(".pager-dot").nth(i).click();
+    for (let i = 0; i < 3; i++) {             // in, and out again before they've finished arriving
+      await dot(3);
+      await page.waitForTimeout(500);
+      await dot(2);
+      await page.waitForTimeout(400);
+    }
+    await dot(3);
+    await page.waitForTimeout(4500);           // (all popped up and sharpened)
+    const seen = await page.evaluate(() => [...document.querySelectorAll(".pop-layer .pop:not([hidden])")].map(p => {
+      let o = 1;
+      for (let e = p.querySelector("img") || p; e && e !== document.body; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+      return +o.toFixed(2);
+    }));
+    expect(seen.length, "some pop up").toBeGreaterThan(0);
+    expect(seen.filter(o => o < 0.9), "every one that popped up shows").toEqual([]);
+  });
+}

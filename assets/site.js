@@ -1731,6 +1731,11 @@
           it.el.style.width = p.w + "px";
           it.el.style.height = p.h + "px";
         }
+        // (anything left from leaving last time: a fade still holding it hidden, or the look it was
+        // frozen at, in its own style, if it left while still growing in: see-through and small,
+        // which it would fall back to once this arrival ends)
+        for (const a of it.el.getAnimations({ subtree: true })) if (!a.animationName) a.cancel();
+        it.grow.style.opacity = it.grow.style.transform = "";
         it.el.hidden = false;
         it.el.classList.remove("is-in", "is-leaving", "is-pix", "is-hover");
         it.el.classList.toggle("is-big", it === big);
