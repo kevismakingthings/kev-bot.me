@@ -1,0 +1,32 @@
+# Fast checks for kev-bot.me, on pull requests, pushes to main, and manual runs (~10s).
+# Verifies generated pages match site.toml, scripts parse, and tracker API unit tests pass.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pages match site.toml (run "python3 tools/build.py" and commit if this fails)
+        run: python3 tools/build.py --check
+      - name: Scripts parse
+        run: node --check assets/site.js
+      - name: Tracker API tests
+        run: node --test cloudflare/tracker-api/worker.test.js

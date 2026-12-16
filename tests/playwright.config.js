@@ -2,7 +2,7 @@
 // publishes) and drive the real pages in Chrome, Safari (WebKit) and Firefox, on a laptop
 // screen, a narrow desktop window, a big monitor and phones.
 //   cd tests && npm ci && npx playwright install --with-deps && npm test
-// .github/workflows/test.yml runs them on every push and pull request.
+// .github/workflows/browsers.yml runs them on pushes to main and manual workflow runs.
 const { defineConfig, devices } = require("@playwright/test");
 
 const PORT = 4173;

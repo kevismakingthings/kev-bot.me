@@ -1,7 +1,7 @@
 {
   "name": "kev-bot-site-tests",
   "private": true,
-  "description": "Browser tests for kev-bot.me (run by .github/workflows/test.yml before anything reaches main)",
+  "description": "Browser tests for kev-bot.me (run by .github/workflows/browsers.yml on pushes to main and manual runs)",
   "scripts": {
     "test": "playwright test",
     "test:chromium": "playwright test --project=desktop-chromium --project=narrow-chromium --project=phone-chromium --project=big-chromium"
