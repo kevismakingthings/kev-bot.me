@@ -31,7 +31,7 @@ Full photos go in `originals/` (never uploaded). The whole guide is in **CUSTOMI
 | `assets/fonts/` | The site's fonts (SIL Open Font License; see its README.txt) |
 | `tools/optimize-images.py` | The photo-copy maker that build.py uses (also runs on its own) |
 | `tests/` | Browser tests (Chrome, Safari, Firefox; laptop, narrow window, big screen, phones) |
-| `.github/workflows/test.yml` | Runs the build check and the browser tests on GitHub on every push |
+| `.github/workflows/test.yml` | Runs the build check and the browser tests on GitHub on pushes to `main` (and manual runs) |
 
 The homepage loads each page folder into a pop-out window. Visiting `/about/`
 directly redirects to `/#about`, which opens the homepage with that window open.
@@ -39,7 +39,7 @@ Opening `index.html` straight from the file system won't work; use the preview.
 
 ## Tests
 
-Every push and pull request runs `.github/workflows/test.yml` on GitHub: it checks the pages match
+Pushes to `main` (and manual workflow runs) execute `.github/workflows/test.yml` on GitHub: it checks the pages match
 `site.toml`, then drives the site in Chrome, Safari (WebKit) and Firefox at several screen sizes
 (`tests/e2e/`: the price badge, paging by keys/dots/drags without jumps, the about section, the pop-up
 photos, every page loading without script errors). To run them on your computer:
