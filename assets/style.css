@@ -1067,6 +1067,7 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
   top: calc(var(--logo-top, 12px) + var(--logo-h, 48px) / 2);
   translate: 0 -50%;
   display: flex;
+  align-items: center;
   gap: calc(var(--icon) * .45);
 }
 .hero-icons.is-below { left: 50%; top: var(--below-top, 0); translate: -50% 0; }   /* phones: a row under the logo */
@@ -1078,6 +1079,17 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
   margin: calc(var(--icon) * -.15);
   border-radius: 50%;
   transition: background-color .2s, translate .2s cubic-bezier(.33, 1, .68, 1);
+}
+.hero-icon.icon-book {
+  width: auto;
+  height: calc(var(--icon) * 1.1);
+  margin: 0 0 0 calc(var(--icon) * .15);
+  padding: 0 calc(var(--icon) * .45);
+  border: 1.8px solid currentColor;
+  border-radius: 999px;
+  font: 400 calc(var(--icon) * .58)/1 var(--font-pixel);
+  text-decoration: none;
+  white-space: nowrap;
 }
 .hero-icons .hero-icon, .hero-icons .hero-icon:visited { color: var(--ink); }
 .hero-icon svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

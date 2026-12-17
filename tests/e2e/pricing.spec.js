@@ -157,9 +157,11 @@ test("book a shoot, in the prices, opens the form with the kind of shoot on the 
   }
 });
 
-test("the ? icon opens the form without changing the kind of shoot", async ({ page }) => {
+test("the Book a shoot button opens the form without changing the kind of shoot", async ({ page }) => {
   await openPhotos(page);
-  await page.locator(".sub-window .icon-book").click();
+  const btn = page.locator(".sub-window .icon-book");
+  await expect(btn).toHaveText("Book a shoot");
+  await btn.click();
   await expect(page.locator("dialog.inquiry-dialog")).toHaveJSProperty("open", true);
   await expect(page.locator("#inq-shoot")).toHaveValue(await page.locator("#inq-shoot option").first().textContent());
 });

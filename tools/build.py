@@ -727,7 +727,7 @@ def read_page(sec, images, notes, site):
         p["portfolio_url"] = sec.get("portfolio_url", "").strip()
         p["more_photos_label"] = sec.get("more_photos_label", "More photos here!").strip()
         p["instagram_label"] = sec.get("instagram_label", "instagram").strip()
-        p["book_label"] = sec.get("book_label", "Contact me / Book a Shoot").strip()
+        p["book_label"] = sec.get("book_label", "Book a shoot").strip()
         p["instagram_url"] = sec.get("instagram_url", "").strip()
         p["reviews_heading"] = sec.get("reviews_heading", "kind words")
         p["reviews_intro"] = sec.get("reviews_intro", "")
@@ -1062,7 +1062,7 @@ def page_content(p):
     seconds = max(10, round(p["reel_speed"] * max(1, len(p["reel"]))))
     box = ' class="intro-text intro-box"' if p["intro_outline"] else ' class="intro-text"'
     # icons on the logo's right (in the first section: they slide away with it): instagram,
-    # portfolio, email, and a ? that goes to the inquiry form
+    # portfolio, email, and a text button that goes to the inquiry form
     form_on = bool(p["inquiry_heading"])
     reach_email = p["cta_email"] or p["email"]
     icons = []
@@ -1074,8 +1074,7 @@ def page_content(p):
             icons.append(f'<a class="hero-icon icon-{kind}" href="{esc(url)}"{new_tab} aria-label="{esc(label)}" title="{esc(label)}">{HERO_ICONS[kind]}</a>')
     if form_on and p["book_label"]:
         label = p["book_label"]
-        icons.append(f'<a class="hero-icon icon-book" href="#inquiry" data-open-inquiry aria-label="{esc(label)}" '
-                     f'title="{esc(label)}">{HERO_ICONS["book"]}</a>')
+        icons.append(f'<a class="hero-icon icon-book" href="#inquiry" data-open-inquiry>{esc(label)}</a>')
     hero_icons = ("\n            <nav class=\"hero-icons\" aria-label=\"Find me\">" + "".join(icons) + "</nav>") if icons else ""
     # on the logo's left: your business email and phone (tap to email / call)
     lines = []
@@ -1199,8 +1198,6 @@ HERO_ICONS = {   # the photos page's icons beside the logo: simple line icons (2
                  '<circle cx="8.8" cy="10" r="1.7"/><path d="M3.5 17.5l5.2-5 3.8 3.6 3-2.8 5 4.6"/></svg>',
     "email": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/>'
              '<path d="M3.8 6.6l8.2 6.6 8.2-6.6"/></svg>',
-    "book": '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/>'
-            '<path d="M9.3 9.4a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4"/><circle class="dot" cx="12" cy="17.3" r="1.15"/></svg>',
 }
 
 

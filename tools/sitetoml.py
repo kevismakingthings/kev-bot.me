@@ -193,8 +193,8 @@ PAGE_FIELDS = {
         F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
         F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
         F("instagram_url", "text", "Instagram address", "where the instagram icon goes (opens in a new tab)", ""),
-        F("book_label", "text", "? icon's name", 'the ? icon opens the inquiry form; shown when you point at it ("" hides it)',
-          "Contact me / Book a Shoot"),
+        F("book_label", "text", "Book button's text", 'text button beside the icons that opens the inquiry form ("" hides it)',
+          "Book a shoot"),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("hero_ticker", "text", "Ticker text", 'a line of text gliding across between the logo and the reel ("" hides it)', ""),
         F("reel", "reel", "Photo reel", "", [], above_note="The scrolling reel. Click a photo to see it full size.\n"

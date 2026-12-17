@@ -110,10 +110,10 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     email / call; under the logo on a phone, where there's no room beside it).
   - **icons on the logo's right** (first section only; they slide away with it): instagram (opening
     `instagram_url`), portfolio (`portfolio_url`), both in a new tab, and email (writing to `cta_email`, with
-    `cta_subject` as the subject), then a **?** that slides down to the inquiry form (only with a form;
-    `book_label`, "Contact me / Book a Shoot", is its name). `instagram_label` / `portfolio_label` /
-    `book_label` are their names, shown when you point at them and read out by screen readers; leave a name
-    or link empty to hide that icon. In a row beside
+    `cta_subject` as the subject), then a **Book a shoot** text button that opens the inquiry form (only with a form;
+    `book_label`, "Book a shoot", is its label). `instagram_label` / `portfolio_label`
+    are the icon names, shown when you point at them and read out by screen readers; leave a name
+    or link empty to hide that item. In a row beside
     the logo, or under it on a phone.
   - **the reel:** its photos fill the window under the logo, down to near its bottom. They glide to the
     left; when the page opens, the reel slides in from the window's right side and eases into its glide,

@@ -3013,11 +3013,12 @@
     }
     const icons = $(".hero-icons", inner);
     if (icons) {
-      const size = Math.round(clamp(big * 0.3, 26, 42));
+      let size = Math.round(clamp(big * 0.3, 26, 42));
       icons.style.setProperty("--icon", size + "px");
       icons.classList.remove("is-below");
       icons.style.removeProperty("--below-top");
       const dotsW = page.overlay && $(".pager-dots", page.overlay) ? 36 : 0;   // (the dots are on that side too)
+      while (size > 22 && icons.offsetWidth > side - dotsW) icons.style.setProperty("--icon", --size + "px");
       if (icons.offsetWidth > side - dotsW) {   // no room beside the logo (phones): a row under it
         icons.classList.add("is-below");
         icons.style.setProperty("--icon", "24px");
