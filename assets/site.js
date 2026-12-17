@@ -2120,6 +2120,7 @@
       const tick = () => {
         const now = performance.now();
         if (prev) { const dt = now - prev; spent += dt > 250 && stalls++ < 2 ? 16 : dt; }
+        else spent = 16;
         prev = now;
         const t = Math.min(1, spent / ms);
         frame(t);

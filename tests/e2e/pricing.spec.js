@@ -68,6 +68,7 @@ test("the badge shows the price of the kind of shoot on the dial, and opens and 
 });
 
 test("turning the dial keeps the prices open and decodes in the new ones", async ({ page }, info) => {
+  test.slow(kind(info).webkit, "WebKit software rendering");
   await openPhotos(page, "shoot");
   await press(badge(page), info);
   await page.waitForTimeout(900);
@@ -80,13 +81,15 @@ test("turning the dial keeps the prices open and decodes in the new ones", async
     // second, and on a slow machine it can start and end between two frames, so every change of
     // class is seen, not just what each frame shows)
     const scrambled = await page.evaluate(() => new Promise(res => {
-      let seen = 0;
+      let seen = 0, done = false;
+      const finish = () => { if (done) return; done = true; clearTimeout(timer); mo.disconnect(); res(seen); };
       const mo = new MutationObserver(list => {
         for (const m of list) if (m.target.classList.contains("is-scr") && m.target.closest(".price-kind.is-shown")) seen++;
+        if (seen > 0 && !document.querySelector(".price-kind.is-shown .dc.is-scr, .price-kind.is-shown .dc.is-off")) finish();
       });
       mo.observe(document.querySelector(".price-drawer"), { attributes: true, attributeFilter: ["class"], subtree: true });
       document.querySelector(".dial-turn.is-next").click();
-      setTimeout(() => { mo.disconnect(); res(seen); }, 2000);
+      const timer = setTimeout(finish, 8000);
     }));
     expect(scrambled, "the details decode").toBeGreaterThan(0);
     await expect(badge(page)).toHaveAttribute("aria-expanded", "true");
