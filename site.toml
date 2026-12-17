@@ -181,6 +181,8 @@ reviews_heading = "kind words"            # testimonials, after what I shoot; sh
 #   name   who wrote it, as on Google     text   what they wrote (a blank line starts a paragraph)
 #   shoot  what you shot (optional)       date   when, e.g. "2026-12" (optional, not shown)
 reviews = [
+  { name = "Bryan Lin", shoot = "headshots", stars = 5, text = """
+I honestly did not expect much when I reached out to Kevin for some headshots, but he exceeded my expectations. He responded promptly to my initial inquiry, picked a great spot for professional headshots, and made the process very smooth and simple. The photos were also taken very well, and coupled with crisp editing, it’s hard to ignore his expertise in this. I highly recommend him to anyone looking for great shots and a smooth experience.""" },
   { name = "Rodrigro + Shoko", shoot = "wedding", stars = 5, text = """
 Kevin did such an amazing job as our wedding photographer! The photos turned out absolutely beautiful and captured all the moments we were hoping for. He went above and beyond throughout the day to make sure he got the best shots possible.
 Not only is Kevin incredibly talented, but he's also kind, professional, and great to work with. He made us feel comfortable, paid attention to every detail, and genuinely cared about delivering the best experience. We couldn't be happier with our photos and would highly recommend him to anyone looking for a wedding photographer!""" },
