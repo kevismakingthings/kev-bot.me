@@ -39,6 +39,18 @@ SECTIONS = [
           "The Instagram drop-down menu, top to bottom. Delete all lines to hide the icon.", [], above=True,
           help="Top to bottom. Remove them all to hide the Instagram icon."),
     ]},
+    {"id": "seo", "view": "seo", "title": "Search & sharing",
+     "banner": "Search engines and link previews (what Google and shared links show)", "fields": [
+        F("url", "text", "Site address", "the site's main address, nothing after it: search engines and link previews use it", "",
+          help="Like https://kev-bot.me. Without it there's no sitemap.xml, no canonical addresses and no picture in link previews."),
+        F("share_image", "photo", "Link preview picture",
+          'shown when a link to HOME is shared (wide, about 1200 × 630, works best); each page can have its own', "",
+          help="Instagram, iMessage, Discord and others show it in the link preview. A page without its own uses its first photo."),
+        F("name", "text", "Your name", 'your name for search engines ("" = kev_bot)', "",
+          help="Search engines connect it with kev_bot, your Instagram accounts and the photos page."),
+        F("area", "text", "Where you shoot", 'the area you take bookings in, like "Orange County, CA" ("" = not said)', "",
+          help="Helps people searching for a photographer near them find the photos page."),
+    ]},
     {"id": "splash", "view": "boot", "title": "Splash logo", "banner": "Boot screen: BIOS text, then the splash logo", "fields": [
         F("logo", "graphic", "Splash logo", "square works best; small pixel art (48-128px) draws pixel by pixel", "splash-logo.png"),
     ]},
@@ -144,6 +156,9 @@ PAGE_COMMON = [
     F("label", "text", "Name on HOME"),
     F("title", "text", "Window title"),
     F("tab_title", "text", "Browser tab title"),
+    F("description", "text", "Description", "what search engines and link previews show for this page", "",
+      help="One or two sentences, under about 155 characters: what's on the page, in the words people search with."),
+    F("share_image", "photo", "Link preview picture", 'shown when a link to this page is shared ("" = its first photo)', ""),
     F("icon", "icon", "Title-bar icon", "", "folder"),
     F("hidden", "bool", "Hidden", "hidden: not on HOME, no page (false = shown)", False,
       help="Hidden pages keep their content here but aren't on the site."),
@@ -500,6 +515,7 @@ def dump(data):
         out.append("")
 
     section("home")
+    section("seo")
     pages = data.get("pages")
     if isinstance(pages, list):
         out.extend(["", PAGES_BANNER])

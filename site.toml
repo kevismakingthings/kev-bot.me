@@ -39,7 +39,7 @@ originals = "originals"                   # folder with your full-size photos (a
 # -----------------------------------------------------------------------------
 [home]
 tab_title = "hi, i’m kev_bot!"
-description = "website of kev_bot - music, photography, cool things"  # what search engines show
+description = "kev_bot's corner of the internet: photography (weddings, proposals, events, portraits), music and other things I make."  # what search engines show
 window_title = "KevOS v0.220"
 icon = "logo-pixel-sharp.svg"             # title-bar icon (see ICONS at the bottom)
 favicon = "logo-pixel-sharp.svg"          # "" = assets/favicon.svg
@@ -52,6 +52,16 @@ instagram = [
   { label = "personal", url = "https://www.instagram.com/kev_bot.dcim/", icon = "star" },
   { label = "skate", url = "https://www.instagram.com/duck.truck.kev/", icon = "wheel" },
 ]
+
+
+# -----------------------------------------------------------------------------
+#  Search engines and link previews (what Google and shared links show)
+# -----------------------------------------------------------------------------
+[seo]
+url = "https://kev-bot.me"                # the site's main address, nothing after it: search engines and link previews use it
+share_image = ""                          # shown when a link to HOME is shared (wide, about 1200 × 630, works best); each page can have its own
+name = ""                                 # your name for search engines ("" = kev_bot)
+area = ""                                 # the area you take bookings in, like "Orange County, CA" ("" = not said)
 
 
 # -----------------------------------------------------------------------------
@@ -79,6 +89,7 @@ id = "kbsp"
 label = "photos"
 title = "kev_bot's shots!"
 tab_title = "kev_bot's shots! photography"
+description = "Wedding, proposal, event, portrait, headshot, pet and family photography by kev_bot. See the work, prices and reviews, and book a shoot."  # what search engines and link previews show for this page
 icon = "camera"
 old_names = ["photos", "gallery", "shots"]
 type = "photos"
@@ -256,6 +267,7 @@ id = "music"
 label = "music"
 title = "kev_bot productions"
 tab_title = "music – kev_bot"
+description = "kev_bot productions: music by kev_bot. Coming soon."  # what search engines and link previews show for this page
 icon = "wheel"
 old_names = []
 type = "message"
@@ -268,6 +280,7 @@ id = "about"
 label = "about"
 title = "about"
 tab_title = "about – kev_bot"
+description = "Going without knowing: a personal essay by kev_bot about learning to live for myself."  # what search engines and link previews show for this page
 icon = "document"
 type = "essay"
 cover = "img_20260403_145349_117-2.jpg"   # the photo behind the heading (gets a bigger web copy)

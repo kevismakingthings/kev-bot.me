@@ -10,7 +10,7 @@ photos and settings.
     python3 tools/build.py --check      only check whether the site matches site.toml
 
 What it writes:
-  - index.html, 404.html, _redirects, and one folder per page (about/, kbsp/, ...)
+  - index.html, 404.html, _redirects, robots.txt, sitemap.xml, and one folder per page (about/, kbsp/, ...)
   - web copies of the photos you use, made from your originals folder: resized,
     turned upright, converted to web colors, camera and location data removed
     (the same as tools/optimize-images.py). Phones automatically get smaller copies.
@@ -494,6 +494,16 @@ def read_site(data, images, notes):
         it.finish()
     h.finish()
 
+    se = Section(top.get("seo", {}, "table"), "[seo]", notes)
+    url = se.get("url", "").strip().rstrip("/")
+    if url and not re.fullmatch(r"https?://[^\s/\"'<>]+", url):
+        notes.error(f'[seo]: "url" should be the site\'s address with nothing after it, like "https://kev-bot.me" (it\'s {url}).')
+        url = ""
+    ref = se.get("share_image", "")
+    s["seo"] = {"url": url, "share_image": images.photo(ref, "[seo] share_image") if ref else None,
+                "name": se.get("name", "").strip(), "area": se.get("area", "").strip()}
+    se.finish()
+
     sp = Section(top.get("splash", {}, "table"), "[splash]", notes)
     s["splash_logo"] = sp.get("logo", "splash-logo.png")
     sp.finish()
@@ -613,7 +623,10 @@ def read_page(sec, images, notes, site):
     p = {"id": pid, "label": label, "title": title,
          "tab_title": sec.get("tab_title", f"{label} – {site['site_name']}"),
          "icon": icon_html(sec.get("icon", "folder"), "title-icon", images, where),
-         "old_names": sec.get("old_names", [], "texts"), "type": sec.get("type", "", required=True)}
+         "old_names": sec.get("old_names", [], "texts"), "type": sec.get("type", "", required=True),
+         "description": sec.get("description", "").strip()}
+    ref = sec.get("share_image", "")
+    p["share_image"] = images.photo(ref, f"{where} share_image") if ref else None
     for old in p["old_names"]:
         if not ID_RE.fullmatch(old) or old in RESERVED:
             notes.error(f'{where}: old name "{old}" can only use lowercase letters, numbers and dashes.')
@@ -625,7 +638,9 @@ def read_page(sec, images, notes, site):
     kind = p["type"]
     if kind == "essay":
         ref = sec.get("cover", "")
-        p["cover"] = photo_box(images.photo(ref, where, COVER_LONG), ref or "cover photo", "", sec.get("cover_alt", ""), lazy=False)
+        cover = images.photo(ref, where, COVER_LONG)
+        p["cover"] = photo_box(cover, ref or "cover photo", "", sec.get("cover_alt", ""), lazy=False)
+        p["first_photo"] = cover
         p["heading"] = sec.get("heading", "")
         p["text"] = sec.get("text", "")
     elif kind == "article":
@@ -660,6 +675,7 @@ def read_page(sec, images, notes, site):
             if shape == "auto":
                 shape = "wide" if img and img.w and img.h and img.w > img.h * 1.05 else "tall"
             p["reel"].append(photo_box(img, ref, shape, alt or Path(ref).stem))
+            p.setdefault("first_photo", img)
             it.finish()
         p["reel_speed"] = sec.get("reel_speed", 17, "number")
         p["bg"] = read_photos_bg(sec, where, notes)
@@ -898,6 +914,155 @@ def settings_tag(site):
     return f'<script type="application/json" id="kb-settings">{text}</script>'
 
 
+# ---------------------------------------------------------------- search engines and link previews
+# What Google reads about each page (its description, its one true address, structured data
+# about who you are and what you offer) and what a shared link shows (the Open Graph tags:
+# Instagram, iMessage, Discord, Facebook, X and others draw their link previews from these).
+def seo_tags(site, title, desc, path, image=None, image_alt=""):
+    """<meta>/<link> tags for a page at path ("/" or "/kbsp/")."""
+    base = site["seo"]["url"]
+    image = image or site["seo"]["share_image"]
+    tags = []
+    if desc:
+        tags.append(f'<meta name="description" content="{esc(desc)}">')
+    if base:
+        tags.append(f'<link rel="canonical" href="{esc(base + path)}">')
+    tags += ['<meta property="og:type" content="website">',
+             f'<meta property="og:site_name" content="{esc(site["site_name"])}">',
+             f'<meta property="og:title" content="{esc(title)}">']
+    if desc:
+        tags.append(f'<meta property="og:description" content="{esc(desc)}">')
+    if base:
+        tags.append(f'<meta property="og:url" content="{esc(base + path)}">')
+    if image and base:
+        tags.append(f'<meta property="og:image" content="{esc(base + image.url)}">')
+        if image.w and image.h:
+            tags += [f'<meta property="og:image:width" content="{image.w}">',
+                     f'<meta property="og:image:height" content="{image.h}">']
+        if image_alt:
+            tags.append(f'<meta property="og:image:alt" content="{esc(image_alt)}">')
+        tags.append('<meta name="twitter:card" content="summary_large_image">')
+    else:
+        tags.append('<meta name="twitter:card" content="summary">')
+    return "\n  ".join(tags)
+
+
+def jsonld_tag(graph):
+    data = {"@context": "https://schema.org", "@graph": graph}
+    text = json.dumps(data, ensure_ascii=False, indent=1).replace("</", "<\\/")
+    return f'<script type="application/ld+json">\n{text}\n  </script>'
+
+
+def person_ld(site):
+    seo, base = site["seo"], site["seo"]["url"]
+    me = {"@type": "Person", "@id": base + "/#me", "name": seo["name"] or "kev_bot", "url": base + "/"}
+    if seo["name"]:
+        me["alternateName"] = "kev_bot"
+    same = [it["url"] for it in site["home"]["instagram"] if it["url"].startswith("http")]
+    if same:
+        me["sameAs"] = same
+    return me
+
+
+def home_ld(site):
+    """Structured data for the homepage: the website, and you."""
+    base = site["seo"]["url"]
+    if not base:
+        return ""
+    site_ld = {"@type": "WebSite", "@id": base + "/#website", "url": base + "/", "name": site["site_name"],
+               "publisher": {"@id": base + "/#me"}}
+    if site["home"]["description"]:
+        site_ld["description"] = site["home"]["description"]
+    return jsonld_tag([site_ld, person_ld(site)])
+
+
+def photos_ld(p, site):
+    """Structured data for the photos page: a photography business, what it offers and from what price."""
+    seo, base = site["seo"], site["seo"]["url"]
+    if not base:
+        return ""
+    page_url = f"{base}/{p['id']}/"
+    biz = {"@type": "ProfessionalService", "@id": page_url + "#business", "name": p["title"], "url": page_url,
+           "founder": {"@id": base + "/#me"}}
+    desc = p["description"] or site["home"]["description"]
+    if desc:
+        biz["description"] = desc
+    img = p["share_image"] or p.get("first_photo") or seo["share_image"]
+    if img:
+        biz["image"] = base + img.url
+    if p.get("logo"):
+        biz["logo"] = base + p["logo"].url
+    email = p.get("cta_email") or site["email"]
+    if email:
+        biz["email"] = email
+    if p.get("cta_phone"):
+        biz["telephone"] = p["cta_phone"]
+    if seo["area"]:
+        biz["areaServed"] = seo["area"]
+    same = [u for u in (p.get("instagram_url"), p.get("portfolio_url")) if u and u.startswith("http")]
+    if same:
+        biz["sameAs"] = same
+    amounts, offers = [], []
+    for card in p.get("pricing", []):
+        low = lowest_price(card["items"])
+        found = [float(m.group(1).replace(",", "")) for _, b in card["items"] for m in AMOUNT_RE.finditer(b)]
+        amounts += found
+        offer = {"@type": "Offer", "name": card["name"],
+                 "itemOffered": {"@type": "Service", "name": f'{card["name"]} photography'}}
+        if card["note"]:
+            offer["description"] = card["note"]
+        if low:
+            offer["priceSpecification"] = {"@type": "PriceSpecification", "minPrice": int(low[0]) if low[0].is_integer() else low[0],
+                                          "priceCurrency": "USD"}
+        offers.append(offer)
+    if amounts:
+        biz["priceRange"] = f"${min(amounts):,.0f}–${max(amounts):,.0f}"
+    if offers:
+        biz["makesOffer"] = offers
+    return jsonld_tag([biz, person_ld(site)])
+
+
+def page_url(p):
+    return f"/{p['id']}/"
+
+
+def page_seo(p, site):
+    """A page's search and link-preview tags, plus structured data on the photos page."""
+    img = p["share_image"] or p.get("first_photo")
+    alt = p["title"] if img else ""
+    tags = seo_tags(site, p["tab_title"], p["description"], page_url(p), img, alt)
+    if p["type"] == "photos":
+        ld = photos_ld(p, site)
+        if ld:
+            tags += "\n  " + ld
+    return tags
+
+
+def render_robots(site):
+    lines = [f"# {NOTICE}",
+             "# Every page may be read by search engines. (The shoot tracker's pages say noindex themselves,",
+             "# so they stay out of search results; robots.txt must let crawlers see that.)",
+             "User-agent: *",
+             "Disallow: /tools/",
+             "Disallow: /cloudflare/"]
+    if site["seo"]["url"]:
+        lines += ["", f"Sitemap: {site['seo']['url']}/sitemap.xml"]
+    return "\n".join(lines) + "\n"
+
+
+def render_sitemap(site):
+    """The list of pages handed to search engines (Google Search Console: Sitemaps)."""
+    base = site["seo"]["url"]
+    urls = [base + "/"] + [base + page_url(p) for p in site["pages"]]
+    items = "\n".join(f"  <url><loc>{esc(u)}</loc></url>" for u in urls)
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<!-- {NOTICE} -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{items}
+</urlset>
+'''
+
+
 def render_index(site, images):
     h = site["home"]
     pages = "\n".join(
@@ -934,14 +1099,18 @@ def render_index(site, images):
     typed = json.dumps(h["typed_endings"], ensure_ascii=False, separators=(", ", ": "))
     typed = (f"'{html.escape(typed, quote=False)}'" if "'" not in typed else f'"{esc(typed)}"')
     heading = esc(h["heading"])
-    desc = f'\n  <meta name="description" content="{esc(h["description"])}">' if h["description"] else ""
+    shots = next((p for p in site["pages"] if p.get("first_photo")), None)   # no picture of its own: the first page photo
+    seo = seo_tags(site, h["tab_title"], h["description"], "/", None if site["seo"]["share_image"] else shots and shots["first_photo"])
+    ld = home_ld(site)
+    seo += ("\n  " + ld) if ld else ""
     return f'''<!doctype html>
 <!-- {NOTICE} -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{esc(h["tab_title"])}</title>{desc}
+  <title>{esc(h["tab_title"])}</title>
+  {seo}
   <meta name="theme-color" content="#000000">
   {favicon_tag(site, images)}
   <link rel="preload" href="/assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -1369,6 +1538,7 @@ def render_page(p, site, images):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{esc(p["tab_title"])}</title>
+  {page_seo(p, site)}
   <!-- This page opens as a window on the homepage. Without JavaScript it shows on its own. -->
   <script>location.replace("/#{p["id"]}");</script>
   {favicon_tag(site, images)}
@@ -1575,7 +1745,9 @@ def build(check=False, force=False, quiet=False):
         return False, notes
 
     files = {ROOT / "index.html": render_index(site, images), ROOT / "404.html": render_404(site, images),
-             ROOT / "_redirects": render_redirects(site)}
+             ROOT / "_redirects": render_redirects(site), ROOT / "robots.txt": render_robots(site)}
+    if site["seo"]["url"]:
+        files[ROOT / "sitemap.xml"] = render_sitemap(site)
     for p in site["pages"]:
         files[ROOT / p["id"] / "index.html"] = render_page(p, site, images)
     files[ROOT / "track" / "index.html"] = render_track(site, images)

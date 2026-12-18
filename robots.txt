@@ -1,0 +1,8 @@
+# This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 4ae19d148dea]
+# Every page may be read by search engines. (The shoot tracker's pages say noindex themselves,
+# so they stay out of search results; robots.txt must let crawlers see that.)
+User-agent: *
+Disallow: /tools/
+Disallow: /cloudflare/
+
+Sitemap: https://kev-bot.me/sitemap.xml
