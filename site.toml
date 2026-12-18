@@ -67,7 +67,7 @@ area = ""                                 # the area you take bookings in, like 
 # -----------------------------------------------------------------------------
 #  PAGES: each [[pages]] block is one window, listed on HOME in this order.
 #
-#    id         its address (kev-bot.me/#about) and folder name. lowercase, no spaces
+#    id         its address (kev-bot.me/about/) and folder name. lowercase, no spaces
 #    label      its name in the HOME list
 #    title      its window's title bar
 #    tab_title  the browser tab while it's open

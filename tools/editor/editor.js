@@ -726,7 +726,7 @@
     const common = S.schema.pageCommon.map(f => f.key === "type" ? { ...f, optionLabels: Object.fromEntries(Object.keys(S.schema.pageTypes).map(t => [t, typeLabel(t)])) } : f);
     main.append(
       el("div", { class: "view-head" },
-        el("div", {}, title, el("p", { class: "lede", text: p.hidden ? "Hidden: not on HOME and not on the site. Its content stays here for later." : `Opens at ${SITE.replace(/\/$/, "")}/#${p.id || ""} · ${S.schema.pageTypes[p.type] || ""}` })),
+        el("div", {}, title, el("p", { class: "lede", text: p.hidden ? "Hidden: not on HOME and not on the site. Its content stays here for later." : `Opens at ${SITE.replace(/\/$/, "")}/${p.id || ""}/ · ${S.schema.pageTypes[p.type] || ""}` })),
         el("div", { class: "actions" },
           btn("↑ Move up", () => { move(["pages"], i, -1); show(`page:${Math.max(0, i - 1)}`); }, "small"),
           btn("↓ Move down", () => { move(["pages"], i, 1); show(`page:${Math.min(pages.length - 1, i + 1)}`); }, "small"),

@@ -693,6 +693,18 @@
   const CLOSE_X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
 
   function fetchPage(page) {
+    // This page's own file (kev-bot.me/kbsp/): its content is already here, so take it out of the
+    // hidden copy (no element is in the document twice) instead of loading it again
+    const here = !page.request && $(`[data-page-file="${page.id}"]`);
+    if (here) {
+      const content = $("[data-page-content]", here), t = $(".titlebar .title", here);
+      here.remove();
+      if (content) {
+        page.winTitle = (t && t.textContent.trim()) || page.title;
+        page.docTitle = document.title;
+        page.request = Promise.resolve(content);
+      }
+    }
     if (!page.request) {
       // Give up after 12s so a stalled connection shows "Retry" instead of loading forever
       const ctrl = window.AbortController ? new AbortController() : null;
@@ -708,7 +720,7 @@
           const content = doc.querySelector("[data-page-content]");
           if (!content) throw new Error("No [data-page-content] in " + page.href);
           // the page file's own title bar text and <title> name its window and the browser tab
-          const t = doc.querySelector(".titlebar .title");
+          const t = doc.querySelector("[data-page-file] .titlebar .title");
           page.winTitle = (t && t.textContent.trim()) || page.title;
           page.docTitle = (doc.title || "").trim();
           return content;
@@ -919,7 +931,7 @@
     start: () => { drops.close(); $("#desktop").classList.add("is-dragging"); },
     settled: () => $("#desktop").classList.remove("is-dragging"),
   });
-  const DEFAULT_TITLE = document.title;
+  const DEFAULT_TITLE = SETTINGS.homeTitle || document.title;
 
   // Film grain for the backdrop behind open windows (a small noise tile)
   try {
@@ -3632,8 +3644,18 @@
     return isFinite(n) ? (/ms$/.test(v) ? n : n * 1000) : fallback;
   }
 
-  /* ---------- history: #about etc. Back button closes the window ---------- */
-  const cleanUrl = () => location.pathname + location.search;
+  /* ---------- history: each page has its own address (/kbsp/). Back button closes the window ---------- */
+  // Old links still work, e.g. /#photos and /#gallery open the photos page (#kbsp).
+  // A section: /kbsp/#inquire (the inquiry form), or the older /#kbsp/inquire.
+  const ALIASES = SETTINGS.aliases || {};
+  const alias = id => Object.prototype.hasOwnProperty.call(ALIASES, id) ? ALIASES[id] : id;
+  const pathPage = () => {
+    const m = location.pathname.match(/^\/([a-z0-9-]+)\/?$/);
+    const id = m ? alias(m[1]) : "";
+    return PAGES[id] ? id : "";
+  };
+  const pageUrl = id => "/" + id + "/" + location.search;
+  const cleanUrl = () => (pathPage() ? "/" : location.pathname) + location.search;   // HOME, with no page open
 
   function requestClose() {
     if (!current || backPending) return;
@@ -3649,14 +3671,13 @@
     }
   }
 
-  // Old links still work, e.g. /#photos and /#gallery open the photos page (#kbsp).
-  // #<page>/<section> opens a page on one of its sections, e.g. /#kbsp/inquire (the inquiry form).
-  const ALIASES = SETTINGS.aliases || {};
-  const hashParts = () => {
+  const urlParts = () => {
     let raw = "";
     try { raw = decodeURIComponent(location.hash.slice(1)); } catch (err) { /* malformed address */ }
-    const [id, sec = ""] = raw.split("/");
-    return [Object.prototype.hasOwnProperty.call(ALIASES, id) ? ALIASES[id] : id, sec];
+    const id = pathPage();
+    if (id) return [id, raw.split("/").pop()];
+    const [old, sec = ""] = raw.split("/");
+    return [alias(old), sec];
   };
 
   function syncFromUrl() {
@@ -3665,9 +3686,9 @@
     const st = history.state;
     const wantsViewer = st && st.viewer != null;
     if (viewer.isOpen && !wantsViewer) viewer.close();
-    const [id, sec] = hashParts();
+    const [id, sec] = urlParts();
     if (PAGES[id]) {
-      if (location.hash !== "#" + id) history.replaceState(st, "", "#" + id);   // old #photos -> #kbsp
+      if (location.pathname !== "/" + id + "/" || location.hash) history.replaceState(st, "", pageUrl(id));   // old #photos -> /kbsp/
       openPage(id);
       goSection(PAGES[id], sec);
       if (wantsViewer && !viewer.isOpen) viewer.open(st.viewer, false, st.set);
@@ -3681,7 +3702,7 @@
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;  // new tab etc.
       e.preventDefault();
       if (!ready || current) return;
-      history.pushState({ page: page.id }, "", "#" + page.id);
+      history.pushState({ page: page.id }, "", pageUrl(page.id));
       openPage(page.id);
     });
   }
@@ -3754,7 +3775,7 @@
 
     // A link straight to a page (kev-bot.me/kbsp, or /#kbsp): no BIOS or splash, and no HOME
     // entrance either; once it's loaded, that page's window opens (HOME waits behind it)
-    const [deepId, deepSection] = hashParts();
+    const [deepId, deepSection] = urlParts();
     const deep = PAGES[deepId] ? deepId : "";
     const logoEl = bios && $(".splash-logo", bios);
     const logoReady = deep ? null : loadImage(logoEl && logoEl.dataset.src);
@@ -3789,7 +3810,7 @@
       entering = false;
       ready = true;
       history.replaceState(null, "", cleanUrl());
-      history.pushState({ page: deep }, "", "#" + deep);
+      history.pushState({ page: deep }, "", pageUrl(deep));
       openPage(deep);
       goSection(PAGES[deep], deepSection);
       return;
@@ -3806,11 +3827,11 @@
     desktop.inert = false;
     typing.start();
 
-    // Deep link (e.g. /#about or a redirect from /about/)
-    const [id, sec] = hashParts();
+    // Deep link (e.g. /about/ or an old /#about)
+    const [id, sec] = urlParts();
     if (PAGES[id]) {
       history.replaceState(null, "", cleanUrl());
-      history.pushState({ page: id }, "", "#" + id);
+      history.pushState({ page: id }, "", pageUrl(id));
       openPage(id);
       goSection(PAGES[id], sec);
     } else if (location.hash) {

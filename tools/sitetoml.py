@@ -151,7 +151,7 @@ PAGE_TYPES = {
 }
 
 PAGE_COMMON = [
-    F("id", "id", "Address", "", help="kev-bot.me/#this, and the folder name. Lowercase letters, numbers and dashes. "
+    F("id", "id", "Address", "", help="kev-bot.me/this/, and the folder name. Lowercase letters, numbers and dashes. "
                                     "Changing it changes the page's address: put the old one in Old addresses."),
     F("label", "text", "Name on HOME"),
     F("title", "text", "Window title"),
@@ -351,7 +351,7 @@ HEADER = '''# ==================================================================
 PAGES_BANNER = '''# -----------------------------------------------------------------------------
 #  PAGES: each [[pages]] block is one window, listed on HOME in this order.
 #
-#    id         its address (kev-bot.me/#about) and folder name. lowercase, no spaces
+#    id         its address (kev-bot.me/about/) and folder name. lowercase, no spaces
 #    label      its name in the HOME list
 #    title      its window's title bar
 #    tab_title  the browser tab while it's open

@@ -1,9 +1,9 @@
 <!doctype html>
-<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build eaf7f43863e2] -->
+<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 7a98b8e43363] -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>music – kev_bot</title>
   <meta name="description" content="kev_bot productions: music by kev_bot. Coming soon.">
   <link rel="canonical" href="https://kev-bot.me/music/">
@@ -13,14 +13,68 @@
   <meta property="og:description" content="kev_bot productions: music by kev_bot. Coming soon.">
   <meta property="og:url" content="https://kev-bot.me/music/">
   <meta name="twitter:card" content="summary">
-  <!-- This page opens as a window on the homepage. Without JavaScript it shows on its own. -->
-  <script>location.replace("/#music");</script>
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="/assets/img/logo-pixel-sharp.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/img/logo-pixel-blocks.png" as="image">
   <link rel="stylesheet" href="/assets/style.css">
   <style id="kb-theme">:root { --frame: #8a9e5b; --frame-edge: #44541c; --frame-inner: #56692a; --titlebar: linear-gradient(180deg, #dbe5b8 0%, #a7bc77 7%, #90a85e 38%, #809951 86%, #809951 91%, #6f8844 94%, #536a28 96%, #536a28 100%); --title-shadow: #2f3d0e; --select: #5e7a2c; --face: #ece9d8; --ink: #161616; --link: #0b3ea8; --font-ui: Tahoma, Verdana, "Segoe UI", "DejaVu Sans", Geneva, sans-serif; --font-title: "Trebuchet MS", Tahoma, "Segoe UI", "DejaVu Sans", sans-serif; --font-pixel: "Jersey 10", "Pixelify Sans", "Courier New", monospace; --font-dial: "DotGothic16", "Courier New", monospace; --font-bios: "VT323", "Courier New", monospace; --font-intro: "Departure Mono", "Courier New", monospace; --win-open: 640ms; --win-close: 440ms; --tile-in: 600ms; --tile-stagger: 150ms; --photo-wipe: 900ms; --photo-fade: 900ms; --section-rise: 950ms; --menu-open: 280ms; --menu-close: 160ms; --grain-cycle: 640ms; --viewer-photo: 300ms; --hover: 200ms; --sticker-in: 750ms; --sticker-out: 260ms; --popup-zoom: 550ms; } .sub-window[data-window="kbsp"] { --shots-bg: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22256%22 height=%22256%22%3E%3Cfilter id=%22g%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%223%22 seed=%227%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix type=%22saturate%22 values=%220%22/%3E%3CfeComponentTransfer%3E%3CfeFuncR type=%22linear%22 slope=%221.8%22 intercept=%22-.4%22/%3E%3CfeFuncG type=%22linear%22 slope=%221.8%22 intercept=%22-.4%22/%3E%3CfeFuncB type=%22linear%22 slope=%221.8%22 intercept=%22-.4%22/%3E%3CfeFuncA type=%22linear%22 slope=%220%22 intercept=%220.5%22/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width=%22256%22 height=%22256%22 filter=%22url%28%23g%29%22/%3E%3C/svg%3E") 0 0 / 256px repeat, radial-gradient(ellipse 90% 112% at 50% -12%, rgba(162, 83, 37, 0.7) 0%, rgba(122, 52, 18, 0.42) 35%, transparent 70%), radial-gradient(ellipse 165% 60% at 50% 115%, rgba(122, 52, 18, 0.6), transparent 70%), linear-gradient(180deg, #29201d 0%, #1e1d1e 55%, #121112 100%); --shots-blend: soft-light, normal, normal, normal; }</style>
+  <script>document.documentElement.classList.add("js");</script>
 </head>
-<body class="standalone">
-  <div class="window sub-window" data-window="music">
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <div id="desktop">
+    <div class="home-wrap">
+      <main id="home" class="window home-window" aria-labelledby="hello">
+        <div class="titlebar">
+          <img class="title-icon" src="/assets/img/logo-pixel-sharp.svg" alt="">
+          <span class="title">KevOS v0.220</span>
+        </div>
+        <div class="win-body home-body">
+          <h1 class="hello" id="hello"><span class="sr-only" data-no-snap>hi, i’m kev_bot</span><span aria-hidden="true">hi, i’m kev_bot</span><span class="typed-wrap" aria-hidden="true"><span class="typed" data-typing='[".", "?", "...", "!"]'>.</span><span class="cursor"></span></span></h1>
+
+          <nav aria-label="Pages">
+            <ul class="page-list" role="list">
+              <li><span class="bullet" aria-hidden="true"></span><a href="/kbsp/" data-page="kbsp">photos</a></li>
+              <li><span class="bullet" aria-hidden="true"></span><a href="/music/" data-page="music">music</a></li>
+              <li><span class="bullet" aria-hidden="true"></span><a href="/about/" data-page="about">about</a></li>
+            </ul>
+          </nav>
+
+          <div class="tray">
+            <!-- Instagram: drops down on hover (tap on phones) -->
+            <div class="tray-item" data-drop>
+              <button class="tray-btn" type="button" aria-expanded="false" aria-controls="ig-menu">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="ig-a" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs><rect x="1" y="1" width="30" height="30" rx="8" fill="url(#ig-a)"/><path d="M1 10a9 9 0 0 1 9-9h12a9 9 0 0 1 9 9v2.5C22 16 10 16 1 12.5z" fill="#fff" opacity=".2"/><rect x="8" y="8" width="16" height="16" rx="5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="16" cy="16" r="3.8" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="21.2" cy="10.8" r="1.3" fill="#fff"/></svg>
+                <span class="caption">instagram</span>
+              </button>
+              <ul class="tray-menu" id="ig-menu" role="list" aria-label="Instagram accounts" data-no-snap>
+                <li style="--i: 0"><a href="https://www.instagram.com/kev_bots_shots/" target="_blank" rel="noopener"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>shoots</a></li>
+                <li style="--i: 1"><a href="https://www.instagram.com/kev_bot.prod/" target="_blank" rel="noopener"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 12.2V3.6L13 2v8.4" fill="none" stroke="#14306f" stroke-width="1.6"/><ellipse cx="3.9" cy="12.3" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/><ellipse cx="11.3" cy="10.6" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/></svg>music</a></li>
+                <li style="--i: 2"><a href="https://www.instagram.com/kev_bot.dcim/" target="_blank" rel="noopener"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.3l2 4.2 4.6.6-3.4 3.2.9 4.6L8 11.7l-4.1 2.2.9-4.6L1.4 6.1 6 5.5z" fill="#ffd23f" stroke="#7a5a00" stroke-linejoin="round"/></svg>personal</a></li>
+                <li style="--i: 3"><a href="https://www.instagram.com/duck.truck.kev/" target="_blank" rel="noopener"><svg class="menu-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd23f" stroke="#6b4e00"/><circle cx="8" cy="8" r="2.5" fill="#fff" stroke="#6b4e00"/><circle cx="8" cy="8" r=".9" fill="#6b4e00"/></svg>skate</a></li>
+              </ul>
+            </div>
+            <!-- Email: label drops down on hover (tap on phones) -->
+            <div class="tray-item" data-drop>
+              <a class="tray-btn" href="mailto:shots@kev-bot.me" aria-label="Email shots@kev-bot.me">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mail-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde5c8"/></linearGradient></defs><rect x="2" y="6" width="28" height="20" rx="2.5" fill="url(#mail-g)" stroke="#4f6328" stroke-width="1.4"/><path d="M3.5 24.5l9.5-8.2M28.5 24.5L19 16.3" fill="none" stroke="#a2b47c" stroke-width="1.3"/><path d="M3 8.2l13 10 13-10" fill="none" stroke="#4f6328" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                <span class="caption">email</span>
+              </a>
+              <div class="tray-menu tray-label" data-no-snap><a href="mailto:shots@kev-bot.me" tabindex="-1">shots@kev-bot.me</a></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="backdrop"><div class="backdrop-fade"><div class="backdrop-grain"></div></div></div>
+  <div id="windows"></div>
+
+  <div class="window sub-window page-file" data-window="music" data-page-file="music">
     <div class="titlebar"><span class="title">kev_bot productions</span><a class="close" href="/" aria-label="Back home"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg></a></div>
     <div class="win-body">
       <div class="page under-construction" data-page-content>
@@ -31,5 +85,28 @@
       </div>
     </div>
   </div>
+
+  <div id="bios" role="status">
+    <span class="sr-only">Loading hi, i'm kev_bot!…</span>
+    <div class="bios-screen" aria-hidden="true">
+      <div class="bios-top">
+        <pre class="bios-out"></pre>
+<pre class="bios-logo"> _ __           ___  ___ 
+| / / ___  _ _ | . |/ __&gt;
+|  \ / ._&gt;| | || | |\__ \
+|_\_\\___.|__/ `___'&lt;___/</pre>
+      </div>
+      <div class="bios-foot">
+        <p>Press <span class="b-w">DEL</span> to run SETUP, <span class="b-w">ESC</span> to skip, press <span class="b-w">$ü@**#!7D</span> to be my friend.</p>
+        <p class="bios-id"></p>
+      </div>
+    </div>
+    <div class="splash" aria-hidden="true">
+      <canvas class="splash-logo" data-src="/assets/img/logo-pixel-blocks.png" width="80" height="80"></canvas>
+    </div>
+  </div>
+
+  <script type="application/json" id="kb-settings">{"biosMs":600,"splashMs":600,"splashHoldMs":300,"homeEnterMs":500,"typing":{"typeMs":170,"eraseMs":100,"holdMs":1300,"gapMs":320},"springMs":500,"reelEnterMs":2000,"reelBurstMs":3300,"sectionMs":1100,"sectionBlur":1.4,"aboutTypeMs":2000,"textDecodeMs":650,"dialRestMs":2800,"dialStepMs":340,"popup":{"delayMs":300,"inMs":720,"staggerMs":110,"sharpenMs":430,"outMs":340,"glitchMs":200,"flipMs":380},"biosText":{"title":"KevBIOS v0.1201","copyright":"Copyright (C) 1998-{year}, Lee Incorporated.","board":"LINC (C) Nü-Board BIOS REV 1.1","cpu":"Main Processor : Nü-Chip 12.5pHz u-Core Technology (R) [*UNCHAINED*]","memoryLabel":"Memory Testing :","memoryKB":115222,"drives":[["Detecting Nü-Solid Drive....","K_B-NSD 400NB"],["Checking identification.....","PASSED"],["Turning knobs and pushing buttons....","DONE"],["Taking a quick break.....","FINISHED"],["Granting access.....","APPROVED"]],"starting":"Starting kev_bot.me...","setupLocked":"*********** ........(( (-(-.(-.-).-)-) ))........************** no.","biosId":"{date}-K_B_NC1.0_LINC.init"},"background":{"centerHue":24,"edgeHue":150,"spin":0.6,"ringSpeed":0.1,"rings":1},"icons":{"kbsp":"<svg class=\"title-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"4.5\" width=\"13\" height=\"9\" rx=\"1.5\" fill=\"#dfe3ea\" stroke=\"#22314f\"/><rect x=\"5\" y=\"2.5\" width=\"5\" height=\"2.5\" fill=\"#22314f\"/><circle cx=\"8\" cy=\"9\" r=\"2.7\" fill=\"#4a90e2\" stroke=\"#22314f\"/><circle cx=\"12.3\" cy=\"6.6\" r=\".8\" fill=\"#e24a4a\"/><\/svg>","music":"<svg class=\"title-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.5\" fill=\"#ffd23f\" stroke=\"#6b4e00\"/><circle cx=\"8\" cy=\"8\" r=\"2.5\" fill=\"#fff\" stroke=\"#6b4e00\"/><circle cx=\"8\" cy=\"8\" r=\".9\" fill=\"#6b4e00\"/><\/svg>","about":"<svg class=\"title-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 1.5h7l3 3v10H3z\" fill=\"#fff\" stroke=\"#4a5f86\"/><path d=\"M10 1.5v3h3\" fill=\"#dfe6f2\" stroke=\"#4a5f86\"/><path d=\"M5 7.5h6M5 9.5h6M5 11.5h4\" stroke=\"#3a6fd8\"/><\/svg>"},"aliases":{"photos":"kbsp","gallery":"kbsp","shots":"kbsp"},"homeTitle":"hi, i’m kev_bot!"}</script>
+  <script src="/assets/site.js" defer></script>
 </body>
 </html>

@@ -147,7 +147,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     `pricing = "sessions"`. Several can share a card; without one, it shows no prices ("ask me" on the badge).
     If you rename a card, pick it again for its kinds of shoot (the build warns you). `pricing_intro` is
     optional small print under all of them, above the "book a shoot…" button (it opens the inquiry form with that kind of shoot already picked); `pricing_notes` (deposit, travel…) shows
-    at the bottom of the inquiry form, under "Good to know". `kev-bot.me/#kbsp/pricing` opens the page with
+    at the bottom of the inquiry form, under "Good to know". `kev-bot.me/kbsp/#pricing` opens the page with
     the prices out.
   - **about me:** your intro (`intro_heading`, big, and `intro_text` under it, on a soft card when
     `intro_outline` is on), filling the window. The text is in a code-style font (`font_intro` in
@@ -218,12 +218,12 @@ see-through border trimmed off automatically, so it sits neatly in the window's 
 Each `[[pages]]` block in `site.toml` is one window, listed on HOME in the order they appear.
 
 - **Add a page:** copy a whole block (from `[[pages]]` down to the next one) and change its `id`, `label`
-  and content. The `id` is its address (`kev-bot.me/#videos`) and folder name: lowercase letters,
+  and content. The `id` is its address (`kev-bot.me/videos/`) and folder name: lowercase letters,
   numbers and dashes.
 - **Remove a page:** delete its block, or add `hidden = true` to hide it for now and keep its content
   (that's how skate and tinker are kept). The build deletes its old folder.
 - **Rename a page's address:** change `id`, and put the old one in `old_names` so old links still work.
-- **Link straight to one of the photos page's sections:** add `/<section>` after the page, e.g. `kev-bot.me/#kbsp/inquire` opens it on the "book a shoot" form (`book.kev-bot.me` leads there: a redirect rule on Cloudflare).
+- **Link straight to one of the photos page's sections:** add `#<section>` after the page, e.g. `kev-bot.me/kbsp/#inquire` opens it on the "book a shoot" form (`book.kev-bot.me` leads there: a redirect rule on Cloudflare).
 - **Text around the window:** any page can have one: `border_text = "frame -> feeling"` is repeated
   all the way round the page's window, in big black pixel letters facing the window, as one line that
   bends round the corners and glides clockwise on a loop. It doesn't scale open with the window: as the
@@ -273,7 +273,7 @@ Move the change into `site.toml`, then run `python3 tools/build.py --force` to r
 
 The boot screen is short: the BIOS text, then the splash logo, about 0.6 seconds each (`bios_ms`,
 `splash_ms`). On a slow connection the wait is shared evenly: the BIOS holds until about half the site
-has loaded, and the splash logo draws the rest. A link straight to a page (kev-bot.me/kbsp, or kev-bot.me/#about) skips the boot screen: that page's
+has loaded, and the splash logo draws the rest. A link straight to a page (kev-bot.me/kbsp/, or an old kev-bot.me/#about link) skips the boot screen: that page's
 window opens as soon as the site has loaded, with HOME waiting behind it.
 
 **Every animation's timing** is in `[timing]` (the editor's **Timing** page): the boot screen, windows

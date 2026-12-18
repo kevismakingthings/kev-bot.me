@@ -909,7 +909,8 @@ def settings_tag(site):
             "sectionMs": t["sectionMs"], "sectionBlur": t["sectionBlur"], "aboutTypeMs": t["aboutTypeMs"], "textDecodeMs": t["textDecodeMs"], "dialRestMs": t["dialRestMs"], "dialStepMs": t["dialStepMs"],
             "popup": t["popup"], "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
-            "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]}}
+            "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]},
+            "homeTitle": site["home"]["tab_title"]}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f'<script type="application/json" id="kb-settings">{text}</script>'
 
@@ -1063,7 +1064,26 @@ def render_sitemap(site):
 '''
 
 
-def render_index(site, images):
+LAZY_RE = re.compile(r"<img\b(?![^>]*\bloading=)")
+
+
+def page_file_window(p):
+    """A page's window, in its own page file. site.js moves its content into the real window;
+    search engines read it here, and without JavaScript it's shown on its own."""
+    body = LAZY_RE.sub('<img loading="lazy"', page_body(p))   # (hidden until then: no photo loads early)
+    return f'''
+  <div class="window sub-window page-file" data-window="{p["id"]}" data-page-file="{p["id"]}">
+    <div class="titlebar"><span class="title">{esc(p["title"])}</span><a class="close" href="/" aria-label="Back home">{CLOSE_X}</a></div>
+    <div class="win-body">
+{body}
+    </div>
+  </div>
+'''
+
+
+def render_index(site, images, page=None):
+    """HOME: the homepage, or (with page) a page's own file: HOME with that page's window opening
+    over it, at the page's own address (kev-bot.me/kbsp/), so search engines see each page."""
     h = site["home"]
     pages = "\n".join(
         f'              <li><span class="bullet" aria-hidden="true"></span><a href="/{p["id"]}/" data-page="{p["id"]}">{esc(p["label"])}</a></li>'
@@ -1099,17 +1119,22 @@ def render_index(site, images):
     typed = json.dumps(h["typed_endings"], ensure_ascii=False, separators=(", ", ": "))
     typed = (f"'{html.escape(typed, quote=False)}'" if "'" not in typed else f'"{esc(typed)}"')
     heading = esc(h["heading"])
-    shots = next((p for p in site["pages"] if p.get("first_photo")), None)   # no picture of its own: the first page photo
-    seo = seo_tags(site, h["tab_title"], h["description"], "/", None if site["seo"]["share_image"] else shots and shots["first_photo"])
-    ld = home_ld(site)
-    seo += ("\n  " + ld) if ld else ""
+    if page:
+        tab_title, seo = page["tab_title"], page_seo(page, site)
+        page_window = page_file_window(dict(page, email=site["email"]))
+    else:
+        shots = next((p for p in site["pages"] if p.get("first_photo")), None)   # no picture of its own: the first page photo
+        seo = seo_tags(site, h["tab_title"], h["description"], "/", None if site["seo"]["share_image"] else shots and shots["first_photo"])
+        ld = home_ld(site)
+        seo += ("\n  " + ld) if ld else ""
+        tab_title, page_window = h["tab_title"], ""
     return f'''<!doctype html>
 <!-- {NOTICE} -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{esc(h["tab_title"])}</title>
+  <title>{esc(tab_title)}</title>
   {seo}
   <meta name="theme-color" content="#000000">
   {favicon_tag(site, images)}
@@ -1146,7 +1171,7 @@ def render_index(site, images):
 
   <div id="backdrop"><div class="backdrop-fade"><div class="backdrop-grain"></div></div></div>
   <div id="windows"></div>
-
+{page_window}
   <div id="bios" role="status">
     <span class="sr-only">Loading {esc(site["site_name"])}…</span>
     <div class="bios-screen" aria-hidden="true">
@@ -1530,31 +1555,7 @@ INFO_ICON = ('<svg class="inq-info" viewBox="0 0 32 32" aria-hidden="true"><circ
 
 
 def render_page(p, site, images):
-    p = dict(p, email=site["email"])
-    return f'''<!doctype html>
-<!-- {NOTICE} -->
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{esc(p["tab_title"])}</title>
-  {page_seo(p, site)}
-  <!-- This page opens as a window on the homepage. Without JavaScript it shows on its own. -->
-  <script>location.replace("/#{p["id"]}");</script>
-  {favicon_tag(site, images)}
-  <link rel="stylesheet" href="/assets/style.css">
-  {theme_tag(site)}
-</head>
-<body class="standalone">
-  <div class="window sub-window" data-window="{p["id"]}">
-    <div class="titlebar"><span class="title">{esc(p["title"])}</span><a class="close" href="/" aria-label="Back home">{CLOSE_X}</a></div>
-    <div class="win-body">
-{page_body(p)}
-    </div>
-  </div>
-</body>
-</html>
-'''
+    return render_index(site, images, page=p)
 
 
 def render_404(site, images):
