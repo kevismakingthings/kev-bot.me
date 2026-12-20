@@ -2,7 +2,7 @@
 const base = require("@playwright/test");
 const { test, expect } = require("./helpers");
 
-const PAGES = { kbsp: "kev_bot's shots! photography", about: "about – kev_bot", music: "music – kev_bot" };
+const PAGES = { kbsp: "kev_bot's shots! · Orange County photographer", about: "about – kev_bot", music: "music – kev_bot" };
 const HOME_TITLE = "hi, i’m kev_bot!";
 const openWindow = page => expect(page.locator(".sub-window.is-open")).toBeVisible({ timeout: 20_000 });
 
