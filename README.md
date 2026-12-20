@@ -34,8 +34,9 @@ Full photos go in `originals/` (never uploaded). The whole guide is in **CUSTOMI
 | `.github/workflows/checks.yml` | Runs fast build, syntax, and tracker API checks on PRs and pushes to `main` |
 | `.github/workflows/browsers.yml` | Runs full Chromium/WebKit/Firefox Playwright E2E tests on pushes to `main` and manual runs |
 
-The homepage loads each page folder into a pop-out window. Visiting `/about/`
-directly redirects to `/#about`, which opens the homepage with that window open.
+The homepage loads each page folder into a pop-out window. Each page also has its own address:
+`/about/` is HOME with the about window open over it (and the address stays `/about/`), so search
+engines can find every page. Old `/#about` links still work.
 Opening `index.html` straight from the file system won't work; use the preview.
 
 ## Tests

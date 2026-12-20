@@ -635,6 +635,7 @@
   /* ---------------- views ---------------- */
   const VIEWS = {
     site: { title: "Site & email", lede: "The basics. Your email shows on HOME and on the photos page's buttons." },
+    seo: { title: "Search & sharing", lede: "What Google shows for the site, and the picture and text in a shared link's preview. Each page also has its own description and preview picture." },
     home: { title: "HOME window", lede: "The first window visitors see: its list of pages, its heading, the typed ending, and the Instagram menu." },
     boot: { title: "Boot screen", lede: "The BIOS text and splash logo shown while the site loads." },
     timing: { title: "Timing", lede: "How long things take, in milliseconds (1000 = 1 second)." },
@@ -655,6 +656,7 @@
       el("h3", { text: "Site" }),
       item("site", "Site & email", iconSvg("document")),
       item("home", "HOME window", iconSvg(getAt(["home", "icon"]) || "computer")),
+      item("seo", "Search & sharing", null),
       el("h3", { text: "Pages" }),
       pages.map((p, i) => item(`page:${i}`, (p && (p.label || p.id)) || `page ${i + 1}`, iconSvg((p && p.icon) || "folder"), { hidden: p && p.hidden, tag: p && p.hidden ? "hidden" : null })),
       el("div", { class: "add" }, btn("+ New page", newPage, "small")),
@@ -707,6 +709,7 @@
         group("Typing on HOME", pick(["typing_"]), ["timing"]),
         el("p", { class: "lede", text: "The reel's loop speed is on the photos page (Reel speed). The photo viewer opens and closes like a window. Background speeds are under Background." }));
     }
+    else if (v === "seo") main.append(group("Search & sharing", section("seo").fields, ["seo"]));
     else if (v === "background") main.append(group("Background", section("background").fields, ["background"]));
     else if (v === "theme") main.append(group("Colors", section("theme").fields.filter(f => f.kind === "css"), ["theme"]), group("Fonts", section("theme").fields.filter(f => f.kind === "font"), ["theme"]));
     else if (v === "notfound") main.append(group("Page not found", section("not_found").fields, ["not_found"]));
@@ -723,7 +726,7 @@
     const common = S.schema.pageCommon.map(f => f.key === "type" ? { ...f, optionLabels: Object.fromEntries(Object.keys(S.schema.pageTypes).map(t => [t, typeLabel(t)])) } : f);
     main.append(
       el("div", { class: "view-head" },
-        el("div", {}, title, el("p", { class: "lede", text: p.hidden ? "Hidden: not on HOME and not on the site. Its content stays here for later." : `Opens at ${SITE.replace(/\/$/, "")}/#${p.id || ""} · ${S.schema.pageTypes[p.type] || ""}` })),
+        el("div", {}, title, el("p", { class: "lede", text: p.hidden ? "Hidden: not on HOME and not on the site. Its content stays here for later." : `Opens at ${SITE.replace(/\/$/, "")}/${p.id || ""}/ · ${S.schema.pageTypes[p.type] || ""}` })),
         el("div", { class: "actions" },
           btn("↑ Move up", () => { move(["pages"], i, -1); show(`page:${Math.max(0, i - 1)}`); }, "small"),
           btn("↓ Move down", () => { move(["pages"], i, 1); show(`page:${Math.min(pages.length - 1, i + 1)}`); }, "small"),

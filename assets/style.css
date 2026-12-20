@@ -607,8 +607,12 @@ ul.tray-menu a:focus-visible { background: var(--select); color: #fff; outline: 
   color: #333;
 }
 
-/* Subpage files opened without JavaScript */
-body.standalone .sub-window {
+/* A page's own file (kev-bot.me/kbsp/) holds that page's window too: site.js moves its content
+   into the real window, and search engines read it there. Without JavaScript it's shown on its own,
+   in place of HOME. */
+html.js .page-file { display: none; }
+html:not(.js) body:has(.page-file) #desktop { display: none; }
+html:not(.js) .page-file {
   transform: none;
   opacity: 1;
   visibility: visible;
@@ -801,7 +805,7 @@ html:not(.js) #bios { display: none; }
 .reel-row { overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
 .reel-row.is-dragging, .reel-row.is-dragging .ph { cursor: grabbing; }
 .reel-track img { -webkit-user-drag: none; }
-.standalone .reel-row { overflow-x: auto; }   /* without JavaScript: scroll it */
+html:not(.js) .page-file .reel-row { overflow-x: auto; }   /* without JavaScript: scroll it */
 .reel-track {
   display: flex;
   gap: 12px;
@@ -1096,7 +1100,7 @@ html.is-paging, html.is-paging * { -webkit-user-select: none !important; user-se
 .hero-icon svg .dot { fill: currentColor; stroke: none; }
 .hero-icon:hover, .hero-icon:focus-visible { background: rgba(0, 0, 0, .07); translate: 0 -2px; }
 .hero-icon:focus-visible { outline: 1px dotted var(--ink); outline-offset: 1px; }
-body.standalone .hero-icons, body.standalone .hero-contact { position: static; translate: none; justify-content: center; align-items: center; margin: 10px 0; }
+html:not(.js) .page-file .hero-icons, html:not(.js) .page-file .hero-contact { position: static; translate: none; justify-content: center; align-items: center; margin: 10px 0; }
 
 /* a page's sticker (an animated GIF), lifted out of the window by site.js: it pops out beside
    the window with a stretch and a squash as the window opens, and zips back as it closes */

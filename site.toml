@@ -39,7 +39,7 @@ originals = "originals"                   # folder with your full-size photos (a
 # -----------------------------------------------------------------------------
 [home]
 tab_title = "hi, i’m kev_bot!"
-description = "website of kev_bot - music, photography, cool things"  # what search engines show
+description = "kev_bot's corner of the internet: photography (weddings, proposals, events, portraits), music and other things I make."  # what search engines show
 window_title = "KevOS v0.220"
 icon = "logo-pixel-sharp.svg"             # title-bar icon (see ICONS at the bottom)
 favicon = "logo-pixel-sharp.svg"          # "" = assets/favicon.svg
@@ -55,9 +55,19 @@ instagram = [
 
 
 # -----------------------------------------------------------------------------
+#  Search engines and link previews (what Google and shared links show)
+# -----------------------------------------------------------------------------
+[seo]
+url = "https://kev-bot.me"                # the site's main address, nothing after it: search engines and link previews use it
+share_image = ""                          # shown when a link to HOME is shared (wide, about 1200 × 630, works best); each page can have its own
+name = "Kevin Lee"                        # your name for search engines ("" = kev_bot)
+area = "Orange County, CA"                # the area you take bookings in, like "Orange County, CA" ("" = not said)
+
+
+# -----------------------------------------------------------------------------
 #  PAGES: each [[pages]] block is one window, listed on HOME in this order.
 #
-#    id         its address (kev-bot.me/#about) and folder name. lowercase, no spaces
+#    id         its address (kev-bot.me/about/) and folder name. lowercase, no spaces
 #    label      its name in the HOME list
 #    title      its window's title bar
 #    tab_title  the browser tab while it's open
@@ -78,7 +88,8 @@ instagram = [
 id = "kbsp"
 label = "photos"
 title = "kev_bot's shots!"
-tab_title = "kev_bot's shots! photography"
+tab_title = "kev_bot's shots! · Orange County photographer"
+description = "Orange County wedding, proposal, event, portrait, headshot, pet and family photographer. See the work, prices and reviews, and book a shoot."  # what search engines and link previews show for this page
 icon = "camera"
 old_names = ["photos", "gallery", "shots"]
 type = "photos"
@@ -99,18 +110,18 @@ hero_ticker = "~ Bookings open throughout 2027! ~"  # a line of text gliding acr
 #   alt    what's in the photo; also the photo viewer's title
 #   shape  "tall" (3:4), "wide" (3:2), or leave it out to follow the photo
 reel = [
-  { photo = "R+S_FINAL_FULL_RES-252.jpg", alt = "wedding_4" },
-  { photo = "NATHAN_C_PROPOSAL_DELIVER-17.jpg", alt = "proposal" },
-  { photo = "R+S_FINAL_FULL_RES-369.jpg", alt = "wedding_1" },
-  { photo = "NATHAN_C_PROPOSAL_DELIVER-35.jpg", alt = "proposal" },
-  { photo = "R+S_FINAL_FULL_RES-123.jpg", alt = "wedding_2" },
-  { photo = "R+S_FINAL_FULL_RES-376.jpg", alt = "wedding_3" },
-  { photo = "jaxon1.jpg", alt = "100 day baby" },
-  { photo = "NATHAN_C_PROPOSAL_DELIVER-5.jpg" },
-  { photo = "R+S_FINAL_FULL_RES-29.jpg", alt = "family 1" },
-  { photo = "babyshower2.jpg", alt = "Baby shower 2" },
-  { photo = "babyshower1.jpg", alt = "babyshower1" },
-  { photo = "chrisbea-0006.jpg", alt = "proposal" },
+  { photo = "R+S_FINAL_FULL_RES-252.jpg", alt = "the newlyweds holding hands in front of their guests" },
+  { photo = "NATHAN_C_PROPOSAL_DELIVER-17.jpg", alt = "a just-engaged couple kissing on the beach" },
+  { photo = "R+S_FINAL_FULL_RES-369.jpg", alt = "bride and groom about to kiss under string lights" },
+  { photo = "NATHAN_C_PROPOSAL_DELIVER-35.jpg", alt = "a newly engaged couple goofing around with roses on the beach" },
+  { photo = "R+S_FINAL_FULL_RES-123.jpg", alt = "the bride peeking out from behind her bouquet, the groom grinning" },
+  { photo = "R+S_FINAL_FULL_RES-376.jpg", alt = "bride and groom raising a toast with their guests" },
+  { photo = "jaxon1.jpg", alt = "a smiling baby dressed up for his 100-day celebration" },
+  { photo = "NATHAN_C_PROPOSAL_DELIVER-5.jpg", alt = "slipping the ring on by the ocean" },
+  { photo = "R+S_FINAL_FULL_RES-29.jpg", alt = "a father walking the bride down the aisle" },
+  { photo = "babyshower2.jpg", alt = "a mom-to-be cradling her baby bump" },
+  { photo = "babyshower1.jpg", alt = "parents-to-be laughing together at their baby shower" },
+  { photo = "chrisbea-0006.jpg", alt = "showing off the ring, string lights glowing behind" },
 ]
 reel_speed = 24                           # seconds per photo (bigger = slower); with border_text set, it matches that text instead
 
@@ -136,18 +147,18 @@ about_tab = "about kev"                   # the section with your intro and cont
 #   always   true = always one of them, even when popup_count picks a few at random
 #   feature  true = it pops up first, on the right of the heading (phones too), 3D with a rounded edge and a metallic sheen
 popup_photos = [
-  { photo = "kev.jpg", alt = "kev", always = true, shape = "tall" },
-  { photo = "logo-pixel-sharp.svg", feature = true },
-  { photo = "img-20260403-145349-117-2.jpg", shape = "tall" },
-  { photo = "chemtrail.png", shape = "tall" },
-  { photo = "kev_mirror-1.jpg", shape = "wide" },
-  { photo = "kevbotdcimphoto.jpg" },
-  { photo = "austin1.jpg", shape = "tall" },
-  { photo = "dsc-6044-1.jpg", shape = "wide" },
-  { photo = "skate.jpg", shape = "wide" },
-  { photo = "partay_0074.jpg", shape = "tall" },
-  { photo = "bebcago_edit_1.jpg", shape = "tall" },
-  { photo = "DSC_1291_edited.jpg", shape = "tall" },
+  { photo = "kev.jpg", alt = "kev, smiling by the water at dusk", always = true, shape = "tall" },
+  { photo = "logo-pixel-sharp.svg", alt = "the kev_bot pixel logo", feature = true },
+  { photo = "img-20260403-145349-117-2.jpg", alt = "kev holding his dog, kongdal", shape = "tall" },
+  { photo = "chemtrail.png", alt = "a pink sunset and a contrail, caught in a car mirror", shape = "tall" },
+  { photo = "kev_mirror-1.jpg", alt = "snowy mountains in a car's side mirror", shape = "wide" },
+  { photo = "kevbotdcimphoto.jpg", alt = "kev in a cap, grinning through glitchy light" },
+  { photo = "austin1.jpg", alt = "a skater landing a trick at night while a friend films", shape = "tall" },
+  { photo = "dsc-6044-1.jpg", alt = "colorful townhouses against a clear blue sky", shape = "wide" },
+  { photo = "skate.jpg", alt = "a rollerblader jumping a handrail as a friend films", shape = "wide" },
+  { photo = "partay_0074.jpg", alt = "dancing at a backyard party at night", shape = "tall" },
+  { photo = "bebcago_edit_1.jpg", alt = "a portrait in a beanie and puffer jacket on a snowy street", shape = "tall" },
+  { photo = "DSC_1291_edited.jpg", alt = "a portrait in sunglasses and a white shirt at golden hour", shape = "tall" },
 ]
 popup_count = 0                           # 0 = all; fewer = a random few each visit (always ones included)
 popup_size = 220                          # in pixels, the long side on a 1440 x 900 screen (bigger screens: bigger)
@@ -256,6 +267,7 @@ id = "music"
 label = "music"
 title = "kev_bot productions"
 tab_title = "music – kev_bot"
+description = "kev_bot productions: music by kev_bot. Coming soon."  # what search engines and link previews show for this page
 icon = "wheel"
 old_names = []
 type = "message"
@@ -268,10 +280,11 @@ id = "about"
 label = "about"
 title = "about"
 tab_title = "about – kev_bot"
+description = "Going without knowing: a personal essay by kev_bot about learning to live for myself."  # what search engines and link previews show for this page
 icon = "document"
 type = "essay"
 cover = "img_20260403_145349_117-2.jpg"   # the photo behind the heading (gets a bigger web copy)
-cover_alt = "kev + kongdal"               # describe the photo for screen readers ("" = decoration)
+cover_alt = "kev holding his dog, kongdal"  # describe the photo for screen readers ("" = decoration)
 heading = """
 GOING
 WITHOUT
