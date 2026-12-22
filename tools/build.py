@@ -1610,7 +1610,10 @@ def render_redirects(site):
               "/cloudflare/*   /404.html   404!",
               "# The shoot tracker: every kev-bot.me/track/<code>/ shows the one tracker page, which loads",
               "# that client's details from the tracker API.",
-              "/track/*      /track/index.html   200"]
+              "/track/*      /track/index.html   200",
+              "# Private photo galleries: kev-bot.me/shots/<slug> opens kev_bot's shots! with the gallery",
+              "# subwindow popped out on top.",
+              "/shots/*      /kbsp/index.html   200"]
     return "\n".join(lines) + "\n"
 
 
@@ -1882,6 +1885,14 @@ def site_server(port):
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
     class Handler(SimpleHTTPRequestHandler):
+        def do_GET(self):
+            raw_path = self.path.split("?", 1)[0]
+            if re.match(r"^/shots/[a-zA-Z0-9][a-zA-Z0-9-]{2,63}/?$", raw_path):
+                self.path = "/kbsp/index.html"
+            elif re.match(r"^/track/[^/]+/?$", raw_path):
+                self.path = "/track/index.html"
+            super().do_GET()
+
         def end_headers(self):
             self.send_header("Cache-Control", "no-store")     # a refresh always shows the latest build
             super().end_headers()

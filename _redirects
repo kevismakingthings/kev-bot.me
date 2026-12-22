@@ -1,4 +1,4 @@
-# This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build ec3d4c41819c]
+# This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 1fdd5160d536]
 # Old addresses that still lead to a page (old_names in site.toml). Netlify + Cloudflare Pages read this.
 /photos        /kbsp/   301
 /photos/       /kbsp/   301
@@ -13,3 +13,6 @@
 # The shoot tracker: every kev-bot.me/track/<code>/ shows the one tracker page, which loads
 # that client's details from the tracker API.
 /track/*      /track/index.html   200
+# Private photo galleries: kev-bot.me/shots/<slug> opens kev_bot's shots! with the gallery
+# subwindow popped out on top.
+/shots/*      /kbsp/index.html   200
