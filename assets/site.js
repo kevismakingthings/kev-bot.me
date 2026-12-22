@@ -3621,6 +3621,7 @@
 
   function closeWindow() {
     closeInquiry();
+    if (window.KBSPGallery && window.KBSPGallery.isOpen) window.KBSPGallery.close(true);
     const page = PAGES[current];
     if (!page) return;
     if (viewer.isOpen) viewer.close();
@@ -3647,15 +3648,57 @@
   /* ---------- history: each page has its own address (/kbsp/). Back button closes the window ---------- */
   // Old links still work, e.g. /#photos and /#gallery open the photos page (#kbsp).
   // A section: /kbsp/#inquire (the inquiry form), or the older /#kbsp/inquire.
+  // Private galleries: /shots/<slug> opens kbsp with the gallery subwindow popped out on top.
   const ALIASES = SETTINGS.aliases || {};
   const alias = id => Object.prototype.hasOwnProperty.call(ALIASES, id) ? ALIASES[id] : id;
+  const gallerySlug = () => {
+    const m = location.pathname.match(/^\/shots\/([a-z0-9][a-z0-9-]{2,63})\/?$/i);
+    return m ? m[1].toLowerCase() : "";
+  };
+  const galleryUrl = slug => "/shots/" + encodeURIComponent(slug) + location.search;
   const pathPage = () => {
+    if (gallerySlug() && PAGES.kbsp) return "kbsp";
     const m = location.pathname.match(/^\/([a-z0-9-]+)\/?$/);
     const id = m ? alias(m[1]) : "";
     return PAGES[id] ? id : "";
   };
   const pageUrl = id => "/" + id + "/" + location.search;
   const cleanUrl = () => (pathPage() ? "/" : location.pathname) + location.search;   // HOME, with no page open
+
+  let galleryLoadPromise = null;
+  function loadGalleryAssets() {
+    if (window.KBSPGallery) return Promise.resolve(window.KBSPGallery);
+    if (galleryLoadPromise) return galleryLoadPromise;
+    galleryLoadPromise = new Promise((resolve, reject) => {
+      if (!document.querySelector('link[href="/assets/gallery.css"]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/assets/gallery.css";
+        document.head.appendChild(link);
+      }
+      const script = document.createElement("script");
+      script.src = "/assets/gallery.js";
+      script.onload = () => resolve(window.KBSPGallery);
+      script.onerror = () => reject(new Error("Could not load gallery viewer"));
+      document.head.appendChild(script);
+    });
+    return galleryLoadPromise;
+  }
+
+  function openGalleryPopup(slug) {
+    loadGalleryAssets().then(gal => {
+      if (!gal || gallerySlug() !== slug) return;
+      gal.open(slug, {
+        onClose() {
+          const kbsp = PAGES.kbsp;
+          if (current === "kbsp" && kbsp) {
+            document.title = kbsp.docTitle || `${kbsp.title} – kev_bot`;
+            history.replaceState({ page: "kbsp" }, "", pageUrl("kbsp"));
+          }
+        },
+      });
+    }).catch(err => console.error(err));
+  }
 
   function requestClose() {
     if (!current || backPending) return;
@@ -3686,12 +3729,15 @@
     const st = history.state;
     const wantsViewer = st && st.viewer != null;
     if (viewer.isOpen && !wantsViewer) viewer.close();
+    const gSlug = gallerySlug();
+    if (!gSlug && window.KBSPGallery && window.KBSPGallery.isOpen) window.KBSPGallery.close(true);
     const [id, sec] = urlParts();
     if (PAGES[id]) {
-      if (location.pathname !== "/" + id + "/" || location.hash) history.replaceState(st, "", pageUrl(id));   // old #photos -> /kbsp/
+      if (!gSlug && (location.pathname !== "/" + id + "/" || location.hash)) history.replaceState(st, "", pageUrl(id));   // old #photos -> /kbsp/
       openPage(id);
       goSection(PAGES[id], sec);
-      if (wantsViewer && !viewer.isOpen) viewer.open(st.viewer, false, st.set);
+      if (gSlug) openGalleryPopup(gSlug);
+      else if (wantsViewer && !viewer.isOpen) viewer.open(st.viewer, false, st.set);
     } else if (current) closeWindow();
   }
   addEventListener("popstate", syncFromUrl);
@@ -3709,6 +3755,7 @@
   backdrop.addEventListener("click", requestClose);
   addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
+    if (window.KBSPGallery && window.KBSPGallery.isOpen) return;  // gallery.js handles Escape when open
     if (viewer.isOpen) {
       e.preventDefault();
       requestCloseViewer();
@@ -3806,13 +3853,15 @@
       setTimeout(() => bios.remove(), D + 120);
     }
     if (deep) {
+      const gSlug = gallerySlug();
       homeWin.classList.add("is-shown");      // (there behind the window: it comes forward when it closes)
       entering = false;
       ready = true;
       history.replaceState(null, "", cleanUrl());
-      history.pushState({ page: deep }, "", pageUrl(deep));
+      history.pushState({ page: deep, ...(gSlug ? { gallery: gSlug } : {}) }, "", gSlug ? galleryUrl(gSlug) : pageUrl(deep));
       openPage(deep);
       goSection(PAGES[deep], deepSection);
+      if (gSlug) openGalleryPopup(gSlug);
       return;
     }
     try {

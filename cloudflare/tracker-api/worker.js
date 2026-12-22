@@ -27,7 +27,7 @@ const MAX_FILE = 20 * 1024 * 1024;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name",
   "Access-Control-Max-Age": "86400",
 };
@@ -165,11 +165,222 @@ async function removeFiles(env, code) {
   } while (cursor);
 }
 
+// ---------- private photo galleries (/gallery/...) ----------
+const SLUG = /^[a-z0-9][a-z0-9-]{2,63}$/;
+const PHOTO_ID = /^[a-zA-Z0-9._-]{1,80}$/;
+const GALLERY_SIZES = ["thumb", "web"];
+const GALLERY_TYPES = ["image/jpeg", "image/webp", "image/png"];
+const MAX_GALLERY_PHOTO = 15 * 1024 * 1024;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const galleryBucket = (env) => env.GALLERIES || env.FILES;
+
+export function cleanGallery(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: "send a JSON object" };
+  const str = (v, max) => (v == null ? "" : String(v).trim()).slice(0, max);
+  const title = str(raw.title, 160);
+  if (!title) return { error: "title is missing" };
+  const driveFolderUrl = str(raw.drive_folder_url, 1000);
+  if (driveFolderUrl && !/^https:\/\//.test(driveFolderUrl))
+    return { error: "drive_folder_url should start with https://" };
+  const scenes = Array.isArray(raw.scenes)
+    ? [...new Set(raw.scenes.map((s) => str(s, 60)).filter(Boolean))].slice(0, 40)
+    : [];
+  if (!Array.isArray(raw.photos)) return { error: "photos should be an array" };
+  if (raw.photos.length > 2000) return { error: "too many photos (max 2000)" };
+  const seen = new Set();
+  const photos = [];
+  for (const p of raw.photos) {
+    if (!p || typeof p !== "object") return { error: "each photo must be an object" };
+    const id = str(p.id, 80);
+    if (!PHOTO_ID.test(id)) return { error: `invalid photo id: ${id}` };
+    if (seen.has(id)) return { error: `duplicate photo id: ${id}` };
+    seen.add(id);
+    const w = Math.round(Number(p.w) || 0);
+    const h = Math.round(Number(p.h) || 0);
+    if (w <= 0 || h <= 0) return { error: `photo ${id} needs positive w and h` };
+    photos.push({
+      id,
+      name: str(p.name || `${id}.jpg`, 160),
+      scene: str(p.scene, 60),
+      w,
+      h,
+      exif: str(p.exif, 160),
+      drive_id: str(p.drive_id, 120),
+    });
+  }
+  return {
+    data: {
+      title,
+      date: str(raw.date, 40),
+      location: str(raw.location, 160),
+      note: str(raw.note, 1000),
+      cover_id: str(raw.cover_id, 80) || (photos[0] ? photos[0].id : ""),
+      drive_folder_url: driveFolderUrl,
+      expires_at: str(raw.expires_at, 40),
+      scenes,
+      photos,
+    },
+  };
+}
+
+async function galleryPhoto(request, env, slug, id, url) {
+  if (!SLUG.test(slug) || !PHOTO_ID.test(id)) return fail(404, "not found");
+  const size = url.searchParams.get("size") || "web";
+  if (!GALLERY_SIZES.includes(size)) return fail(400, "size must be thumb or web");
+  const bucket = galleryBucket(env);
+  if (!bucket) return fail(500, "storage not configured");
+  const key = `galleries/${slug}/${size}/${id}`;
+
+  if (request.method === "GET") {
+    const obj = await bucket.get(key);
+    if (!obj) return fail(404, "not found");
+    const type = (obj.httpMetadata && obj.httpMetadata.contentType) || "image/jpeg";
+    const shown = String((obj.customMetadata && obj.customMetadata.fileName) || `${id}.jpg`).replace(/["\\\r\n]/g, "");
+    const disp = url.searchParams.get("dl") === "1" ? "attachment" : "inline";
+    return new Response(obj.body, {
+      headers: {
+        "Content-Type": type,
+        "Content-Disposition": `${disp}; filename="${shown}"`,
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Robots-Tag": "noindex",
+        "X-Content-Type-Options": "nosniff",
+        ...CORS,
+      },
+    });
+  }
+  if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
+  if (request.method === "PUT") {
+    const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (!GALLERY_TYPES.includes(type)) return fail(415, `send ${GALLERY_TYPES.join(", ")}`);
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > MAX_GALLERY_PHOTO) return fail(413, "the photo is over 15 MB");
+    const fileName = String(request.headers.get("X-File-Name") || "").trim().slice(0, 200);
+    await bucket.put(key, bytes, {
+      httpMetadata: { contentType: type },
+      customMetadata: fileName ? { fileName } : {},
+    });
+    return json({ slug, id, size, sizeBytes: bytes.byteLength });
+  }
+  return fail(405, "method not allowed");
+}
+
+async function galleryFavorites(request, env, slug) {
+  if (!SLUG.test(slug)) return fail(404, "not found");
+  if (request.method === "POST") {
+    const row = await env.DB.prepare("SELECT data FROM galleries WHERE slug = ?").bind(slug).first();
+    if (!row) return fail(404, "gallery not found");
+    let raw;
+    try { raw = await request.json(); } catch { return fail(400, "send JSON"); }
+    const name = raw && raw.name != null ? String(raw.name).trim() : "";
+    const email = raw && raw.email != null ? String(raw.email).trim() : "";
+    const note = raw && raw.note != null ? String(raw.note).trim().slice(0, 1000) : "";
+    if (!name || name.length > 120) return fail(400, "please enter your name");
+    if (!email || email.length > 200 || !EMAIL_RE.test(email)) return fail(400, "please enter a valid email");
+    if (!Array.isArray(raw.photo_ids)) return fail(400, "photo_ids must be an array");
+    const gallery = JSON.parse(row.data);
+    const valid = new Set((gallery.photos || []).map((p) => p.id));
+    const picked = [...new Set(raw.photo_ids.map((x) => String(x)).filter((id) => valid.has(id)))];
+    if (!picked.length) return fail(400, "pick at least one favorite photo");
+    const created = new Date().toISOString();
+    const res = await env.DB.prepare(
+      "INSERT INTO gallery_favorites (slug, name, email, note, photo_ids, created) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
+    ).bind(slug, name, email, note, JSON.stringify(picked), created).run();
+    const id = (res.meta && res.meta.last_row_id) || 0;
+    return json({ ok: true, id, count: picked.length, created }, 201);
+  }
+  if (request.method === "GET") {
+    if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
+    const { results } = await env.DB.prepare(
+      "SELECT id, name, email, note, photo_ids, created FROM gallery_favorites WHERE slug = ? ORDER BY created DESC"
+    ).bind(slug).all();
+    const submissions = (results || []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      note: r.note,
+      photo_ids: JSON.parse(r.photo_ids || "[]"),
+      created: r.created,
+    }));
+    return json({ slug, submissions });
+  }
+  return fail(405, "method not allowed");
+}
+
+async function removeGalleryFiles(env, slug) {
+  const bucket = galleryBucket(env);
+  if (!bucket) return;
+  let cursor;
+  do {
+    const page = await bucket.list({ prefix: `galleries/${slug}/`, cursor });
+    const keys = page.objects.map((o) => o.key);
+    if (keys.length) await bucket.delete(keys);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+}
+
+async function handleGallery(request, env, url) {
+  const gp = url.pathname.match(/^\/gallery\/([^/]+)\/photo\/([^/]+)$/);
+  if (gp) return galleryPhoto(request, env, gp[1].toLowerCase(), gp[2], url);
+
+  const gf = url.pathname.match(/^\/gallery\/([^/]+)\/favorites\/?$/);
+  if (gf) return galleryFavorites(request, env, gf[1].toLowerCase());
+
+  const gm = url.pathname.match(/^\/gallery(?:\/([^/]+))?\/?$/);
+  if (!gm) return fail(404, "not found");
+  const slug = gm[1] ? gm[1].toLowerCase() : "";
+
+  if (!slug) {
+    if (request.method !== "GET") return fail(405, "method not allowed");
+    if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
+    const { results } = await env.DB.prepare(
+      "SELECT g.slug, json_extract(g.data, '$.title') AS title, json_array_length(g.data, '$.photos') AS photo_count, " +
+      "(SELECT COUNT(*) FROM gallery_favorites f WHERE f.slug = g.slug) AS favorites_count, g.updated " +
+      "FROM galleries g ORDER BY g.updated DESC"
+    ).all();
+    return json({ galleries: results || [] });
+  }
+  if (!SLUG.test(slug)) return fail(404, "not found");
+
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT data, updated FROM galleries WHERE slug = ?").bind(slug).first();
+    if (!row) return fail(404, "not found");
+    return json({ slug, updated: row.updated, ...JSON.parse(row.data) });
+  }
+
+  if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
+
+  if (request.method === "PUT") {
+    let raw;
+    try { raw = await request.json(); } catch { return fail(400, "send JSON"); }
+    const { data, error } = cleanGallery(raw);
+    if (error) return fail(400, error);
+    const updated = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO galleries (slug, data, updated) VALUES (?1, ?2, ?3) " +
+      "ON CONFLICT(slug) DO UPDATE SET data = excluded.data, updated = excluded.updated"
+    ).bind(slug, JSON.stringify(data), updated).run();
+    return json({ slug, updated, ...data });
+  }
+
+  if (request.method === "DELETE") {
+    const r = await env.DB.prepare("DELETE FROM galleries WHERE slug = ?").bind(slug).run();
+    await env.DB.prepare("DELETE FROM gallery_favorites WHERE slug = ?").bind(slug).run();
+    await removeGalleryFiles(env, slug);
+    return json({ slug, deleted: (r.meta && r.meta.changes) > 0 });
+  }
+  return fail(405, "method not allowed");
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === "/" || url.pathname === "/health") return json({ ok: true });
+
+    if (url.pathname === "/gallery" || url.pathname.startsWith("/gallery/")) {
+      return handleGallery(request, env, url);
+    }
 
     const f = url.pathname.match(/^\/track\/([^/]+)\/files\/([^/]+)$/);
     if (f) return file(request, env, f[1].toLowerCase(), f[2]);

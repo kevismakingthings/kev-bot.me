@@ -18,3 +18,9 @@ database_id = "caf1f44d-42be-4d60-bd18-fd9263e90a6f"
 [[r2_buckets]]
 binding = "FILES"
 bucket_name = "kbsp-tracker-files"
+
+# Web-sized (480w / 2048w) copies for private photo galleries (made once: npx wrangler r2 bucket create kbsp-galleries)
+# Full-res originals live on Google Drive and are linked by file ID / folder URL in D1.
+[[r2_buckets]]
+binding = "GALLERIES"
+bucket_name = "kbsp-galleries"
