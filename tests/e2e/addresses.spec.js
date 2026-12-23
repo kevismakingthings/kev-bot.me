@@ -3,7 +3,7 @@ const base = require("@playwright/test");
 const { test, expect } = require("./helpers");
 
 const PAGES = { shots: "kev_bot's shots! · Orange County photographer", about: "about – kev_bot", music: "music – kev_bot" };
-const HOME_TITLE = "hi, i’m kev_bot!";
+const HOME_TITLE = "kev_bot · Orange County photographer";
 const openWindow = page => expect(page.locator(".sub-window.is-open")).toBeVisible({ timeout: 20_000 });
 
 for (const [id, title] of Object.entries(PAGES)) {
@@ -104,6 +104,30 @@ test("a gallery address opens the photos page with the gallery on top", async ({
   await expect(page.locator('.sub-window.is-open[data-window="shots"]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => !!(window.KBSPGallery && window.KBSPGallery.isOpen)), { timeout: 10_000 }).toBe(true);
   expect(new URL(page.url()).pathname).toBe("/shots/example");
+});
+
+test("the public pages count visits; private galleries, order tracking and page-not-found don't", async ({ request }) => {
+  const beacon = /<script type="module" src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "[0-9a-f]{32}", "spa": false\}'><\/script>/g;
+  const count = async path => ((await (await request.get(path)).text()).match(beacon) || []).length;
+  for (const path of ["/", "/shots/", "/about/", "/music/"]) expect(await count(path), path).toBe(1);
+  for (const path of ["/shots/gallery.html", "/track/", "/404.html"]) expect(await count(path), path).toBe(0);
+});
+
+test("the inquiry form sends how they heard about me, and doesn't require it", async ({ page }) => {
+  let sent = null;
+  await page.route("/", r => r.request().method() === "POST" ? (sent = new URLSearchParams(r.request().postData()), r.fulfill({ status: 200, body: "" })) : r.continue());
+  await page.goto("/shots/#inquire");
+  const dlg = page.locator("dialog.inquiry-dialog");
+  await expect(dlg).toHaveJSProperty("open", true, { timeout: 20_000 });
+  await expect(page.locator("#inq-heard")).toHaveValue("");
+  await expect(page.locator("#inq-heard")).not.toHaveAttribute("required", /.*/);
+  await page.locator("#inq-name").fill("Test");
+  await page.locator("#inq-email").fill("test@example.com");
+  await page.locator("#inq-message").fill("a test");
+  await page.locator("#inq-heard").selectOption("Instagram");
+  await dlg.locator('button[type="submit"]').click();
+  await expect(dlg.locator(".inquiry-thanks")).toBeVisible();
+  expect(sent.get("heard_from")).toBe("Instagram");
 });
 
 base.test.describe("without JavaScript", () => {

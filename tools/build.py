@@ -507,7 +507,11 @@ def read_site(data, images, notes):
         url = ""
     ref = se.get("share_image", "")
     s["seo"] = {"url": url, "share_image": images.photo(ref, "[seo] share_image") if ref else None,
-                "name": se.get("name", "").strip(), "area": se.get("area", "").strip()}
+                "name": se.get("name", "").strip(), "area": se.get("area", "").strip(),
+                "analytics": se.get("cloudflare_analytics", "").strip()}
+    if s["seo"]["analytics"] and not re.fullmatch(r"[0-9a-fA-F]{32}", s["seo"]["analytics"]):
+        notes.error('[seo]: "cloudflare_analytics" should be just the token in the Cloudflare snippet (32 letters and numbers).')
+        s["seo"]["analytics"] = ""
     se.finish()
 
     sp = Section(top.get("splash", {}, "table"), "[splash]", notes)
@@ -907,8 +911,10 @@ def theme_tag(site):
 
 
 def settings_tag(site):
-    """The settings assets/site.js reads (BIOS text, timings, background, window icons, old addresses)."""
+    """The settings assets/site.js reads (BIOS text, timings, background, window icons, old addresses),
+    and the links at the end of a client's gallery (assets/gallery.js)."""
     t = site["timing"]
+    photos = next((p for p in site["pages"] if p["type"] == "photos"), None)
     data = {"biosMs": t["biosMs"], "splashMs": t["splashMs"], "splashHoldMs": t["splashHoldMs"],
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
@@ -917,9 +923,21 @@ def settings_tag(site):
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]},
             "homeTitle": site["home"]["tab_title"],
-            "galleryPage": next((p["id"] for p in site["pages"] if p["type"] == "photos"), "")}
+            "galleryPage": photos["id"] if photos else "",
+            "reviewsUrl": photos["reviews_link"] if photos else "",
+            "bookUrl": f'/{photos["id"]}/#inquire' if photos and photos["inquiry_heading"] else ""}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f'<script type="application/json" id="kb-settings">{text}</script>'
+
+
+def analytics_tag(site):
+    """Cloudflare Web Analytics' snippet. It has to be in the page: the site is served by Netlify, not
+    through Cloudflare, so Cloudflare can't add it by itself ("automatic setup"). Only for the public
+    pages: the private galleries and the shoot tracker have a client's name or code in their address. "spa": false = one view per visit: opening a page's
+    window also rewrites the address (HOME, then the page), which would count as extra views."""
+    token = site["seo"]["analytics"]
+    return ("\n  <script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+            f"data-cf-beacon='{{\"token\": \"{token}\", \"spa\": false}}'></script>") if token else ""
 
 
 # ---------------------------------------------------------------- search engines and link previews
@@ -1203,7 +1221,7 @@ def render_index(site, images, page=None, gallery=False):
   </div>
 
   {settings_tag(site)}
-  <script src="/assets/site.js" defer></script>
+  <script src="/assets/site.js" defer></script>{"" if gallery else analytics_tag(site)}
 </body>
 </html>
 '''
@@ -1282,6 +1300,9 @@ def page_content(p):
     if form_on and p["book_label"]:
         label = p["book_label"]
         icons.append(f'<a class="hero-icon icon-book" href="#inquiry" data-open-inquiry>{esc(label)}</a>')
+    # the same button again under the reviews and the about me text, for whoever scrolled that far
+    book = (f'<a class="book-btn" href="#inquiry" data-open-inquiry>{esc(p["book_label"])}</a>'
+            if form_on and p["book_label"] else "")
     hero_icons = ("\n            <nav class=\"hero-icons\" aria-label=\"Find me\">" + "".join(icons) + "</nav>") if icons else ""
     # on the logo's left: your business email and phone (tap to email / call)
     lines = []
@@ -1354,8 +1375,9 @@ def page_content(p):
                 <figcaption class="review-by"><span class="review-name">{esc(r["name"])}</span>{who}</figcaption>
               </figure>''')
         intro = f'\n            <p class="reviews-intro">{inline(p["reviews_intro"])}</p>' if p["reviews_intro"].strip() else ""
-        more = (f'\n            <p class="reviews-more"><a href="{esc(p["reviews_link"])}" target="_blank" rel="noopener">'
-                f'{esc(p["reviews_link_label"])}</a></p>') if p["reviews_link"] else ""
+        google = (f'<a href="{esc(p["reviews_link"])}" target="_blank" rel="noopener">{esc(p["reviews_link_label"])}</a>'
+                  if p["reviews_link"] else "")
+        more = f'\n            <p class="reviews-more">{book}{google}</p>' if book or google else ""
         sections.append(("reviews", p["reviews_heading"], f'''<div class="section-inner reviews-inner">
             <h2>{inline(p["reviews_heading"])}</h2>{intro}
             <div class="review-grid" style="--cards: {len(quotes)}" tabindex="0" aria-label="{esc(p["reviews_heading"])}">
@@ -1367,13 +1389,14 @@ def page_content(p):
         cfg = esc(json.dumps(p["popup_cfg"], separators=(",", ":")))
         boxes = "\n".join("              " + box for box in p["popups"])
         popups = f'\n            <div class="pop-photos" hidden data-popups="{cfg}">\n{boxes}\n            </div>'
+    about_book = f'\n                <p class="about-book">{book}</p>' if book else ""
     sections.append(("about", p["about_tab"], f'''<div class="section-inner about-inner">
             <div class="about-me">
               <div>
                 <h2 id="intro-heading">{inline(p["intro_heading"])}</h2>
                 <div{box}>
 {paragraphs(p["intro_text"], "                  ")}
-                </div>
+                </div>{about_book}
               </div>
             </div>{popups}
           </div>'''))
@@ -1472,6 +1495,7 @@ def inquiry_form(p):
     with an email to you for each one); site.js sends it without leaving the page."""
     kinds = [re.sub(r"\s+", " ", s["name"]).strip() for s in p["services"]] + ["something else"]
     opts = "".join(f'<option>{esc(k)}</option>' for k in kinds)
+    heard = "".join(f"<option>{x}</option>" for x in ("Instagram", "Google", "a friend or past client", "saw you at an event", "somewhere else"))
     intro = f'\n                <p>{inline(p["inquiry_intro"])}</p>' if p["inquiry_intro"].strip() else ""
     reach = p["cta_email"] or p["email"]
     # the pricing terms (pricing_notes): at the bottom of the form, under "good to know"
@@ -1519,6 +1543,7 @@ def inquiry_form(p):
                 {row("date", "date", '<input id="inq-date" name="date" type="date">')}
                 {row("where", "location", '<input id="inq-location" name="location" placeholder="city or venue">')}
                 <label class="xp-row xp-row-tall" for="inq-message"><span class="xp-label"><u>T</u>ell me about it: <b aria-hidden="true">*</b></span><textarea id="inq-message" name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
+                <label class="xp-row xp-row-wide" for="inq-heard"><span class="xp-label"><u>H</u>ow did you hear about me?</span><select id="inq-heard" name="heard_from"><option value=""></option>{heard}</select></label>
               </fieldset>{notes}
               <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="{mailto(reach, p["cta_subject"])}">{esc(reach)}</a>.</p>
               <div class="xp-buttons">

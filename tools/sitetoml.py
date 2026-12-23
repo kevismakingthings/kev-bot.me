@@ -50,6 +50,8 @@ SECTIONS = [
           help="Search engines connect it with kev_bot, your Instagram accounts and the photos page."),
         F("area", "text", "Where you shoot", 'the area you take bookings in, like "Orange County, CA" ("" = not said)', "",
           help="Helps people searching for a photographer near them find the photos page."),
+        F("cloudflare_analytics", "text", "Visitor counts (Cloudflare)", 'counts visits: the token in your Cloudflare Web Analytics snippet, not a secret ("" = off)', "",
+          help="See the numbers in Cloudflare, under Web Analytics. Private galleries and order-tracking pages aren't counted."),
     ]},
     {"id": "splash", "view": "boot", "title": "Splash logo", "banner": "Boot screen: BIOS text, then the splash logo", "fields": [
         F("logo", "graphic", "Splash logo", "square works best; small pixel art (48-128px) draws pixel by pixel", "splash-logo.png"),
@@ -208,7 +210,7 @@ PAGE_FIELDS = {
         F("portfolio_url", "text", "Portfolio address", "where the portfolio icon goes (opens in a new tab)", ""),
         F("instagram_label", "text", "Instagram icon's name", 'shown when you point at its icon, left of the logo ("" hides it)', "instagram"),
         F("instagram_url", "text", "Instagram address", "where the instagram icon goes (opens in a new tab)", ""),
-        F("book_label", "text", "Book button's text", 'text button beside the icons that opens the inquiry form ("" hides it)',
+        F("book_label", "text", "Book button's text", 'button that opens the inquiry form: beside the icons, under the reviews and under about me ("" hides it)',
           "Book a shoot"),
         F("hero_title", "text", "First section's name", "shown by its dot (top right) when you point at it", "shots"),
         F("hero_ticker", "text", "Ticker text", 'a line of text gliding across between the logo and the reel ("" hides it)', ""),

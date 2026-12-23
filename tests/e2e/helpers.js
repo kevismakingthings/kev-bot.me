@@ -14,6 +14,8 @@ const test = base.test.extend({
       if (/Failed to load resource|net::ERR_|NetworkError|Load failed|ERR_INTERNET/i.test(t)) return;
       errors.push(`console error: ${t}`);
     });
+    // (the tests' visits aren't sent to the site's analytics)
+    await page.route(/cloudflareinsights\.com/, r => r.abort());
     await use(page);
     if (errors.length) testInfo.annotations.push({ type: "errors", description: errors.join("\n") });
     base.expect(errors, "the page logged errors").toEqual([]);

@@ -193,3 +193,33 @@ test("a small badge at the top left links to the portfolio, its text sliding out
   await expect.poll(async () => (await more.boundingBox()).width, { timeout: 3000 }).toBeGreaterThan(icon.width * 3);
   await expect(more.locator(".more-text")).toHaveCSS("opacity", "1");
 });
+
+for (const [name, i] of [["reviews", 2], ["about", 3]]) {
+  test(`the Book a shoot button in the ${name} section opens the form`, async ({ page }) => {
+    await openPhotos(page, name);
+    const btn = page.locator(`#section-${name} .book-btn`);
+    await expect(btn).toHaveText("Book a shoot");
+    await expect(page.locator(".pager-dot").nth(i)).toHaveAttribute("aria-current", "true");
+    await btn.click();                          // (fails if a pop-up photo covers it)
+    await expect(page.locator("dialog.inquiry-dialog")).toHaveJSProperty("open", true);
+  });
+}
+
+test("the link to the Google reviews can be read on the dark background", async ({ page }) => {
+  await openPhotos(page, "reviews");
+  const light = await page.locator(".reviews-more a:not(.book-btn)").evaluate(a => Math.min(...getComputedStyle(a).color.match(/\d+/g).slice(0, 3).map(Number)));
+  expect(light, "a light color").toBeGreaterThan(140);
+});
+
+test("a gallery ends with links to leave a review and book a shoot", async ({ page }) => {
+  await page.goto("/shots/gallery.html");
+  const settings = JSON.parse(await page.locator("#kb-settings").textContent());
+  expect(settings.reviewsUrl).toMatch(/^https:/);
+  await page.route("**/shots/example", async r => r.fulfill({ response: await r.fetch({ url: new URL("/shots/gallery.html", r.request().url()).href }) }));
+  await page.goto("/shots/example");
+  const links = page.locator(".gal-thanks-links a");
+  await expect(links).toHaveCount(2, { timeout: 20_000 });
+  await expect(links.nth(0)).toHaveAttribute("href", settings.reviewsUrl);
+  await expect(links.nth(1)).toHaveAttribute("href", "/shots/#inquire");
+  await expect(links.nth(1)).toHaveAttribute("target", "_blank");
+});

@@ -12,6 +12,10 @@
   "use strict";
 
   const API_BASE = "https://api.kev-bot.me";
+  // the site's own settings (tools/build.py writes them in the page): the review and booking links
+  const SITE = (() => {
+    try { return JSON.parse(document.getElementById("kb-settings").textContent) || {}; } catch { return {}; }
+  })();
   const CLOSE_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
   const CAM_SVG = '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>';
 
@@ -92,6 +96,18 @@
         w.setProperty("--gal-meta-bg", "rgba(0, 0, 0, .28)");
       }
     }
+  }
+
+  // At the end of the gallery, while the photos are fresh: leave a Google review, book a shoot
+  // (both in a new tab, so the gallery stays open)
+  function thanksHtml() {
+    const links = [[SITE.reviewsUrl, "★ Leave a Google review"], [SITE.bookUrl, "Book a shoot"]].filter(([url]) => url);
+    if (!links.length) return "";
+    return `<div class="gal-thanks">
+            <p>Thanks for letting me capture these!</p>
+            <div class="gal-thanks-links">${links.map(([url, label]) =>
+              `<a class="gal-tool" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`).join("")}</div>
+          </div>`;
   }
 
   // Built-in example gallery (/shots/example) using photos already on kev-bot.me
@@ -502,6 +518,7 @@
         </section>
 
         <footer class="gal-footer">
+          ${thanksHtml()}
           <img src="/assets/img/kbsp_logo.png" alt="kev_bot's shots!">
           <div>shot by kev_bot · shots@kev-bot.me${g.expires_at ? ` · available through ${esc(g.expires_at)}` : ""}</div>
         </footer>
