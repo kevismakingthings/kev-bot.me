@@ -1401,6 +1401,7 @@
       popOutSticker(page);                      // a page's sticker pops out beside its window
       popOutPopups(page);                       // the photos page: about me's photos, all around the window
     }
+    if (page && page.win.classList.contains("has-full-reel")) initSectionTitles(body);
     for (const track of [...$$(".reel-track", body), ...(page && page.reelLayer ? $$(".reel-track", page.reelLayer) : [])]) startReel(track);
     for (const pager of $$(".pager[data-pager]", body)) initPager(pager, body, page);
     if (page) startRing(page);                  // a page's border_text: around the outside of its window
@@ -1409,6 +1410,319 @@
       popOutOverlay(page);                      // the photos page logo + dots, above the reel
       updateBodySize(page);                     // (a phone window makes room for a sticker standing on it)
       if (page.win.classList.contains("is-open")) followLayers(page);
+      if (page.win.classList.contains("has-full-reel")) initShotsReactivity(page, body);
+    }
+  }
+
+  // Wrap section titles on the photos page into per-character spans for arrival flair
+  // and mouse-proximity wave animations. Runs before startDial so .dial-heading's new
+  // height is already accounted for when measuring --card-bottom.
+  function initSectionTitles(body) {
+    const headings = $$(".dial-heading, .reviews-inner h2, #intro-heading", body);
+    for (const h of headings) {
+      if (h.dataset.kbTitle) continue;
+      h.dataset.kbTitle = "1";
+      const text = h.textContent;
+      h.classList.add("kb-title");
+      h.textContent = "";
+      let idx = 0;
+      for (const ch of text) {
+        if (ch === " ") {
+          h.append(document.createTextNode(" "));
+          continue;
+        }
+        const span = document.createElement("span");
+        span.className = "kb-ch";
+        span.style.setProperty("--ci", idx++);
+        span.textContent = ch;
+        h.append(span);
+      }
+    }
+  }
+
+  // Mouse-reactive atmosphere and interactive micro-animations inside the shots subwindow:
+  // ember spotlight glow, pixel viewfinder reticle, expanding click focus-ring, dynamic 3D
+  // title shadows + per-letter magnetic wave, reel photo 3D tilt/brackets/sheen, shoot-stage
+  // inverse photo parallax + shutter flash, review card 3D tilt + star ripple, magnetic hero
+  // icons, and subtle overlay logo tilt.
+  function initShotsReactivity(page, body) {
+    if (body.dataset.reactiveBound || reduceMotion) return;
+    body.dataset.reactiveBound = "1";
+    const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    // 1. Subwindow ember spotlight glow + viewfinder reticle
+    const glow = document.createElement("div");
+    glow.className = "shots-glow";
+    glow.setAttribute("aria-hidden", "true");
+    body.prepend(glow);
+
+    let reticle = null;
+    if (finePointer) {
+      reticle = document.createElement("div");
+      reticle.className = "shots-reticle";
+      reticle.setAttribute("aria-hidden", "true");
+      body.append(reticle);
+    }
+
+    let targetX = 0, targetY = 0, curX = 0, curY = 0, inside = false, raf = 0;
+    const INTERACTIVE = "a, button, .ph, .review-card, .kb-title, .dial-turn, .price-badge, .overlay-logo .shots-logo";
+
+    const tick = () => {
+      raf = 0;
+      curX += (targetX - curX) * 0.14;
+      curY += (targetY - curY) * 0.14;
+      glow.style.setProperty("--gx-px", curX.toFixed(1) + "px");
+      glow.style.setProperty("--gy-px", curY.toFixed(1) + "px");
+      if (reticle) {
+        reticle.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) scale(${reticle.classList.contains("is-hot") ? 1 : 0.9})`;
+      }
+      if (Math.hypot(targetX - curX, targetY - curY) > 0.4) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+    const titles = $$(".kb-title", body);
+    const shootImgs = $$(".shoot-photo > img", body);
+    const shootStage = $(".shoot-stage", body);
+
+    // 2. Viewfinder HUD & shutter flash overlay on the shoot stage
+    if (shootStage && !$(".shoot-hud", shootStage)) {
+      const hud = document.createElement("div");
+      hud.className = "shoot-hud";
+      hud.setAttribute("aria-hidden", "true");
+      const flash = document.createElement("div");
+      flash.className = "shoot-flash";
+      flash.setAttribute("aria-hidden", "true");
+      shootStage.append(hud, flash);
+
+      let flashTimer = 0;
+      const triggerFlash = () => {
+        shootStage.classList.remove("is-flashing");
+        void shootStage.offsetWidth;
+        shootStage.classList.add("is-flashing");
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => shootStage.classList.remove("is-flashing"), 420);
+      };
+      shootStage.addEventListener("click", e => {
+        if (e.target.closest(".dial-turn, .dial-list li")) triggerFlash();
+      });
+    }
+
+    // 3. Window-wide mouse tracking (glow, reticle, kinetic titles, shoot photo parallax)
+    const updateFromPointer = e => {
+      if (e.pointerType !== "mouse" && !finePointer) return;
+      const br = body.getBoundingClientRect();
+      if (!br.width || !br.height) return;
+      const x = e.clientX - br.left;
+      const y = e.clientY - br.top;
+      const nx = clamp(x / br.width - 0.5, -0.5, 0.5);   // -0.5 … 0.5
+      const ny = clamp(y / br.height - 0.5, -0.5, 0.5);
+      targetX = x;
+      targetY = y;
+      if (!inside) {
+        inside = true;
+        curX = x; curY = y;
+        glow.style.setProperty("--glow-on", "1");
+        if (reticle) reticle.classList.add("is-on");
+      }
+      if (reticle) {
+        reticle.classList.toggle("is-hot", Boolean(e.target && e.target.closest && e.target.closest(INTERACTIVE)));
+      }
+      wake();
+
+      // Dynamic 3D shadow angle on all section titles
+      for (const h of titles) {
+        h.style.setProperty("--tx", (nx * 10).toFixed(2) + "px");
+        h.style.setProperty("--ty", (ny * 8).toFixed(2) + "px");
+        const hr = h.getBoundingClientRect();
+        if (hr.width) {
+          const rxp = clamp(((e.clientX - hr.left) / hr.width) * 100, 0, 100);
+          h.style.setProperty("--rule-x", rxp.toFixed(1) + "%");
+        }
+      }
+
+      // Subtle inverse parallax on active shoot-stage photo
+      if (shootStage) {
+        const px = (-nx * 24).toFixed(2) + "px";
+        const py = (-ny * 16).toFixed(2) + "px";
+        for (const img of shootImgs) {
+          img.style.setProperty("--ppx", px);
+          img.style.setProperty("--ppy", py);
+        }
+      }
+
+      // Subtle 3D tilt on floating overlay logo (section 1)
+      if (page.overlay) {
+        const logoImg = $(".shots-logo img", page.overlay);
+        if (logoImg && !page.overlay.classList.contains("is-hidden")) {
+          logoImg.style.setProperty("--lry", (nx * 14).toFixed(2) + "deg");
+          logoImg.style.setProperty("--lrx", (-ny * 10).toFixed(2) + "deg");
+        }
+      }
+    };
+
+    const resetPointer = () => {
+      inside = false;
+      glow.style.setProperty("--glow-on", "0");
+      if (reticle) reticle.classList.remove("is-on", "is-hot");
+      for (const h of titles) {
+        h.style.removeProperty("--tx");
+        h.style.removeProperty("--ty");
+        h.style.removeProperty("--rule-x");
+      }
+      for (const img of shootImgs) {
+        img.style.removeProperty("--ppx");
+        img.style.removeProperty("--ppy");
+      }
+      if (page.overlay) {
+        const logoImg = $(".shots-logo img", page.overlay);
+        if (logoImg) { logoImg.style.removeProperty("--lrx"); logoImg.style.removeProperty("--lry"); }
+      }
+    };
+
+    if (finePointer) {
+      body.addEventListener("pointermove", updateFromPointer);
+      body.addEventListener("pointerleave", resetPointer);
+      if (page.reelLayer) {
+        page.reelLayer.addEventListener("pointermove", updateFromPointer);
+      }
+
+      // 4. Per-letter magnetic wave on section titles
+      for (const h of titles) {
+        const chars = $$(".kb-ch", h);
+        h.addEventListener("pointermove", e => {
+          for (const ch of chars) {
+            const cr = ch.getBoundingClientRect();
+            const d = Math.hypot(e.clientX - (cr.left + cr.width / 2), e.clientY - (cr.top + cr.height / 2));
+            if (d < 105) {
+              const k = 1 - d / 105;
+              const lift = -Math.pow(k, 1.4) * 14;
+              const tilt = ((e.clientX - (cr.left + cr.width / 2)) / 105) * -10 * k;
+              ch.style.setProperty("--cy", lift.toFixed(1) + "px");
+              ch.style.setProperty("--cr", tilt.toFixed(1) + "deg");
+              ch.style.setProperty("--cs", (1 + k * 0.14).toFixed(3));
+              ch.classList.toggle("is-lit", k > 0.35);
+            } else {
+              ch.style.removeProperty("--cy");
+              ch.style.removeProperty("--cr");
+              ch.style.removeProperty("--cs");
+              ch.classList.remove("is-lit");
+            }
+          }
+        });
+        h.addEventListener("pointerleave", () => {
+          for (const ch of chars) {
+            ch.style.removeProperty("--cy");
+            ch.style.removeProperty("--cr");
+            ch.style.removeProperty("--cs");
+            ch.classList.remove("is-lit");
+          }
+        });
+      }
+
+      // 5. Expanding camera focus-ring ripple on click inside the subwindow
+      body.addEventListener("pointerdown", e => {
+        if (e.pointerType !== "mouse" || e.button !== 0) return;
+        if (e.target.closest("input, textarea, select, dialog")) return;
+        const br = body.getBoundingClientRect();
+        const r = document.createElement("span");
+        r.className = "shots-ripple";
+        r.setAttribute("aria-hidden", "true");
+        r.style.left = (e.clientX - br.left).toFixed(1) + "px";
+        r.style.top = (e.clientY - br.top).toFixed(1) + "px";
+        body.append(r);
+        r.addEventListener("animationend", () => r.remove(), { once: true });
+        setTimeout(() => r.remove(), 650);
+      });
+
+      // 6. Interactive 3D tilt, sheen & corner brackets on reel photos
+      const reelRoots = [body, page.reelLayer].filter(Boolean);
+      for (const root of reelRoots) {
+        for (const tile of $$(".reel-track > .ph", root)) {
+          if (tile.dataset.tiltBound) continue;
+          tile.dataset.tiltBound = "1";
+          if (!$(".reel-glare", tile)) {
+            const gl = document.createElement("span");
+            gl.className = "reel-glare";
+            gl.setAttribute("aria-hidden", "true");
+            tile.append(gl);
+          }
+          tile.addEventListener("pointermove", e => {
+            if (e.pointerType !== "mouse") return;
+            const tr = tile.getBoundingClientRect();
+            const px = clamp((e.clientX - tr.left) / tr.width - 0.5, -0.5, 0.5);
+            const py = clamp((e.clientY - tr.top) / tr.height - 0.5, -0.5, 0.5);
+            tile.classList.add("is-tilted");
+            tile.style.setProperty("--rry", (px * 14).toFixed(2) + "deg");
+            tile.style.setProperty("--rrx", (-py * 12).toFixed(2) + "deg");
+            tile.style.setProperty("--rs", "1.055");
+            tile.style.setProperty("--rgx", ((px + 0.5) * 100).toFixed(1) + "%");
+            tile.style.setProperty("--rgy", ((py + 0.5) * 100).toFixed(1) + "%");
+          });
+          tile.addEventListener("pointerleave", () => {
+            tile.classList.remove("is-tilted");
+            for (const v of ["--rrx", "--rry", "--rs", "--rgx", "--rgy"]) tile.style.removeProperty(v);
+          });
+        }
+      }
+
+      // 7. Interactive 3D tilt + glass glare + star ripple on review cards
+      for (const card of $$(".review-card", body)) {
+        if (card.dataset.tiltBound) continue;
+        card.dataset.tiltBound = "1";
+        if (!$(".review-glare", card)) {
+          const gl = document.createElement("span");
+          gl.className = "review-glare";
+          gl.setAttribute("aria-hidden", "true");
+          card.prepend(gl);
+        }
+        const stars = $(".review-stars", card);
+        if (stars && !stars.dataset.split) {
+          stars.dataset.split = "1";
+          const stxt = stars.textContent;
+          stars.textContent = "";
+          let si = 0;
+          for (const s of stxt) {
+            const sp = document.createElement("span");
+            sp.className = "rs";
+            sp.style.setProperty("--si", si++);
+            sp.textContent = s;
+            stars.append(sp);
+          }
+        }
+        card.addEventListener("pointermove", e => {
+          if (e.pointerType !== "mouse") return;
+          const cr = card.getBoundingClientRect();
+          const px = clamp((e.clientX - cr.left) / cr.width - 0.5, -0.5, 0.5);
+          const py = clamp((e.clientY - cr.top) / cr.height - 0.5, -0.5, 0.5);
+          card.classList.add("is-tilted");
+          card.style.setProperty("--cry", (px * 11).toFixed(2) + "deg");
+          card.style.setProperty("--crx", (-py * 9).toFixed(2) + "deg");
+          card.style.setProperty("--cgx", ((px + 0.5) * 100).toFixed(1) + "%");
+          card.style.setProperty("--cgy", ((py + 0.5) * 100).toFixed(1) + "%");
+        });
+        card.addEventListener("pointerleave", () => {
+          card.classList.remove("is-tilted");
+          for (const v of ["--crx", "--cry", "--cgx", "--cgy"]) card.style.removeProperty(v);
+        });
+      }
+
+      // 8. Subtle magnetic pull on hero icons & book button
+      for (const btn of $$(".hero-icon", body)) {
+        btn.addEventListener("pointermove", e => {
+          if (e.pointerType !== "mouse") return;
+          const r = btn.getBoundingClientRect();
+          const dx = clamp((e.clientX - (r.left + r.width / 2)) * 0.28, -7, 7);
+          const dy = clamp((e.clientY - (r.top + r.height / 2)) * 0.28, -6, 6);
+          btn.style.setProperty("--ix", dx.toFixed(1) + "px");
+          btn.style.setProperty("--iy", dy.toFixed(1) + "px");
+        });
+        btn.addEventListener("pointerleave", () => {
+          btn.style.removeProperty("--ix");
+          btn.style.removeProperty("--iy");
+        });
+      }
     }
   }
 
@@ -3077,6 +3391,7 @@
     ring.className = "win-ring is-hidden";
     ring.setAttribute("aria-hidden", "true");
     ring.dataset.ringFor = win.dataset.window || "";
+    if (win.classList.contains("has-full-reel")) ring.classList.add("is-shots");
     ring.innerHTML = `<div class="ring-m"></div><svg class="ring-svg"><path id="${id}" fill="none"/>` +
       `<text class="ring-line" xml:space="preserve"></text><g class="ring-arrows"></g></svg>`;
     windowsRoot.append(ring);
@@ -3608,6 +3923,7 @@
     for (const t of $$(".reel-track", page.reelLayer || win)) if (t._reel) t._reel.intro();
     if (page.ring) page.ring.intro();
     for (const d of $$(".dial", win)) if (d._dial) d._dial.wake();
+    backdrop.classList.toggle("is-shots", id === "shots" || page.win.classList.contains("has-full-reel"));
     backdrop.classList.add("is-on");
     desktop.inert = true;
     bg && bg.dim.to(1, cssMs("--win-open", 640), ease.outCubic);
