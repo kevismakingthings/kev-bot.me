@@ -907,8 +907,10 @@ def theme_tag(site):
 
 
 def settings_tag(site):
-    """The settings assets/site.js reads (BIOS text, timings, background, window icons, old addresses)."""
+    """The settings assets/site.js reads (BIOS text, timings, background, window icons, old addresses),
+    and the links at the end of a client's gallery (assets/gallery.js)."""
     t = site["timing"]
+    photos = next((p for p in site["pages"] if p["type"] == "photos"), None)
     data = {"biosMs": t["biosMs"], "splashMs": t["splashMs"], "splashHoldMs": t["splashHoldMs"],
             "homeEnterMs": t["homeEnterMs"], "typing": t["typing"],
             "springMs": t["springMs"], "reelEnterMs": t["reelEnterMs"], "reelBurstMs": t["reelBurstMs"],
@@ -917,7 +919,9 @@ def settings_tag(site):
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]},
             "homeTitle": site["home"]["tab_title"],
-            "galleryPage": next((p["id"] for p in site["pages"] if p["type"] == "photos"), "")}
+            "galleryPage": photos["id"] if photos else "",
+            "reviewsUrl": photos["reviews_link"] if photos else "",
+            "bookUrl": f'/{photos["id"]}/#inquire' if photos and photos["inquiry_heading"] else ""}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f'<script type="application/json" id="kb-settings">{text}</script>'
 
@@ -1282,6 +1286,9 @@ def page_content(p):
     if form_on and p["book_label"]:
         label = p["book_label"]
         icons.append(f'<a class="hero-icon icon-book" href="#inquiry" data-open-inquiry>{esc(label)}</a>')
+    # the same button again under the reviews and the about me text, for whoever scrolled that far
+    book = (f'<a class="book-btn" href="#inquiry" data-open-inquiry>{esc(p["book_label"])}</a>'
+            if form_on and p["book_label"] else "")
     hero_icons = ("\n            <nav class=\"hero-icons\" aria-label=\"Find me\">" + "".join(icons) + "</nav>") if icons else ""
     # on the logo's left: your business email and phone (tap to email / call)
     lines = []
@@ -1354,8 +1361,9 @@ def page_content(p):
                 <figcaption class="review-by"><span class="review-name">{esc(r["name"])}</span>{who}</figcaption>
               </figure>''')
         intro = f'\n            <p class="reviews-intro">{inline(p["reviews_intro"])}</p>' if p["reviews_intro"].strip() else ""
-        more = (f'\n            <p class="reviews-more"><a href="{esc(p["reviews_link"])}" target="_blank" rel="noopener">'
-                f'{esc(p["reviews_link_label"])}</a></p>') if p["reviews_link"] else ""
+        google = (f'<a href="{esc(p["reviews_link"])}" target="_blank" rel="noopener">{esc(p["reviews_link_label"])}</a>'
+                  if p["reviews_link"] else "")
+        more = f'\n            <p class="reviews-more">{book}{google}</p>' if book or google else ""
         sections.append(("reviews", p["reviews_heading"], f'''<div class="section-inner reviews-inner">
             <h2>{inline(p["reviews_heading"])}</h2>{intro}
             <div class="review-grid" style="--cards: {len(quotes)}" tabindex="0" aria-label="{esc(p["reviews_heading"])}">
@@ -1367,13 +1375,14 @@ def page_content(p):
         cfg = esc(json.dumps(p["popup_cfg"], separators=(",", ":")))
         boxes = "\n".join("              " + box for box in p["popups"])
         popups = f'\n            <div class="pop-photos" hidden data-popups="{cfg}">\n{boxes}\n            </div>'
+    about_book = f'\n                <p class="about-book">{book}</p>' if book else ""
     sections.append(("about", p["about_tab"], f'''<div class="section-inner about-inner">
             <div class="about-me">
               <div>
                 <h2 id="intro-heading">{inline(p["intro_heading"])}</h2>
                 <div{box}>
 {paragraphs(p["intro_text"], "                  ")}
-                </div>
+                </div>{about_book}
               </div>
             </div>{popups}
           </div>'''))

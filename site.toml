@@ -38,8 +38,8 @@ originals = "originals"                   # folder with your full-size photos (a
 #  HOME window
 # -----------------------------------------------------------------------------
 [home]
-tab_title = "hi, i’m kev_bot!"
-description = "kev_bot's corner of the internet: photography (weddings, proposals, events, portraits), music and other things I make."  # what search engines show
+tab_title = "kev_bot · Orange County photographer"
+description = "kev_bot is an Orange County photographer for weddings, proposals, events, headshots and families. See the work and prices, and book a shoot. Plus music and other things I make."  # what search engines show
 window_title = "KevOS v0.220"
 icon = "logo-pixel-sharp.svg"             # title-bar icon (see ICONS at the bottom)
 favicon = "logo-pixel-sharp.svg"          # "" = assets/favicon.svg
@@ -102,7 +102,7 @@ portfolio_label = "portfolio"             # shown when you point at its icon, le
 portfolio_url = "https://kbsp.pic-time.com/client"  # where the portfolio icon goes (opens in a new tab)
 instagram_label = "instagram"             # shown when you point at its icon, left of the logo ("" hides it)
 instagram_url = "https://www.instagram.com/kev_bots_shots/"  # where the instagram icon goes (opens in a new tab)
-book_label = "Book a shoot"               # text button beside the icons that opens the inquiry form ("" hides it)
+book_label = "Book a shoot"               # button that opens the inquiry form: beside the icons, under the reviews and under about me ("" hides it)
 hero_title = "shots"                      # shown by its dot (top right) when you point at it
 hero_ticker = "~ Bookings open throughout 2027! ~"  # a line of text gliding across between the logo and the reel ("" hides it)
 # The scrolling reel. Click a photo to see it full size.
@@ -134,7 +134,7 @@ bg_grain = 0.5                            # film grain: 0 = none … 0.5 … 1 =
 
 intro_heading = "about kev"
 intro_text = """
-I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to do continue doing so! :)
+I bought my first camera in 2025, and what pulls me towards this craft is the joy of capturing the feeling in a frame. Having the opportunity to share those feelings with others has been a wonderful thing, and I hope to continue doing so! :)
 """
 intro_outline = false                     # a soft card behind the intro text (true / false)
 about_tab = "about kev"                   # the section with your intro and contact; shown by its dot
@@ -194,7 +194,7 @@ reviews_heading = "kind words"            # testimonials, after what I shoot; sh
 reviews = [
   { name = "Bryan L.", shoot = "headshots", stars = 5, text = """
 I honestly did not expect much when I reached out to Kevin for some headshots, but he exceeded my expectations. He responded promptly to my initial inquiry, picked a great spot for professional headshots, and made the process very smooth and simple. The photos were also taken very well, and coupled with crisp editing, it’s hard to ignore his expertise in this. I highly recommend him to anyone looking for great shots and a smooth experience.""" },
-  { name = "Rodrigro + Shoko", shoot = "wedding", stars = 5, text = """
+  { name = "Rodrigo + Shoko", shoot = "wedding", stars = 5, text = """
 Kevin did such an amazing job as our wedding photographer! The photos turned out absolutely beautiful and captured all the moments we were hoping for. He went above and beyond throughout the day to make sure he got the best shots possible.
 Not only is Kevin incredibly talented, but he's also kind, professional, and great to work with. He made us feel comfortable, paid attention to every detail, and genuinely cared about delivering the best experience. We couldn't be happier with our photos and would highly recommend him to anyone looking for a wedding photographer!""" },
   { name = "Celine N.", shoot = "family event", stars = 5, text = """

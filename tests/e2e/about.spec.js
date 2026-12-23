@@ -38,7 +38,7 @@ test("the pop-up photos keep clear of the text, the heading and the logo", async
     await page.waitForTimeout(3000);
     const clash = await page.evaluate(() => {
       const box = e => e.getBoundingClientRect();
-      const keep = [...document.querySelectorAll("#section-about #intro-heading, #section-about .intro-text, .intro-logo")].map(e => [e.className || e.id, box(e)]);
+      const keep = [...document.querySelectorAll("#section-about #intro-heading, #section-about .intro-text, #section-about .about-book, .intro-logo")].map(e => [e.className || e.id, box(e)]);
       const out = [];
       for (const p of document.querySelectorAll(".pop-layer .pop.is-in:not([hidden])")) {
         const r = box(p);
@@ -163,3 +163,18 @@ for (const motion of ["no-preference", "reduce"]) {
     expect(seen.filter(o => o < 0.9), "every one that popped up shows").toEqual([]);
   });
 }
+
+test("phones: the big photo doesn't cover the Book a shoot button, even with the browser's bars showing", async ({ page }, info) => {
+  test.skip(!kind(info).phone, "phones only");
+  for (const size of [{ width: 390, height: 664 }, { width: 412, height: 730 }]) {
+    await page.setViewportSize(size);
+    await openPhotos(page, "about");
+    await expect(page.locator(".pop-layer .pop.is-big")).toHaveClass(/is-in/, { timeout: 15_000 });
+    await page.waitForTimeout(1500);
+    const covered = await page.locator("#section-about .book-btn").evaluate(b => {
+      const r = b.getBoundingClientRect();
+      return [0.04, 0.5, 0.96].filter(f => document.elementFromPoint(r.left + r.width * f, r.top + r.height * 0.9) !== b);
+    });
+    expect(covered, `${size.width} x ${size.height}`).toEqual([]);
+  }
+});

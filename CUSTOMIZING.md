@@ -111,7 +111,7 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
   - **icons on the logo's right** (first section only; they slide away with it): instagram (opening
     `instagram_url`), portfolio (`portfolio_url`), both in a new tab, and email (writing to `cta_email`, with
     `cta_subject` as the subject), then a **Book a shoot** text button that opens the inquiry form (only with a form;
-    `book_label`, "Book a shoot", is its label). `instagram_label` / `portfolio_label`
+    `book_label`, "Book a shoot", is its label; the same button is under the reviews and the about me text). `instagram_label` / `portfolio_label`
     are the icon names, shown when you point at them and read out by screen readers; leave a name
     or link empty to hide that item. In a row beside
     the logo, or under it on a phone.

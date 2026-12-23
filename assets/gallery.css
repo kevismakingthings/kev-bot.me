@@ -484,6 +484,10 @@
   color: var(--gal-muted, rgba(244, 239, 232, .58));
   font: 12px/1.6 var(--font-intro, "Departure Mono", monospace);
 }
+.gal-thanks { margin: 0 0 24px; }
+.gal-thanks p { margin: 0 0 12px; color: var(--gal-ink, #f4efe8); font-size: 14px; }
+.gal-thanks-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.gal-thanks-links a { text-decoration: none; }
 .gal-footer img { height: 34px; width: auto; margin: 0 auto 8px; opacity: .78; }
 
 /* ---------- Fluid Lightbox ---------- */

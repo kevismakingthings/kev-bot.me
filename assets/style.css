@@ -1264,6 +1264,11 @@ html:not(.js) .page-file .hero-icons, html:not(.js) .page-file .hero-contact { p
 @media (max-width: 640px), (max-height: 500px) {   /* phones: the text at the top; one photo big and centered under it (site.js) */
   .snap-section .about-me { align-content: start; padding-bottom: calc(clamp(1.5rem, 6vh, 4rem) + var(--pop-room, 0px)); }   /* (a long blurb: room to scroll clear of it) */
   .intro-logo { --lh: calc(.8em * var(--fs, 1.3)); }   /* smaller here */
+  /* everything a little higher and closer together, so the big photo at the bottom fits under the book button */
+  .snap-section .about-me { padding-top: 18px; }
+  .snap-section .about-me > div { gap: 14px; }
+  .snap-section .about-me .intro-text p:last-child { margin-bottom: 0; }
+  .snap-section .about-me .about-book { font-size: 14.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .pop-slab, .pop-sheen { animation: none; } }
 
@@ -1486,8 +1491,8 @@ html.js .review-card.is-cut .review-text {
 .review-by { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; border-top: 1px dotted #c9c7bb; }
 .review-name { font: 700 17px/1.2 var(--font-title); color: #0a2a7c; }
 .review-shoot { color: #666; font-size: 13px; }
-.reviews-more { margin: 1.1rem 0 0; font-size: 14px; }
-.reviews-more a { color: var(--link, #0b5fd7); }
+.reviews-more { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin: 1.1rem 0 0; font-size: 14px; }
+.reviews-more a { color: #d8f0a0; }      /* (light, like the prices: the window's own link blue can't be read on its dark background) */
 @container win (max-width: 720px) {     /* narrower: two side by side, the rest under them */
   .review-grid { grid-template-columns: repeat(min(var(--cards, 2), 2), minmax(0, 1fr)); }
 }
@@ -1650,7 +1655,7 @@ a.more-photos {                             /* (a.: over the page's link color) 
 .price-intro { margin: .5em 0 0; color: #a9a29a; font-size: .9em; }
 @container win (max-width: 480px) { .price-drawer { font-size: 13px; } }   /* phones: most prices fit beside their label */
 .price-book { margin: 1em 0 0; }
-.price-book a {                             /* a plain white outline that glows when pointed at */
+.price-book a, a.book-btn {                 /* a plain white outline that glows when pointed at */
   display: inline-block;
   padding: .5em 1.2em;
   border: 1px solid #fff;
@@ -1659,9 +1664,9 @@ a.more-photos {                             /* (a.: over the page's link color) 
   box-shadow: 0 0 0 rgba(255, 255, 255, 0);
   transition: box-shadow .25s ease-out, text-shadow .25s ease-out;
 }
-.price-book a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.price-book a:focus-visible, a.book-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @media (hover: hover) {
-  .price-book a:hover {
+  .price-book a:hover, a.book-btn:hover {
     box-shadow: 0 0 6px rgba(255, 255, 255, .9), 0 0 20px rgba(255, 255, 255, .6), inset 0 0 10px rgba(255, 255, 255, .35);
     text-shadow: 0 0 8px rgba(255, 255, 255, .9);
   }
@@ -1861,6 +1866,7 @@ html.js .review-full .review-text { max-height: none; -webkit-mask-image: none; 
 /* the blurb in a code font (font_intro), typed out letter by letter by site.js */
 .intro-text p { font-family: var(--font-intro); font-size: clamp(16px, 1.9cqi, 24px); line-height: 1.75; letter-spacing: 0; color: var(--ink); max-width: 60ch; }
 .intro-text p:first-child { font-size: clamp(17px, 2.1cqi, 26px); }
+.about-me .about-book { margin: 0; font-size: 16px; line-height: 1.4; }
 .dc.is-off { visibility: hidden; }
 .dc.is-scr { color: #4b6420; }
 
@@ -1989,7 +1995,7 @@ html.js .review-full .review-text { max-height: none; -webkit-mask-image: none; 
 @media (prefers-reduced-motion: reduce) {
   .shoot-photo.is-entering, .shoot-photo.is-leaving { animation: none; }
   .pager.is-paged > .snap-section.is-arriving * { animation: none !important; }
-  .px-caret, .shoot-photos, .price-book a, .more-text, .price-drawer.is-live .price-panel, .price-drawer.is-live.is-open .price-panel { transition: none; }
+  .px-caret, .shoot-photos, .price-book a, a.book-btn, .more-text, .price-drawer.is-live .price-panel, .price-drawer.is-live.is-open .price-panel { transition: none; }
   .reel.is-entering .reel-track > .ph { animation: none; }
   .sticker-layer.is-in .page-sticker, .sticker-layer.is-in.is-above .page-sticker { animation: sticker-fade .2s linear both; }
   .sticker-layer.is-out .page-sticker, .sticker-layer.is-out.is-above .page-sticker { animation: sticker-fade .15s linear reverse both; }
