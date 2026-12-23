@@ -262,11 +262,11 @@
   function renderVisitorGate() {
     const g = state.gallery;
     const body = win.querySelector("[data-gal-body]");
+    win.classList.add("is-gate");
     applyTheme(body, g.theme || "darkroom");
     win.querySelector("[data-gal-title]").textContent = `kev_bot's shots! · ${g.title}`;
     const metaBadge = win.querySelector("[data-gal-meta]");
-    metaBadge.textContent = `PRIVATE GALLERY · ${g.photos.length} PHOTOS`;
-    metaBadge.hidden = false;
+    metaBadge.hidden = true;
     document.title = `${g.title} · kev_bot's shots!`;
 
     body.innerHTML = `
@@ -297,6 +297,7 @@
       }
       saveVisitorName(name);
       logVisit(g, name);
+      win.classList.remove("is-gate");
       renderGallery();
     });
   }
@@ -449,6 +450,7 @@
   }
 
   function renderGallery() {
+    win.classList.remove("is-gate");
     const g = state.gallery;
     const cover = g.photos.find((p) => p.id === g.cover_id) || g.photos[0];
     const metaParts = [g.date, g.location, `${g.photos.length} ${g.photos.length === 1 ? "photo" : "photos"}`].filter(Boolean);
@@ -1130,7 +1132,7 @@
     if (!win || !win.classList.contains("is-open")) return;
     closeModals();
     closeLightbox();
-    win.classList.remove("is-open");
+    win.classList.remove("is-open", "is-gate");
     shade.classList.remove("is-on");
     state = null;
     if (!silent && typeof onCloseCb === "function") {

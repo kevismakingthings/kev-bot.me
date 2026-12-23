@@ -1631,7 +1631,7 @@ TRACK_STEPS = [
     ("quote", "quote", "I'm putting together your quote.", "Quote sent.", "see your quote", ""),
     ("contract", "contract", "Your contract is ready to sign.", "Contract signed.", "sign the contract", "view signed contract"),
     ("deposit", "deposit", "A deposit holds your date (for weddings, a retainer).", "Deposit paid. Your date is booked!", "pay the deposit", "view receipt"),
-    ("planning", "planning", "Tell me about the day: the timeline, the people, and the shots you can't miss.", "Plans made.", "fill out the questionnaire", ""),
+    ("planning", "planning", "", "Plans made.", "fill out the questionnaire", ""),
     ("final_payment", "final payment", "The rest is due before your shoot.", "Paid in full. Thank you!", "pay the balance", "view receipt"),
     ("shoot", "shoot day", "Almost time! Check the details above, and text me if anything changes.", "Shot!", "", ""),
     ("editing", "editing", "I'm going through and editing your photos.", "Edited.", "", ""),
