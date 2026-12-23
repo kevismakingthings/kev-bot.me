@@ -66,6 +66,32 @@
     s.setProperty("--gal-track", t.track);
     s.setProperty("--gal-thumb", t.thumb);
     s.setProperty("--gal-thumb-hover", t.thumbHover);
+
+    // Match the outer Windows XP Luna frame & titlebar to the active theme
+    const w = win ? win.style : null;
+    if (w) {
+      if (t.defaultBg) {
+        w.removeProperty("--frame");
+        w.removeProperty("--frame-edge");
+        w.removeProperty("--frame-inner");
+        w.removeProperty("--titlebar");
+        w.removeProperty("--title-shadow");
+        w.removeProperty("--gal-meta-bg");
+      } else {
+        const base = t.dark ? t.bar.replace(/rgba?\(([^)]+)\)/, (_, v) => `rgb(${v.split(",").slice(0, 3).join(",")})`) : t.accent;
+        const frame = t.dark ? `color-mix(in srgb, ${base} 78%, ${t.accent} 22%)` : `color-mix(in srgb, ${t.accent} 78%, #ffffff 22%)`;
+        const hi = `color-mix(in srgb, ${frame} 70%, #ffffff 30%)`;
+        const lo = `color-mix(in srgb, ${frame} 72%, #000000 28%)`;
+        const edge = `color-mix(in srgb, ${frame} 55%, #000000 45%)`;
+        const inner = `color-mix(in srgb, ${frame} 65%, #000000 35%)`;
+        w.setProperty("--frame", frame);
+        w.setProperty("--frame-edge", edge);
+        w.setProperty("--frame-inner", inner);
+        w.setProperty("--title-shadow", edge);
+        w.setProperty("--titlebar", `linear-gradient(180deg, ${hi} 0%, ${frame} 12%, ${frame} 84%, ${lo} 94%, ${edge} 100%)`);
+        w.setProperty("--gal-meta-bg", "rgba(0, 0, 0, .28)");
+      }
+    }
   }
 
   // Built-in example gallery (/shots/example) using photos already on kev-bot.me
@@ -215,6 +241,64 @@
       const cur = loadSaved(slug);
       localStorage.setItem(storageKey(slug), JSON.stringify({ ...cur, ...patch }));
     } catch { /* private mode / quota */ }
+  }
+
+  const VISITOR_KEY = "kbsp-gal-visitor-name";
+  function loadVisitorName() {
+    try { return (localStorage.getItem(VISITOR_KEY) || "").trim(); } catch { return ""; }
+  }
+  function saveVisitorName(name) {
+    try { localStorage.setItem(VISITOR_KEY, String(name || "").trim()); } catch { /* private mode */ }
+  }
+  function logVisit(gallery, name) {
+    if (!gallery || gallery.isExample || !name) return;
+    fetch(`${API_BASE}/gallery/${encodeURIComponent(gallery.slug)}/visitors`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }).catch(() => { /* best effort */ });
+  }
+
+  function renderVisitorGate() {
+    const g = state.gallery;
+    const body = win.querySelector("[data-gal-body]");
+    applyTheme(body, g.theme || "darkroom");
+    win.querySelector("[data-gal-title]").textContent = `kev_bot's shots! · ${g.title}`;
+    const metaBadge = win.querySelector("[data-gal-meta]");
+    metaBadge.textContent = `PRIVATE GALLERY · ${g.photos.length} PHOTOS`;
+    metaBadge.hidden = false;
+    document.title = `${g.title} · kev_bot's shots!`;
+
+    body.innerHTML = `
+      <div class="gal-state">
+        <div class="gal-state-card gal-gate-card">
+          <img src="/assets/img/kbsp_logo.png" alt="kev_bot's shots!">
+          <h2>${esc(g.title)}</h2>
+          <p>Enter your name to view this private gallery. Your device will remember it next time.</p>
+          <form class="gal-gate-form" data-gate-form>
+            <input type="text" data-gate-name maxlength="120" required autocomplete="name" placeholder="your name">
+            <button class="gal-pill primary" type="submit">Enter Gallery →</button>
+          </form>
+          <p class="gal-gate-err" data-gate-err hidden></p>
+        </div>
+      </div>`;
+
+    const form = body.querySelector("[data-gate-form]");
+    const input = body.querySelector("[data-gate-name]");
+    const err = body.querySelector("[data-gate-err]");
+    setTimeout(() => { try { input.focus(); } catch {} }, 120);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) {
+        err.textContent = "Please enter your name.";
+        err.hidden = false;
+        return;
+      }
+      saveVisitorName(name);
+      logVisit(g, name);
+      renderGallery();
+    });
   }
 
   function photoUrl(gallery, photo, size = "web", dl = false) {
@@ -537,6 +621,9 @@
       renderGrid();
     });
     applyTheme(body, g.theme || "darkroom");
+    const savedVisitor = loadVisitorName();
+    const favNameInput = body.querySelector("#gal-fav-name");
+    if (favNameInput && !favNameInput.value && savedVisitor) favNameInput.value = savedVisitor;
 
     // Wire lightbox
     body.querySelector("[data-lb-prev]").addEventListener("click", () => stepLightbox(-1));
@@ -1026,7 +1113,13 @@
       // Keep only valid photo IDs in saved favorites
       const validIds = new Set((gallery.photos || []).map((p) => p.id));
       state.favs = new Set([...state.favs].filter((id) => validIds.has(id)));
-      renderGallery();
+      const savedName = loadVisitorName();
+      if (savedName || gallery.isExample) {
+        if (savedName) logVisit(gallery, savedName);
+        renderGallery();
+      } else {
+        renderVisitorGate();
+      }
     } catch (err) {
       if (!state || state.slug !== cleanSlug) return;
       renderError(err.message || "Couldn't load this gallery.");

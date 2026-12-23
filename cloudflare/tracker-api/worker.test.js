@@ -10,11 +10,14 @@ function fakeD1() {
   const rows = new Map();
   const galleries = new Map();
   const favs = [];
+  const visitors = [];
   let favId = 1;
+  let visId = 1;
   return {
     rows,
     galleries,
     favs,
+    visitors,
     prepare(sql) {
       let args = [];
       const q = {
@@ -22,6 +25,7 @@ function fakeD1() {
         async first() {
           if (/^SELECT data, updated FROM trackers WHERE code/.test(sql)) return rows.get(args[0]) || null;
           if (/^SELECT data, updated FROM galleries WHERE slug/.test(sql)) return galleries.get(args[0]) || null;
+          if (/^SELECT slug FROM galleries WHERE slug/.test(sql)) return galleries.has(args[0]) ? { slug: args[0] } : null;
           if (/^SELECT data FROM galleries WHERE slug/.test(sql)) {
             const g = galleries.get(args[0]);
             return g ? { data: g.data } : null;
@@ -40,9 +44,21 @@ function fakeD1() {
             }
             return { meta: { changes: removed } };
           }
+          if (/^DELETE FROM gallery_visitors WHERE slug/.test(sql)) {
+            let removed = 0;
+            for (let i = visitors.length - 1; i >= 0; i--) {
+              if (visitors[i].slug === args[0]) { visitors.splice(i, 1); removed++; }
+            }
+            return { meta: { changes: removed } };
+          }
           if (/^INSERT INTO gallery_favorites/.test(sql)) {
             const id = favId++;
             favs.push({ id, slug: args[0], name: args[1], email: args[2], note: args[3], photo_ids: args[4], created: args[5] });
+            return { meta: { changes: 1, last_row_id: id } };
+          }
+          if (/^INSERT INTO gallery_visitors/.test(sql)) {
+            const id = visId++;
+            visitors.push({ id, slug: args[0], name: args[1], created: args[2] });
             return { meta: { changes: 1, last_row_id: id } };
           }
           throw new Error("fake D1: " + sql);
@@ -57,10 +73,14 @@ function fakeD1() {
                   title: d.title,
                   photo_count: (d.photos || []).length,
                   favorites_count: favs.filter((f) => f.slug === slug).length,
+                  visitors_count: visitors.filter((v) => v.slug === slug).length,
                   updated: r.updated,
                 };
               }),
             };
+          }
+          if (/FROM gallery_visitors WHERE slug/.test(sql)) {
+            return { results: visitors.filter((v) => v.slug === args[0]).reverse() };
           }
           if (/FROM gallery_favorites WHERE slug/.test(sql)) {
             return { results: favs.filter((f) => f.slug === args[0]).slice().reverse() };
