@@ -62,6 +62,7 @@ def _start_publish_job(data: dict) -> dict:
         ("slug", "--slug"),
         ("cover", "--cover"),
         ("expires", "--expires"),
+        ("theme", "--theme"),
     ):
         val = str(data.get(field) or "").strip()
         if val:
@@ -153,13 +154,24 @@ HTML = r"""<!doctype html>
   :root {
     --bg: #f4f2ec;
     --card: #ffffff;
+    --input-bg: #ffffff;
+    --hover-bg: #f8f7f3;
     --ink: #1a1917;
     --muted: #6b675e;
     --border: #d9d5c9;
     --accent: #1d4ed8;
     --accent-ink: #ffffff;
     --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --warn: #a16207;
+    --warn-bg: #fefce8;
+    --warn-bd: #fde68a;
     --bad: #b91c1c;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --log-bg: #141413;
+    --log-ink: #e7e5e4;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   }
@@ -169,6 +181,7 @@ HTML = r"""<!doctype html>
     background: var(--bg);
     color: var(--ink);
     font: 14px/1.45 var(--sans);
+    transition: background-color .15s ease, color .15s ease;
   }
   header {
     background: var(--card);
@@ -187,6 +200,10 @@ HTML = r"""<!doctype html>
     letter-spacing: -0.01em;
   }
   header h1 span { color: var(--muted); font-weight: 400; font-family: var(--mono); font-size: 12px; margin-left: 8px; }
+  .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .theme-picker { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .theme-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--border); background: var(--accent); display: inline-block; flex-shrink: 0; }
+  .theme-picker select { width: auto; padding: 4px 8px; font-size: 11px; font-family: var(--mono); border-radius: 6px; }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--mono); font-size: 11px; }
   .pill {
     padding: 3px 8px;
@@ -195,8 +212,8 @@ HTML = r"""<!doctype html>
     background: var(--bg);
     color: var(--muted);
   }
-  .pill.ok { color: var(--ok); border-color: #bbf7d0; background: #f0fdf4; }
-  .pill.warn { color: #a16207; border-color: #fde68a; background: #fefce8; }
+  .pill.ok { color: var(--ok); border-color: var(--ok-bd); background: var(--ok-bg); }
+  .pill.warn { color: var(--warn); border-color: var(--warn-bd); background: var(--warn-bg); }
   main {
     max-width: 1080px;
     margin: 20px auto;
@@ -228,7 +245,7 @@ HTML = r"""<!doctype html>
     border: 1px solid var(--border);
     border-radius: 6px;
     font: inherit;
-    background: #fff;
+    background: var(--input-bg);
     color: var(--ink);
   }
   textarea { resize: vertical; min-height: 60px; }
@@ -238,7 +255,7 @@ HTML = r"""<!doctype html>
   button, .btn {
     appearance: none;
     border: 1px solid var(--border);
-    background: #fff;
+    background: var(--input-bg);
     color: var(--ink);
     padding: 7px 12px;
     border-radius: 6px;
@@ -249,23 +266,24 @@ HTML = r"""<!doctype html>
     align-items: center;
     gap: 6px;
   }
-  button:hover, .btn:hover { background: #f8f7f3; }
+  button:hover, .btn:hover { background: var(--hover-bg); }
   button.primary {
     background: var(--accent);
     color: var(--accent-ink);
     border-color: var(--accent);
   }
-  button.primary:hover { filter: brightness(0.95); }
-  button.danger { color: var(--bad); border-color: #fecaca; }
-  button.danger:hover { background: #fef2f2; }
+  button.primary:hover { filter: brightness(0.92); }
+  button.danger { color: var(--bad); border-color: var(--bad-bd); }
+  button.danger:hover { background: var(--bad-bg); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   .radios { display: flex; gap: 14px; margin: 6px 0 8px; flex-wrap: wrap; }
   .radios label { margin: 0; font-weight: 500; display: flex; align-items: center; gap: 5px; cursor: pointer; }
   .actions { margin-top: 14px; display: flex; align-items: center; gap: 10px; }
   .log {
     margin-top: 14px;
-    background: #141413;
-    color: #e7e5e4;
+    background: var(--log-bg);
+    color: var(--log-ink);
+    border: 1px solid var(--border);
     font: 12px/1.45 var(--mono);
     padding: 10px 12px;
     border-radius: 6px;
@@ -311,7 +329,13 @@ HTML = r"""<!doctype html>
 <body>
 <header>
   <h1>KBSP Gallery Manager <span>local</span></h1>
-  <div class="pills" id="pills"></div>
+  <div class="header-right">
+    <div class="theme-picker" title="Color theme">
+      <span class="theme-dot" id="themeDot"></span>
+      <select id="themeSelect" aria-label="Color theme"></select>
+    </div>
+    <div class="pills" id="pills"></div>
+  </div>
 </header>
 
 <main>
@@ -350,6 +374,34 @@ HTML = r"""<!doctype html>
       <div id="driveUrlWrap" style="display:none">
         <input id="drive_folder" type="text" placeholder="https://drive.google.com/drive/folders/...">
       </div>
+
+      <label for="gallery_theme">Default viewer theme <span class="opt">(clients can also switch live)</span></label>
+      <select id="gallery_theme">
+        <optgroup label="Dark (10)">
+          <option value="darkroom" selected>Warm Darkroom (default)</option>
+          <option value="obsidian">Obsidian</option>
+          <option value="dracula">Dracula</option>
+          <option value="nord">Nord</option>
+          <option value="mocha">Mocha</option>
+          <option value="gruvbox">Gruvbox</option>
+          <option value="tokyo">Tokyo Night</option>
+          <option value="forest">Darkroom Green</option>
+          <option value="amber">Safelight Amber</option>
+          <option value="silver">Silver Gelatin</option>
+        </optgroup>
+        <optgroup label="Light (10)">
+          <option value="paper">Paper</option>
+          <option value="porcelain">Porcelain</option>
+          <option value="sage">Sage Film</option>
+          <option value="kodak_gold">Kodak Gold</option>
+          <option value="lavender">Lavender</option>
+          <option value="sand">Desert Sand</option>
+          <option value="mint">Mint Studio</option>
+          <option value="rose">Rosewater</option>
+          <option value="cyanotype">Cyanotype</option>
+          <option value="newsprint">Newsprint</option>
+        </optgroup>
+      </select>
 
       <details class="adv">
         <summary>Advanced options (slug, cover, expiration)</summary>
@@ -396,6 +448,71 @@ HTML = r"""<!doctype html>
 
 <script>
 const $ = (id) => document.getElementById(id);
+
+const THEMES = {
+  paper:      { name: 'Paper',           bg: '#f4f2ec', card: '#ffffff', input: '#ffffff', hover: '#f8f7f3', ink: '#1a1917', muted: '#6b675e', border: '#d9d5c9', accent: '#1d4ed8', accentInk: '#ffffff', dark: false },
+  porcelain:  { name: 'Porcelain',       bg: '#f1f5f9', card: '#ffffff', input: '#f8fafc', hover: '#e2e8f0', ink: '#0f172a', muted: '#64748b', border: '#cbd5e1', accent: '#334155', accentInk: '#ffffff', dark: false },
+  sage:       { name: 'Sage Film',       bg: '#eef2ec', card: '#fafcf9', input: '#ffffff', hover: '#e6ece3', ink: '#1e2920', muted: '#5a6b5c', border: '#cbd5c8', accent: '#2f6f4e', accentInk: '#ffffff', dark: false },
+  peach:      { name: 'Kodak Gold',      bg: '#fdf4e7', card: '#fffdf9', input: '#ffffff', hover: '#f8ebd6', ink: '#2b2118', muted: '#7a634c', border: '#e5d3b8', accent: '#c25e00', accentInk: '#ffffff', dark: false },
+  lavender:   { name: 'Lavender',        bg: '#f3f0fa', card: '#fcfbff', input: '#ffffff', hover: '#eae4f7', ink: '#221b38', muted: '#6b6088', border: '#d8cef0', accent: '#6d28d9', accentInk: '#ffffff', dark: false },
+  sand:       { name: 'Desert Sand',     bg: '#f4ece1', card: '#fcf8f3', input: '#ffffff', hover: '#ece0d0', ink: '#2d231a', muted: '#786655', border: '#dcccb8', accent: '#b45309', accentInk: '#ffffff', dark: false },
+  mint:       { name: 'Mint Studio',     bg: '#eaf6f3', card: '#fbfffe', input: '#ffffff', hover: '#dcf0eb', ink: '#112a27', muted: '#4f736e', border: '#bfe0d9', accent: '#0f766e', accentInk: '#ffffff', dark: false },
+  rose:       { name: 'Rosewater',       bg: '#fdf0f3', card: '#fffafc', input: '#ffffff', hover: '#f7e1e7', ink: '#2f1820', muted: '#805766', border: '#eacbd4', accent: '#be185d', accentInk: '#ffffff', dark: false },
+  sky:        { name: 'Cyanotype',       bg: '#edf4fc', card: '#fafdff', input: '#ffffff', hover: '#dfecf9', ink: '#13263d', muted: '#526c8a', border: '#c4d7ec', accent: '#0369a1', accentInk: '#ffffff', dark: false },
+  newsprint:  { name: 'Newsprint',       bg: '#ececea', card: '#f9f9f7', input: '#ffffff', hover: '#e2e2de', ink: '#111111', muted: '#5e5e5a', border: '#cfcfca', accent: '#111111', accentInk: '#ffffff', dark: false },
+  obsidian:   { name: 'Obsidian',        bg: '#111214', card: '#1a1c20', input: '#131518', hover: '#25282e', ink: '#f1f5f9', muted: '#94a3b8', border: '#2e333c', accent: '#3b82f6', accentInk: '#ffffff', dark: true },
+  dracula:    { name: 'Dracula',         bg: '#1e1f29', card: '#282a36', input: '#21222c', hover: '#343746', ink: '#f8f8f2', muted: '#9aa5ce', border: '#44475a', accent: '#bd93f9', accentInk: '#1e1f29', dark: true },
+  nord:       { name: 'Nord',            bg: '#242933', card: '#2e3440', input: '#272c36', hover: '#3b4252', ink: '#eceff4', muted: '#98a6bd', border: '#434c5e', accent: '#88c0d0', accentInk: '#1d222b', dark: true },
+  catppuccin: { name: 'Mocha',           bg: '#181825', card: '#1e1e2e', input: '#11111b', hover: '#313244', ink: '#cdd6f4', muted: '#9399b2', border: '#45475a', accent: '#cba6f7', accentInk: '#11111b', dark: true },
+  gruvbox:    { name: 'Gruvbox',         bg: '#1d2021', card: '#282828', input: '#1d2021', hover: '#3c3836', ink: '#ebdbb2', muted: '#a89984', border: '#504945', accent: '#fe8019', accentInk: '#1d2021', dark: true },
+  tokyo:      { name: 'Tokyo Night',     bg: '#16161e', card: '#1a1b26', input: '#13141c', hover: '#292e42', ink: '#c0caf5', muted: '#7aa2f7', border: '#3b4261', accent: '#7aa2f7', accentInk: '#15161e', dark: true },
+  forest:     { name: 'Darkroom Green',  bg: '#0f1713', card: '#16221c', input: '#101a15', hover: '#1f3027', ink: '#e5f2ea', muted: '#8ab09a', border: '#2a4035', accent: '#34d399', accentInk: '#0b140f', dark: true },
+  amber:      { name: 'Safelight Amber', bg: '#140e0c', card: '#1e1512', input: '#150f0d', hover: '#2c1f1a', ink: '#fde6d2', muted: '#b58e70', border: '#3d2a22', accent: '#f97316', accentInk: '#140e0c', dark: true },
+  cyber:      { name: 'Neon Vapor',      bg: '#0d0b1a', card: '#16122c', input: '#0f0c20', hover: '#241d45', ink: '#eef2ff', muted: '#9d95c7', border: '#342a63', accent: '#ec4899', accentInk: '#ffffff', dark: true },
+  mono_dark:  { name: 'Silver Gelatin',  bg: '#0c0c0c', card: '#161616', input: '#0f0f0f', hover: '#242424', ink: '#f2f2f2', muted: '#9a9a9a', border: '#2f2f2f', accent: '#e5e5e5', accentInk: '#0c0c0c', dark: true },
+};
+
+function applyTheme(id) {
+  const t = THEMES[id] || THEMES.paper;
+  const r = document.documentElement.style;
+  r.setProperty('--bg', t.bg);
+  r.setProperty('--card', t.card);
+  r.setProperty('--input-bg', t.input);
+  r.setProperty('--hover-bg', t.hover);
+  r.setProperty('--ink', t.ink);
+  r.setProperty('--muted', t.muted);
+  r.setProperty('--border', t.border);
+  r.setProperty('--accent', t.accent);
+  r.setProperty('--accent-ink', t.accentInk);
+  if (t.dark) {
+    r.setProperty('--ok', '#4ade80');      r.setProperty('--ok-bg', 'rgba(74,222,128,.12)');   r.setProperty('--ok-bd', 'rgba(74,222,128,.35)');
+    r.setProperty('--warn', '#facc15');    r.setProperty('--warn-bg', 'rgba(250,204,21,.12)'); r.setProperty('--warn-bd', 'rgba(250,204,21,.35)');
+    r.setProperty('--bad', '#f87171');     r.setProperty('--bad-bg', 'rgba(248,113,113,.14)'); r.setProperty('--bad-bd', 'rgba(248,113,113,.4)');
+    r.setProperty('--log-bg', '#09090b');  r.setProperty('--log-ink', '#e4e4e7');
+  } else {
+    r.setProperty('--ok', '#15803d');      r.setProperty('--ok-bg', '#f0fdf4');                r.setProperty('--ok-bd', '#bbf7d0');
+    r.setProperty('--warn', '#a16207');    r.setProperty('--warn-bg', '#fefce8');              r.setProperty('--warn-bd', '#fde68a');
+    r.setProperty('--bad', '#b91c1c');     r.setProperty('--bad-bg', '#fef2f2');               r.setProperty('--bad-bd', '#fecaca');
+    r.setProperty('--log-bg', '#141413');  r.setProperty('--log-ink', '#e7e5e4');
+  }
+  document.documentElement.style.colorScheme = t.dark ? 'dark' : 'light';
+  try { localStorage.setItem('kbsp-gui-theme', id); } catch (_) {}
+  const sel = $('themeSelect');
+  if (sel && sel.value !== id) sel.value = id;
+}
+
+(function initThemes() {
+  const sel = $('themeSelect');
+  const light = Object.entries(THEMES).filter(([, t]) => !t.dark);
+  const dark = Object.entries(THEMES).filter(([, t]) => t.dark);
+  sel.innerHTML =
+    `<optgroup label="Light (${light.length})">${light.map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('')}</optgroup>` +
+    `<optgroup label="Dark (${dark.length})">${dark.map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('')}</optgroup>`;
+  sel.addEventListener('change', () => applyTheme(sel.value));
+  let saved = 'paper';
+  try { saved = localStorage.getItem('kbsp-gui-theme') || 'paper'; } catch (_) {}
+  applyTheme(THEMES[saved] ? saved : 'paper');
+})();
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -560,6 +677,7 @@ $('pubForm').addEventListener('submit', async (e) => {
     slug: $('slug').value,
     cover: $('cover').value,
     expires: $('expires').value,
+    theme: $('gallery_theme').value,
     drive_mode: mode,
     drive_folder: $('drive_folder').value,
   };

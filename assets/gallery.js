@@ -15,6 +15,69 @@
   const CLOSE_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
   const CAM_SVG = '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>';
 
+  // 20 selectable gallery viewer themes (10 dark + 10 light)
+  const GALLERY_THEMES = {
+    darkroom:   { name: "Warm Darkroom",   dark: true,  defaultBg: true, bg: "", bar: "rgba(26,22,21,.9)", ink: "#f4efe8", muted: "rgba(244,239,232,.68)", border: "rgba(255,255,255,.1)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(255,255,255,.15)", accent: "#809951", accentSoft: "rgba(138,158,91,.28)", accentInk: "#fff", tile: "#241f1e", track: "#141212", thumb: "#3f3833", thumbHover: "#5a5049" },
+    obsidian:   { name: "Obsidian",        dark: true,  bg: "#111214", bar: "rgba(20,22,26,.92)", ink: "#f1f5f9", muted: "#94a3b8", border: "rgba(255,255,255,.09)", toolBg: "rgba(255,255,255,.07)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(255,255,255,.14)", accent: "#3b82f6", accentSoft: "rgba(59,130,246,.22)", accentInk: "#fff", tile: "#1d2025", track: "#0c0d0f", thumb: "#353a42", thumbHover: "#4c5460" },
+    dracula:    { name: "Dracula",         dark: true,  bg: "#1e1f29", bar: "rgba(40,42,54,.92)", ink: "#f8f8f2", muted: "#9aa5ce", border: "rgba(189,147,249,.18)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(189,147,249,.18)", accent: "#bd93f9", accentSoft: "rgba(189,147,249,.24)", accentInk: "#1e1f29", tile: "#282a36", track: "#191a21", thumb: "#44475a", thumbHover: "#6272a4" },
+    nord:       { name: "Nord",            dark: true,  bg: "#242933", bar: "rgba(46,52,64,.92)", ink: "#eceff4", muted: "#98a6bd", border: "rgba(136,192,208,.18)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(136,192,208,.18)", accent: "#88c0d0", accentSoft: "rgba(136,192,208,.22)", accentInk: "#1d222b", tile: "#2e3440", track: "#1e222a", thumb: "#4c566a", thumbHover: "#5e6a82" },
+    mocha:      { name: "Mocha",           dark: true,  bg: "#181825", bar: "rgba(30,30,46,.92)", ink: "#cdd6f4", muted: "#9399b2", border: "rgba(203,166,247,.18)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(203,166,247,.16)", accent: "#cba6f7", accentSoft: "rgba(203,166,247,.22)", accentInk: "#11111b", tile: "#232334", track: "#11111b", thumb: "#45475a", thumbHover: "#585b70" },
+    gruvbox:    { name: "Gruvbox",         dark: true,  bg: "#1d2021", bar: "rgba(40,40,40,.92)", ink: "#ebdbb2", muted: "#a89984", border: "rgba(254,128,25,.18)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(254,128,25,.18)", accent: "#fe8019", accentSoft: "rgba(254,128,25,.22)", accentInk: "#1d2021", tile: "#282828", track: "#141617", thumb: "#504945", thumbHover: "#665c54" },
+    tokyo:      { name: "Tokyo Night",     dark: true,  bg: "#16161e", bar: "rgba(26,27,38,.92)", ink: "#c0caf5", muted: "#7aa2f7", border: "rgba(122,162,247,.18)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(122,162,247,.16)", accent: "#7aa2f7", accentSoft: "rgba(122,162,247,.22)", accentInk: "#15161e", tile: "#1f2335", track: "#101016", thumb: "#3b4261", thumbHover: "#545c7e" },
+    forest:     { name: "Darkroom Green",  dark: true,  bg: "#0f1713", bar: "rgba(22,34,28,.92)", ink: "#e5f2ea", muted: "#8ab09a", border: "rgba(52,211,153,.16)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(52,211,153,.16)", accent: "#34d399", accentSoft: "rgba(52,211,153,.2)", accentInk: "#0b140f", tile: "#16221c", track: "#0b110e", thumb: "#2a4035", thumbHover: "#3b594a" },
+    amber:      { name: "Safelight Amber", dark: true,  bg: "#140e0c", bar: "rgba(30,21,18,.92)", ink: "#fde6d2", muted: "#b58e70", border: "rgba(249,115,22,.18)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.16)", toolHover: "rgba(249,115,22,.18)", accent: "#f97316", accentSoft: "rgba(249,115,22,.22)", accentInk: "#140e0c", tile: "#1e1512", track: "#0e0908", thumb: "#3d2a22", thumbHover: "#573c31" },
+    silver:     { name: "Silver Gelatin",  dark: true,  bg: "#0c0c0c", bar: "rgba(22,22,22,.92)", ink: "#f2f2f2", muted: "#9a9a9a", border: "rgba(255,255,255,.12)", toolBg: "rgba(255,255,255,.06)", toolBd: "rgba(255,255,255,.18)", toolHover: "rgba(255,255,255,.14)", accent: "#e5e5e5", accentSoft: "rgba(255,255,255,.16)", accentInk: "#0c0c0c", tile: "#181818", track: "#080808", thumb: "#333", thumbHover: "#4d4d4d" },
+    paper:      { name: "Paper",           dark: false, bg: "#f4f2ec", bar: "rgba(255,255,255,.92)", ink: "#1a1917", muted: "#6b675e", border: "rgba(26,25,23,.12)", toolBg: "rgba(26,25,23,.05)", toolBd: "rgba(26,25,23,.18)", toolHover: "rgba(26,25,23,.1)", accent: "#1d4ed8", accentSoft: "rgba(29,78,216,.12)", accentInk: "#fff", tile: "#e8e4da", track: "#eae6dc", thumb: "#c6c0b2", thumbHover: "#aba394" },
+    porcelain:  { name: "Porcelain",       dark: false, bg: "#f1f5f9", bar: "rgba(255,255,255,.92)", ink: "#0f172a", muted: "#64748b", border: "rgba(15,23,42,.12)", toolBg: "rgba(15,23,42,.05)", toolBd: "rgba(15,23,42,.16)", toolHover: "rgba(15,23,42,.1)", accent: "#334155", accentSoft: "rgba(51,65,85,.12)", accentInk: "#fff", tile: "#e2e8f0", track: "#e2e8f0", thumb: "#94a3b8", thumbHover: "#64748b" },
+    sage:       { name: "Sage Film",       dark: false, bg: "#eef2ec", bar: "rgba(250,252,249,.92)", ink: "#1e2920", muted: "#5a6b5c", border: "rgba(30,41,32,.12)", toolBg: "rgba(30,41,32,.05)", toolBd: "rgba(30,41,32,.16)", toolHover: "rgba(47,111,78,.12)", accent: "#2f6f4e", accentSoft: "rgba(47,111,78,.14)", accentInk: "#fff", tile: "#dfe6dc", track: "#e2e8df", thumb: "#a7b8a8", thumbHover: "#869a87" },
+    kodak_gold: { name: "Kodak Gold",      dark: false, bg: "#fdf4e7", bar: "rgba(255,253,249,.92)", ink: "#2b2118", muted: "#7a634c", border: "rgba(43,33,24,.12)", toolBg: "rgba(43,33,24,.05)", toolBd: "rgba(43,33,24,.16)", toolHover: "rgba(194,94,0,.12)", accent: "#c25e00", accentSoft: "rgba(194,94,0,.14)", accentInk: "#fff", tile: "#efe2ce", track: "#f2e7d5", thumb: "#cdb899", thumbHover: "#b59b78" },
+    lavender:   { name: "Lavender",        dark: false, bg: "#f3f0fa", bar: "rgba(252,251,255,.92)", ink: "#221b38", muted: "#6b6088", border: "rgba(34,27,56,.12)", toolBg: "rgba(34,27,56,.05)", toolBd: "rgba(34,27,56,.16)", toolHover: "rgba(109,40,217,.12)", accent: "#6d28d9", accentSoft: "rgba(109,40,217,.14)", accentInk: "#fff", tile: "#e5def5", track: "#e8e2f6", thumb: "#b9add8", thumbHover: "#9a8bc2" },
+    sand:       { name: "Desert Sand",     dark: false, bg: "#f4ece1", bar: "rgba(252,248,243,.92)", ink: "#2d231a", muted: "#786655", border: "rgba(45,35,26,.12)", toolBg: "rgba(45,35,26,.05)", toolBd: "rgba(45,35,26,.16)", toolHover: "rgba(180,83,9,.12)", accent: "#b45309", accentSoft: "rgba(180,83,9,.14)", accentInk: "#fff", tile: "#e7dac8", track: "#eae0d2", thumb: "#c6b29a", thumbHover: "#aa947a" },
+    mint:       { name: "Mint Studio",     dark: false, bg: "#eaf6f3", bar: "rgba(251,255,254,.92)", ink: "#112a27", muted: "#4f736e", border: "rgba(17,42,39,.12)", toolBg: "rgba(17,42,39,.05)", toolBd: "rgba(17,42,39,.16)", toolHover: "rgba(15,118,110,.12)", accent: "#0f766e", accentSoft: "rgba(15,118,110,.14)", accentInk: "#fff", tile: "#d5ece6", track: "#dcf0eb", thumb: "#9ac6bc", thumbHover: "#76a89d" },
+    rose:       { name: "Rosewater",       dark: false, bg: "#fdf0f3", bar: "rgba(255,250,252,.92)", ink: "#2f1820", muted: "#805766", border: "rgba(47,24,32,.12)", toolBg: "rgba(47,24,32,.05)", toolBd: "rgba(47,24,32,.16)", toolHover: "rgba(190,24,93,.12)", accent: "#be185d", accentSoft: "rgba(190,24,93,.14)", accentInk: "#fff", tile: "#f2dce3", track: "#f5e3e8", thumb: "#cfa6b4", thumbHover: "#b58495" },
+    cyanotype:  { name: "Cyanotype",       dark: false, bg: "#edf4fc", bar: "rgba(250,253,255,.92)", ink: "#13263d", muted: "#526c8a", border: "rgba(19,38,61,.12)", toolBg: "rgba(19,38,61,.05)", toolBd: "rgba(19,38,61,.16)", toolHover: "rgba(3,105,161,.12)", accent: "#0369a1", accentSoft: "rgba(3,105,161,.14)", accentInk: "#fff", tile: "#d9e7f6", track: "#dfebf8", thumb: "#9ebad8", thumbHover: "#7c9ec2" },
+    newsprint:  { name: "Newsprint",       dark: false, bg: "#ececea", bar: "rgba(249,249,247,.94)", ink: "#111111", muted: "#5e5e5a", border: "rgba(17,17,17,.14)", toolBg: "rgba(17,17,17,.05)", toolBd: "rgba(17,17,17,.2)", toolHover: "rgba(17,17,17,.1)", accent: "#111111", accentSoft: "rgba(17,17,17,.1)", accentInk: "#fff", tile: "#deded9", track: "#e2e2de", thumb: "#b5b5ae", thumbHover: "#91918a" },
+  };
+
+  function applyTheme(body, id, persistSlug) {
+    const key = GALLERY_THEMES[id] ? id : "darkroom";
+    const t = GALLERY_THEMES[key];
+    const s = body.style;
+    if (t.defaultBg) {
+      s.removeProperty("--gal-bg");
+      s.removeProperty("--gal-bg-blend");
+    } else {
+      s.setProperty("--gal-bg", t.bg);
+      s.setProperty("--gal-bg-blend", "normal");
+    }
+    s.setProperty("--gal-bar-bg", t.bar);
+    s.setProperty("--gal-ink", t.ink);
+    s.setProperty("--gal-muted", t.muted);
+    s.setProperty("--gal-border", t.border);
+    s.setProperty("--gal-tool-bg", t.toolBg);
+    s.setProperty("--gal-tool-bd", t.toolBd);
+    s.setProperty("--gal-tool-hover", t.toolHover);
+    s.setProperty("--gal-accent", t.accent);
+    s.setProperty("--gal-accent-soft", t.accentSoft);
+    s.setProperty("--gal-accent-ink", t.accentInk);
+    s.setProperty("--gal-dl-bd", t.accent);
+    s.setProperty("--gal-share-ink", t.dark ? "#ffe8e5" : "#7f1d1d");
+    s.setProperty("--gal-tile-bg", t.tile);
+    s.setProperty("--gal-track", t.track);
+    s.setProperty("--gal-thumb", t.thumb);
+    s.setProperty("--gal-thumb-hover", t.thumbHover);
+    if (persistSlug) saveSaved(persistSlug, { theme: key });
+    const sel = body.querySelector("[data-theme-select]");
+    if (sel && sel.value !== key) sel.value = key;
+  }
+
+  function themeOptionsHtml() {
+    const dark = Object.entries(GALLERY_THEMES).filter(([, t]) => t.dark);
+    const light = Object.entries(GALLERY_THEMES).filter(([, t]) => !t.dark);
+    return `<optgroup label="Dark (${dark.length})">${dark.map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join("")}</optgroup>` +
+           `<optgroup label="Light (${light.length})">${light.map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join("")}</optgroup>`;
+  }
+
   // Built-in example gallery (/shots/example) using photos already on kev-bot.me
   const EXAMPLE_GALLERY = {
     slug: "example",
@@ -350,6 +413,7 @@
             <button class="gal-tool is-share" type="button" data-share-favs>✉ Send Favorites</button>
             <button class="gal-tool" type="button" data-layout-toggle>⊞ Editorial</button>
             <button class="gal-tool" type="button" data-select-toggle>✓ Select</button>
+            <select class="gal-theme-select" data-theme-select aria-label="Gallery color theme">${themeOptionsHtml()}</select>
             <button class="gal-tool is-dl" type="button" data-open-dl>↓ Download</button>
           </div>
         </div>
@@ -483,6 +547,10 @@
       renderControls();
       renderGrid();
     });
+    const themeSel = body.querySelector("[data-theme-select]");
+    const initialTheme = loadSaved(g.slug).theme || g.theme || "darkroom";
+    applyTheme(body, initialTheme, null);
+    themeSel.addEventListener("change", () => applyTheme(body, themeSel.value, g.slug));
 
     // Wire lightbox
     body.querySelector("[data-lb-prev]").addEventListener("click", () => stepLightbox(-1));

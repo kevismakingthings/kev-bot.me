@@ -303,6 +303,7 @@ def cmd_publish(args):
         "cover_id": cover_id,
         "drive_folder_url": drive_folder_url,
         "expires_at": args.expires or "",
+        "theme": args.theme or "",
         "scenes": scenes,
         "photos": [
             {k: p[k] for k in ("id", "name", "scene", "w", "h", "exif", "drive_id")}
@@ -380,6 +381,7 @@ def main():
     p.add_argument("--slug", default="", help="Optional custom slug (default: auto-generated secret link)")
     p.add_argument("--cover", default="", help="Optional filename to use as the cover hero photo")
     p.add_argument("--expires", default="", help="Optional expiration text shown in footer")
+    p.add_argument("--theme", default="", help="Optional default viewer color theme (e.g. darkroom, paper, nord, kodak_gold)")
     p.add_argument("--drive-folder", default="", help="Shared Google Drive folder URL for full-res originals")
     p.add_argument("--upload-drive", action="store_true", help="Upload full-res originals to Google Drive via API")
     p.set_defaults(func=cmd_publish)

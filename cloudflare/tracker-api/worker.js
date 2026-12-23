@@ -218,6 +218,7 @@ export function cleanGallery(raw) {
       cover_id: str(raw.cover_id, 80) || (photos[0] ? photos[0].id : ""),
       drive_folder_url: driveFolderUrl,
       expires_at: str(raw.expires_at, 40),
+      theme: str(raw.theme, 32),
       scenes,
       photos,
     },
