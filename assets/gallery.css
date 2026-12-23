@@ -52,6 +52,25 @@
   }
 }
 
+.gallery-window.is-gate {
+  width: min(440px, calc(100vw - 24px));
+  height: auto;
+  max-height: calc(100dvh - 32px);
+}
+.gallery-window.is-gate .titlebar .gal-title-meta { display: none !important; }
+.gallery-window.is-gate .gal-state {
+  min-height: 0;
+  padding: 20px 18px;
+}
+.gallery-window.is-gate .gal-state-card {
+  width: 100%;
+  max-width: none;
+  padding: 18px 16px;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+
 .gallery-window .titlebar .gal-title-meta {
   flex: none;
   font: 11px/1 var(--font-intro, "Departure Mono", monospace);
