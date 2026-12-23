@@ -39,7 +39,7 @@
     newsprint:  { name: "Newsprint",       dark: false, bg: "#ececea", bar: "rgba(249,249,247,.94)", ink: "#111111", muted: "#5e5e5a", border: "rgba(17,17,17,.14)", toolBg: "rgba(17,17,17,.05)", toolBd: "rgba(17,17,17,.2)", toolHover: "rgba(17,17,17,.1)", accent: "#111111", accentSoft: "rgba(17,17,17,.1)", accentInk: "#fff", tile: "#deded9", track: "#e2e2de", thumb: "#b5b5ae", thumbHover: "#91918a" },
   };
 
-  function applyTheme(body, id, persistSlug) {
+  function applyTheme(body, id) {
     const key = GALLERY_THEMES[id] ? id : "darkroom";
     const t = GALLERY_THEMES[key];
     const s = body.style;
@@ -66,16 +66,6 @@
     s.setProperty("--gal-track", t.track);
     s.setProperty("--gal-thumb", t.thumb);
     s.setProperty("--gal-thumb-hover", t.thumbHover);
-    if (persistSlug) saveSaved(persistSlug, { theme: key });
-    const sel = body.querySelector("[data-theme-select]");
-    if (sel && sel.value !== key) sel.value = key;
-  }
-
-  function themeOptionsHtml() {
-    const dark = Object.entries(GALLERY_THEMES).filter(([, t]) => t.dark);
-    const light = Object.entries(GALLERY_THEMES).filter(([, t]) => !t.dark);
-    return `<optgroup label="Dark (${dark.length})">${dark.map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join("")}</optgroup>` +
-           `<optgroup label="Light (${light.length})">${light.map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join("")}</optgroup>`;
   }
 
   // Built-in example gallery (/shots/example) using photos already on kev-bot.me
@@ -413,7 +403,6 @@
             <button class="gal-tool is-share" type="button" data-share-favs>✉ Send Favorites</button>
             <button class="gal-tool" type="button" data-layout-toggle>⊞ Editorial</button>
             <button class="gal-tool" type="button" data-select-toggle>✓ Select</button>
-            <select class="gal-theme-select" data-theme-select aria-label="Gallery color theme">${themeOptionsHtml()}</select>
             <button class="gal-tool is-dl" type="button" data-open-dl>↓ Download</button>
           </div>
         </div>
@@ -547,10 +536,7 @@
       renderControls();
       renderGrid();
     });
-    const themeSel = body.querySelector("[data-theme-select]");
-    const initialTheme = loadSaved(g.slug).theme || g.theme || "darkroom";
-    applyTheme(body, initialTheme, null);
-    themeSel.addEventListener("change", () => applyTheme(body, themeSel.value, g.slug));
+    applyTheme(body, g.theme || "darkroom");
 
     // Wire lightbox
     body.querySelector("[data-lb-prev]").addEventListener("click", () => stepLightbox(-1));

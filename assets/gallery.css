@@ -310,20 +310,6 @@
   font-weight: 700;
 }
 .gal-tool.is-dl:hover { filter: brightness(1.08); }
-.gal-theme-select {
-  padding: 5px 8px;
-  border-radius: 3px;
-  border: 1px solid var(--gal-tool-bd, rgba(255, 255, 255, .16));
-  background: var(--gal-tool-bg, rgba(255, 255, 255, .06));
-  color: var(--gal-ink, #ece9d8);
-  font: 11px/1.2 var(--font-intro, "Departure Mono", monospace);
-  cursor: pointer;
-  max-width: 148px;
-}
-.gal-theme-select option, .gal-theme-select optgroup {
-  background: #1d1c1b;
-  color: #f4efe8;
-}
 
 /* ---------- Justified Row & Editorial Masonry Grid ---------- */
 .gal-grid-wrap {

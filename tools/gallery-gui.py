@@ -375,7 +375,7 @@ HTML = r"""<!doctype html>
         <input id="drive_folder" type="text" placeholder="https://drive.google.com/drive/folders/...">
       </div>
 
-      <label for="gallery_theme">Default viewer theme <span class="opt">(clients can also switch live)</span></label>
+      <label for="gallery_theme">Gallery viewer theme <span class="opt">(only you set this)</span></label>
       <select id="gallery_theme">
         <optgroup label="Dark (10)">
           <option value="darkroom" selected>Warm Darkroom (default)</option>
