@@ -62,6 +62,7 @@ url = "https://kev-bot.me"                # the site's main address, nothing aft
 share_image = ""                          # shown when a link to HOME is shared (wide, about 1200 × 630, works best); each page can have its own
 name = "Kevin Lee"                        # your name for search engines ("" = kev_bot)
 area = "Orange County, CA"                # the area you take bookings in, like "Orange County, CA" ("" = not said)
+cloudflare_analytics = "b855e325196647ea94dae02a20d9c20a"  # counts visits: the token in your Cloudflare Web Analytics snippet, not a secret ("" = off)
 
 
 # -----------------------------------------------------------------------------

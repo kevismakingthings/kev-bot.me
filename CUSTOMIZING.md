@@ -181,8 +181,8 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     computer. Every `popup_flip_s` seconds the big one and a random small one glitch (`popup_flip_ms`) and
     swap photos, instantly. Tap any of them to see it full size.
   - **inquiry form** (`inquiry_heading`, "book a shoot"; `""` = no form and no inquire button): name,
-    email, phone, kind of shoot (the dial's list, plus "something else"), date, where, and a message.
-    Name, email and message are required. `inquiry_intro` is an optional line above it, `inquiry_send` the
+    email, phone, kind of shoot (the dial's list, plus "something else"), date, where, a message, and how
+    they heard about you (optional: it tells you where bookings come from). Name, email and message are required. `inquiry_intro` is an optional line above it, `inquiry_send` the
     send button, `inquiry_thanks` what replaces the form once it's sent. It's sent without leaving the page;
     if sending fails, it says so (with your email) and keeps what was typed.
     **Where inquiries go: Netlify Forms.** Netlify picks the form up when it deploys (the form is called
@@ -190,6 +190,11 @@ Use a photo anywhere in `site.toml` by its file name in `originals/`, for exampl
     each one: Forms → Form notifications → Add notification → Email notification. If no "inquiry" form
     shows up there after a deploy, turn on form detection on that page and deploy again. A hidden trap
     field catches most spam bots.
+- **Visitor counts:** `cloudflare_analytics` in `[seo]` is the token from your Cloudflare Web Analytics
+  snippet; see the numbers in the Cloudflare dashboard under Web Analytics. The site is served by Netlify, so
+  Cloudflare's "automatic setup" can't count it: the build puts the snippet in the pages instead. Private
+  galleries and order-tracking pages are left out. Each visit counts once, for the page it started on (opening
+  another window from there isn't counted). `""` turns it off.
 - **Phone and email on the photos page:** `cta_phone` and `cta_email` (in the photos page's block, or the
   editor's **Contact details** group) show on the logo's left in the first section, tappable on phones.
   Leave either empty to hide it.

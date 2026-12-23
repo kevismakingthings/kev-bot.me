@@ -507,7 +507,11 @@ def read_site(data, images, notes):
         url = ""
     ref = se.get("share_image", "")
     s["seo"] = {"url": url, "share_image": images.photo(ref, "[seo] share_image") if ref else None,
-                "name": se.get("name", "").strip(), "area": se.get("area", "").strip()}
+                "name": se.get("name", "").strip(), "area": se.get("area", "").strip(),
+                "analytics": se.get("cloudflare_analytics", "").strip()}
+    if s["seo"]["analytics"] and not re.fullmatch(r"[0-9a-fA-F]{32}", s["seo"]["analytics"]):
+        notes.error('[seo]: "cloudflare_analytics" should be just the token in the Cloudflare snippet (32 letters and numbers).')
+        s["seo"]["analytics"] = ""
     se.finish()
 
     sp = Section(top.get("splash", {}, "table"), "[splash]", notes)
@@ -926,6 +930,16 @@ def settings_tag(site):
     return f'<script type="application/json" id="kb-settings">{text}</script>'
 
 
+def analytics_tag(site):
+    """Cloudflare Web Analytics' snippet. It has to be in the page: the site is served by Netlify, not
+    through Cloudflare, so Cloudflare can't add it by itself ("automatic setup"). Only for the public
+    pages: the private galleries and the shoot tracker have a client's name or code in their address. "spa": false = one view per visit: opening a page's
+    window also rewrites the address (HOME, then the page), which would count as extra views."""
+    token = site["seo"]["analytics"]
+    return ("\n  <script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+            f"data-cf-beacon='{{\"token\": \"{token}\", \"spa\": false}}'></script>") if token else ""
+
+
 # ---------------------------------------------------------------- search engines and link previews
 # What Google reads about each page (its description, its one true address, structured data
 # about who you are and what you offer) and what a shared link shows (the Open Graph tags:
@@ -1207,7 +1221,7 @@ def render_index(site, images, page=None, gallery=False):
   </div>
 
   {settings_tag(site)}
-  <script src="/assets/site.js" defer></script>
+  <script src="/assets/site.js" defer></script>{"" if gallery else analytics_tag(site)}
 </body>
 </html>
 '''
@@ -1481,6 +1495,7 @@ def inquiry_form(p):
     with an email to you for each one); site.js sends it without leaving the page."""
     kinds = [re.sub(r"\s+", " ", s["name"]).strip() for s in p["services"]] + ["something else"]
     opts = "".join(f'<option>{esc(k)}</option>' for k in kinds)
+    heard = "".join(f"<option>{x}</option>" for x in ("Instagram", "Google", "a friend or past client", "saw you at an event", "somewhere else"))
     intro = f'\n                <p>{inline(p["inquiry_intro"])}</p>' if p["inquiry_intro"].strip() else ""
     reach = p["cta_email"] or p["email"]
     # the pricing terms (pricing_notes): at the bottom of the form, under "good to know"
@@ -1528,6 +1543,7 @@ def inquiry_form(p):
                 {row("date", "date", '<input id="inq-date" name="date" type="date">')}
                 {row("where", "location", '<input id="inq-location" name="location" placeholder="city or venue">')}
                 <label class="xp-row xp-row-tall" for="inq-message"><span class="xp-label"><u>T</u>ell me about it: <b aria-hidden="true">*</b></span><textarea id="inq-message" name="message" rows="4" required placeholder="who, what you have in mind, how many hours…"></textarea></label>
+                <label class="xp-row xp-row-wide" for="inq-heard"><span class="xp-label"><u>H</u>ow did you hear about me?</span><select id="inq-heard" name="heard_from"><option value=""></option>{heard}</select></label>
               </fieldset>{notes}
               <p class="inquiry-error" hidden>That didn't go through. Try again, or email me at <a href="{mailto(reach, p["cta_subject"])}">{esc(reach)}</a>.</p>
               <div class="xp-buttons">

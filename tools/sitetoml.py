@@ -50,6 +50,8 @@ SECTIONS = [
           help="Search engines connect it with kev_bot, your Instagram accounts and the photos page."),
         F("area", "text", "Where you shoot", 'the area you take bookings in, like "Orange County, CA" ("" = not said)', "",
           help="Helps people searching for a photographer near them find the photos page."),
+        F("cloudflare_analytics", "text", "Visitor counts (Cloudflare)", 'counts visits: the token in your Cloudflare Web Analytics snippet, not a secret ("" = off)', "",
+          help="See the numbers in Cloudflare, under Web Analytics. Private galleries and order-tracking pages aren't counted."),
     ]},
     {"id": "splash", "view": "boot", "title": "Splash logo", "banner": "Boot screen: BIOS text, then the splash logo", "fields": [
         F("logo", "graphic", "Splash logo", "square works best; small pixel art (48-128px) draws pixel by pixel", "splash-logo.png"),
