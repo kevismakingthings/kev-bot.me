@@ -41,6 +41,7 @@ import json
 import os
 import re
 import secrets
+import ssl
 import sys
 import urllib.error
 import urllib.parse
@@ -79,12 +80,24 @@ def get_api(args) -> str:
     return (getattr(args, "api", None) or os.environ.get("KBSP_API_URL") or load_config().get("api") or DEFAULT_API).rstrip("/")
 
 
+def _ssl_context() -> ssl.SSLContext | None:
+    try:
+        import certifi
+    except ImportError:
+        return None
+    return ssl.create_default_context(cafile=certifi.where())
+
+
 def api_request(api: str, key: str, method: str, path: str, body: bytes | None = None, headers: dict | None = None) -> dict:
     url = f"{api}{path}"
-    hdrs = {"Authorization": f"Bearer {key}", **(headers or {})}
+    hdrs = {
+        "Authorization": f"Bearer {key}",
+        "User-Agent": "kbsp-publish-gallery/1.0",
+        **(headers or {}),
+    }
     req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=60, context=_ssl_context()) as resp:
             raw = resp.read().decode("utf-8")
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
