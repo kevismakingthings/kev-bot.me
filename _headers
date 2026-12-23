@@ -11,3 +11,6 @@
 /track/*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
+# Private photo galleries (kev-bot.me/shots/<slug>) are kept out of search by their own page,
+# shots/gallery.html (made by tools/build.py): a header here for /shots/* would also hide the
+# photos page, kev-bot.me/shots/, from search engines.

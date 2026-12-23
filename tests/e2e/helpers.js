@@ -33,7 +33,7 @@ const kind = testInfo => {
   };
 };
 
-// open the photos page (kbsp) at one of its sections and wait until it's there
+// open the photos page (/shots/) at one of its sections and wait until it's there
 async function openPhotos(page, section = "") {
   await page.goto("/#kbsp" + (section ? "/" + section : ""));
   await expect(page.locator(".sub-window.is-open")).toBeVisible({ timeout: 20_000 });
