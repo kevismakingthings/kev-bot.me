@@ -446,6 +446,18 @@ HTML = r"""<!doctype html>
   </div>
 </div>
 
+<div class="modal-bg" id="themeModal">
+  <div class="modal" style="max-width:420px">
+    <h3><span id="themeModalTitle">Change Theme</span><button type="button" id="closeTheme">Close</button></h3>
+    <label for="editGalleryTheme">Gallery viewer theme</label>
+    <select id="editGalleryTheme"></select>
+    <div id="themeErr" class="err"></div>
+    <div class="actions">
+      <button type="button" class="primary" id="saveThemeBtn">Save Theme</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = (id) => document.getElementById(id);
 
@@ -561,6 +573,7 @@ async function loadGalleries() {
             <a class="btn" href="${url}" target="_blank" rel="noopener">Open</a>
             <button type="button" onclick="copyText('${url}', this)">Copy Link</button>
             <button type="button" onclick="viewFavorites('${esc(g.slug)}')">Favorites</button>
+            <button type="button" onclick="openThemeModal('${esc(g.slug)}', '${esc(g.title || g.slug)}')">Theme</button>
             <button type="button" class="danger" onclick="deleteGallery('${esc(g.slug)}', '${esc(g.title || g.slug)}')">Delete</button>
           </div>
         </div>
@@ -615,6 +628,44 @@ async function deleteGallery(slug, title) {
     $('listErr').textContent = e.message;
   }
 }
+
+let editingThemeSlug = '';
+async function openThemeModal(slug, title) {
+  editingThemeSlug = slug;
+  $('themeModalTitle').textContent = `Theme — ${title}`;
+  $('themeErr').textContent = '';
+  const sel = $('editGalleryTheme');
+  if (!sel.innerHTML) sel.innerHTML = $('gallery_theme').innerHTML;
+  sel.value = 'darkroom';
+  $('themeModal').classList.add('open');
+  try {
+    const gal = await api(`/api/galleries/${encodeURIComponent(slug)}`);
+    sel.value = gal.theme || 'darkroom';
+  } catch (e) {
+    $('themeErr').textContent = e.message;
+  }
+}
+
+$('saveThemeBtn').addEventListener('click', async () => {
+  if (!editingThemeSlug) return;
+  $('themeErr').textContent = '';
+  $('saveThemeBtn').disabled = true;
+  try {
+    await api(`/api/galleries/${encodeURIComponent(editingThemeSlug)}/theme`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ theme: $('editGalleryTheme').value }),
+    });
+    $('themeModal').classList.remove('open');
+    loadGalleries();
+  } catch (e) {
+    $('themeErr').textContent = e.message;
+  } finally {
+    $('saveThemeBtn').disabled = false;
+  }
+});
+$('closeTheme').addEventListener('click', () => $('themeModal').classList.remove('open'));
+$('themeModal').addEventListener('click', (e) => { if (e.target === $('themeModal')) $('themeModal').classList.remove('open'); });
 
 document.querySelectorAll('input[name="drive_mode"]').forEach((r) => {
   r.addEventListener('change', () => {
@@ -781,10 +832,48 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": str(e)})
             return
 
+        if path.startswith("/api/galleries/") and not path.endswith("/favorites"):
+            slug = urllib.parse.unquote(path[len("/api/galleries/"):]).strip("/")
+            try:
+                api, key = _api_creds()
+                gal = _pg.api_request(api, key, "GET", f"/gallery/{slug}")
+                self._send_json(200, gal)
+            except Exception as e:
+                self._send_json(500, {"error": str(e)})
+            return
+
         self._send_json(404, {"error": "not found"})
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path.startswith("/api/galleries/") and parsed.path.endswith("/theme"):
+            slug = urllib.parse.unquote(parsed.path[len("/api/galleries/"):-len("/theme")]).strip("/")
+            try:
+                data = self._read_json()
+                theme = str(data.get("theme") or "").strip()
+                api, key = _api_creds()
+                gal = _pg.api_request(api, key, "GET", f"/gallery/{slug}")
+                manifest = {
+                    "title": gal.get("title", ""),
+                    "date": gal.get("date", ""),
+                    "location": gal.get("location", ""),
+                    "note": gal.get("note", ""),
+                    "cover_id": gal.get("cover_id", ""),
+                    "drive_folder_url": gal.get("drive_folder_url", ""),
+                    "expires_at": gal.get("expires_at", ""),
+                    "theme": theme,
+                    "scenes": gal.get("scenes") or [],
+                    "photos": gal.get("photos") or [],
+                }
+                _pg.api_request(
+                    api, key, "PUT", f"/gallery/{slug}",
+                    json.dumps(manifest).encode("utf-8"),
+                    {"Content-Type": "application/json"},
+                )
+                self._send_json(200, {"ok": True, "slug": slug, "theme": theme})
+            except Exception as e:
+                self._send_json(500, {"error": str(e)})
+            return
         if parsed.path == "/api/pick-folder":
             self._send_json(200, {"folder": _pick_folder_macos()})
             return
