@@ -10,7 +10,8 @@ photos and settings.
     python3 tools/build.py --check      only check whether the site matches site.toml
 
 What it writes:
-  - index.html, 404.html, _redirects, robots.txt, sitemap.xml, and one folder per page (about/, kbsp/, ...)
+  - index.html, 404.html, _redirects, robots.txt, sitemap.xml, and one folder per page (about/, shots/, ...)
+  - shots/gallery.html: what kev-bot.me/shots/<gallery> shows (the photos page, kept out of search)
   - web copies of the photos you use, made from your originals folder: resized,
     turned upright, converted to web colors, camera and location data removed
     (the same as tools/optimize-images.py). Phones automatically get smaller copies.
@@ -48,6 +49,11 @@ OPTIMIZER = ROOT / "tools" / "optimize-images.py"
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp", ".heic", ".heif"}
 GRAPHIC_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"}
 DEFAULT_LONG, COVER_LONG = 1800, 2400       # longest side of a photo's main web copy
+# Private photo galleries live at kev-bot.me/shots/<slug> (assets/gallery.js, the tracker API and
+# netlify/edge-functions/gallery-og.ts all use this address). Each one shows GALLERY_FILE: the photos
+# page with the gallery popped out on top, kept out of search results.
+GALLERY_DIR = "shots"
+GALLERY_FILE = f"/{GALLERY_DIR}/gallery.html"
 RESERVED = {"assets", "tools", "originals", "node_modules", "track", "cloudflare"}   # can't be page ids
 
 # Each file this writes carries this stamp; its code is a fingerprint of the
@@ -910,7 +916,8 @@ def settings_tag(site):
             "popup": t["popup"], "biosText": site["bios"], "background": site["background"],
             "icons": {p["id"]: p["icon"] for p in site["pages"]},
             "aliases": {old: p["id"] for p in site["pages"] for old in p["old_names"]},
-            "homeTitle": site["home"]["tab_title"]}
+            "homeTitle": site["home"]["tab_title"],
+            "galleryPage": next((p["id"] for p in site["pages"] if p["type"] == "photos"), "")}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f'<script type="application/json" id="kb-settings">{text}</script>'
 
@@ -919,14 +926,14 @@ def settings_tag(site):
 # What Google reads about each page (its description, its one true address, structured data
 # about who you are and what you offer) and what a shared link shows (the Open Graph tags:
 # Instagram, iMessage, Discord, Facebook, X and others draw their link previews from these).
-def seo_tags(site, title, desc, path, image=None, image_alt=""):
-    """<meta>/<link> tags for a page at path ("/" or "/kbsp/")."""
+def seo_tags(site, title, desc, path, image=None, image_alt="", canonical=True):
+    """<meta>/<link> tags for a page at path ("/" or "/shots/")."""
     base = site["seo"]["url"]
     image = image or site["seo"]["share_image"]
     tags = []
     if desc:
         tags.append(f'<meta name="description" content="{esc(desc)}">')
-    if base:
+    if base and canonical:
         tags.append(f'<link rel="canonical" href="{esc(base + path)}">')
     tags += ['<meta property="og:type" content="website">',
              f'<meta property="og:site_name" content="{esc(site["site_name"])}">',
@@ -1027,10 +1034,16 @@ def page_url(p):
     return f"/{p['id']}/"
 
 
-def page_seo(p, site):
-    """A page's search and link-preview tags, plus structured data on the photos page."""
+def page_seo(p, site, gallery=False):
+    """A page's search and link-preview tags, plus structured data on the photos page. With gallery:
+    a private gallery's page, which search engines must leave out (netlify/edge-functions/gallery-og.ts
+    puts the gallery's own title and cover photo in its link-preview tags)."""
     img = p["share_image"] or p.get("first_photo")
     alt = p["title"] if img else ""
+    if gallery:
+        return "\n  ".join(['<meta name="robots" content="noindex, nofollow">',
+                            '<meta name="referrer" content="no-referrer">',
+                            seo_tags(site, p["tab_title"], p["description"], page_url(p), img, alt, canonical=False)])
     tags = seo_tags(site, p["tab_title"], p["description"], page_url(p), img, alt)
     if p["type"] == "photos":
         ld = photos_ld(p, site)
@@ -1072,7 +1085,7 @@ def page_file_window(p):
     search engines read it here, and without JavaScript it's shown on its own."""
     body = LAZY_RE.sub('<img loading="lazy"', page_body(p))   # (hidden until then: no photo loads early)
     return f'''
-  <div class="window sub-window page-file" data-window="{p["id"]}" data-page-file="{p["id"]}">
+  <div class="window sub-window page-file" data-window="{p["id"]}" data-page-file="{p["id"]}" data-doc-title="{esc(p["tab_title"])}">
     <div class="titlebar"><span class="title">{esc(p["title"])}</span><a class="close" href="/" aria-label="Back home">{CLOSE_X}</a></div>
     <div class="win-body">
 {body}
@@ -1081,9 +1094,9 @@ def page_file_window(p):
 '''
 
 
-def render_index(site, images, page=None):
+def render_index(site, images, page=None, gallery=False):
     """HOME: the homepage, or (with page) a page's own file: HOME with that page's window opening
-    over it, at the page's own address (kev-bot.me/kbsp/), so search engines see each page."""
+    over it, at the page's own address (kev-bot.me/shots/), so search engines see each page."""
     h = site["home"]
     pages = "\n".join(
         f'              <li><span class="bullet" aria-hidden="true"></span><a href="/{p["id"]}/" data-page="{p["id"]}">{esc(p["label"])}</a></li>'
@@ -1120,7 +1133,7 @@ def render_index(site, images, page=None):
     typed = (f"'{html.escape(typed, quote=False)}'" if "'" not in typed else f'"{esc(typed)}"')
     heading = esc(h["heading"])
     if page:
-        tab_title, seo = page["tab_title"], page_seo(page, site)
+        tab_title, seo = page["tab_title"], page_seo(page, site, gallery)
         page_window = page_file_window(dict(page, email=site["email"]))
     else:
         shots = next((p for p in site["pages"] if p.get("first_photo")), None)   # no picture of its own: the first page photo
@@ -1365,7 +1378,7 @@ def page_content(p):
             </div>{popups}
           </div>'''))
     # the inquiry form is no longer a section: an XP-style dialog that pops up over the page
-    # (the ? icon, the "book a shoot" button with the prices, or a #kbsp/inquire link opens it)
+    # (the ? icon, the "book a shoot" button with the prices, or a /shots/#inquire link opens it)
     dialog = ("\n" + inquiry_form(p)) if form_on else ""
     if p["reviews"]:
         dialog += "\n" + review_dialog(p)
@@ -1554,8 +1567,8 @@ INFO_ICON = ('<svg class="inq-info" viewBox="0 0 32 32" aria-hidden="true"><circ
              '<circle cx="16" cy="9.5" r="2.1" fill="#fff"/><path d="M13 14h4.2v9H19v2h-6v-2h1.6v-7H13z" fill="#fff"/></svg>')
 
 
-def render_page(p, site, images):
-    return render_index(site, images, page=p)
+def render_page(p, site, images, gallery=False):
+    return render_index(site, images, page=p, gallery=gallery)
 
 
 def render_404(site, images):
@@ -1611,9 +1624,9 @@ def render_redirects(site):
               "# The shoot tracker: every kev-bot.me/track/<code>/ shows the one tracker page, which loads",
               "# that client's details from the tracker API.",
               "/track/*      /track/index.html   200",
-              "# Private photo galleries: kev-bot.me/shots/<slug> opens kev_bot's shots! with the gallery",
-              "# subwindow popped out on top.",
-              "/shots/*      /kbsp/index.html   200"]
+              "# Private photo galleries: kev-bot.me/shots/<slug> opens the photos page with the gallery",
+              "# subwindow popped out on top (kept out of search results).",
+              f"/{GALLERY_DIR}/*      {GALLERY_FILE}   200"]
     return "\n".join(lines) + "\n"
 
 
@@ -1754,6 +1767,9 @@ def build(check=False, force=False, quiet=False):
         files[ROOT / "sitemap.xml"] = render_sitemap(site)
     for p in site["pages"]:
         files[ROOT / p["id"] / "index.html"] = render_page(p, site, images)
+    shots = next((p for p in site["pages"] if p["type"] == "photos"), None)
+    if shots:
+        files[ROOT / GALLERY_FILE.lstrip("/")] = render_page(shots, site, images, gallery=True)
     files[ROOT / "track" / "index.html"] = render_track(site, images)
 
     changed, blocked = [], []
@@ -1888,7 +1904,7 @@ def site_server(port):
         def do_GET(self):
             raw_path = self.path.split("?", 1)[0]
             if re.match(r"^/shots/[a-zA-Z0-9][a-zA-Z0-9-]{2,63}/?$", raw_path):
-                self.path = "/kbsp/index.html"
+                self.path = GALLERY_FILE
             elif re.match(r"^/track/[^/]+/?$", raw_path):
                 self.path = "/track/index.html"
             super().do_GET()

@@ -1,11 +1,11 @@
-# This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 1fdd5160d536]
+# This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 9ff2d7dc0ad8]
 # Old addresses that still lead to a page (old_names in site.toml). Netlify + Cloudflare Pages read this.
-/photos        /kbsp/   301
-/photos/       /kbsp/   301
-/gallery        /kbsp/   301
-/gallery/       /kbsp/   301
-/shots        /kbsp/   301
-/shots/       /kbsp/   301
+/photos        /shots/   301
+/photos/       /shots/   301
+/gallery        /shots/   301
+/gallery/       /shots/   301
+/kbsp        /shots/   301
+/kbsp/       /shots/   301
 # The local tools (build script, site editor) aren't part of the published site.
 /tools/*      /404.html   404!
 # The tracker API's code: it runs on Cloudflare, not on this site.
@@ -13,6 +13,6 @@
 # The shoot tracker: every kev-bot.me/track/<code>/ shows the one tracker page, which loads
 # that client's details from the tracker API.
 /track/*      /track/index.html   200
-# Private photo galleries: kev-bot.me/shots/<slug> opens kev_bot's shots! with the gallery
-# subwindow popped out on top.
-/shots/*      /kbsp/index.html   200
+# Private photo galleries: kev-bot.me/shots/<slug> opens the photos page with the gallery
+# subwindow popped out on top (kept out of search results).
+/shots/*      /shots/gallery.html   200

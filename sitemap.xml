@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build d79342ec2d7b] -->
+<!-- This file is made by tools/build.py from site.toml. Edit site.toml instead: changes made here get replaced. [kb-build 2afd2725a263] -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://kev-bot.me/</loc></url>
-  <url><loc>https://kev-bot.me/kbsp/</loc></url>
+  <url><loc>https://kev-bot.me/shots/</loc></url>
   <url><loc>https://kev-bot.me/music/</loc></url>
   <url><loc>https://kev-bot.me/about/</loc></url>
 </urlset>

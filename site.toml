@@ -85,13 +85,13 @@ area = "Orange County, CA"                # the area you take bookings in, like 
 # -----------------------------------------------------------------------------
 
 [[pages]]
-id = "kbsp"
+id = "shots"
 label = "photos"
 title = "kev_bot's shots!"
 tab_title = "kev_bot's shots! · Orange County photographer"
 description = "Orange County wedding, proposal, event, portrait, headshot, pet and family photographer. See the work, prices and reviews, and book a shoot."  # what search engines and link previews show for this page
 icon = "camera"
-old_names = ["photos", "gallery", "shots"]
+old_names = ["photos", "gallery", "kbsp"]
 type = "photos"
 # Your logo: small, at the top left of the window while the page is open (click it: back to
 # the top). Its empty see-through border is cut off automatically. Without a logo

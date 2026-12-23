@@ -607,7 +607,7 @@ ul.tray-menu a:focus-visible { background: var(--select); color: #fff; outline: 
   color: #333;
 }
 
-/* A page's own file (kev-bot.me/kbsp/) holds that page's window too: site.js moves its content
+/* A page's own file (kev-bot.me/shots/) holds that page's window too: site.js moves its content
    into the real window, and search engines read it there. Without JavaScript it's shown on its own,
    in place of HOME. */
 html.js .page-file { display: none; }

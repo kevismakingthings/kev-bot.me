@@ -1,7 +1,7 @@
 // Every page opens without script errors, and deep links land on the right section.
 const { test, expect, openPhotos, current } = require("./helpers");
 
-for (const path of ["/", "/#about", "/#music", "/#kbsp", "/about/", "/music/", "/kbsp/", "/track/", "/404.html"]) {
+for (const path of ["/", "/#about", "/#music", "/#kbsp", "/about/", "/music/", "/shots/", "/track/", "/404.html"]) {
   test(`${path} loads without errors`, async ({ page }) => {
     const res = await page.goto(path);
     if (res) expect(res.status()).toBeLessThan(400);

@@ -59,7 +59,7 @@
       rings: 2.4,            // rings from the center to the corners
     },
     icons: {},               // title-bar icon per page id (site.toml: icon)
-    aliases: { photos: "kbsp", gallery: "kbsp" },   // old addresses -> page id (site.toml: old_names)
+    aliases: { photos: "shots", gallery: "shots", kbsp: "shots" },   // old addresses -> page id (site.toml: old_names)
   });
 
   // Defaults + the settings from site.toml. Groups (biosText, typing, background) merge
@@ -685,7 +685,7 @@
   const ICONS = Object.keys(SETTINGS.icons).length ? SETTINGS.icons : {
     about: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z" fill="#fff" stroke="#4a5f86"/><path d="M10 1.5v3h3" fill="#dfe6f2" stroke="#4a5f86"/><path d="M5 7.5h6M5 9.5h6M5 11.5h4" stroke="#3a6fd8"/></svg>',
     music: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 12.2V3.6L13 2v8.4" fill="none" stroke="#14306f" stroke-width="1.6"/><ellipse cx="3.9" cy="12.3" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/><ellipse cx="11.3" cy="10.6" rx="2.3" ry="1.8" fill="#ffd23f" stroke="#14306f"/></svg>',
-    kbsp: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>',
+    shots: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="#dfe3ea" stroke="#22314f"/><rect x="5" y="2.5" width="5" height="2.5" fill="#22314f"/><circle cx="8" cy="9" r="2.7" fill="#4a90e2" stroke="#22314f"/><circle cx="12.3" cy="6.6" r=".8" fill="#e24a4a"/></svg>',
     skate: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd23f" stroke="#6b4e00"/><circle cx="8" cy="8" r="2.5" fill="#fff" stroke="#6b4e00"/><circle cx="8" cy="8" r=".9" fill="#6b4e00"/></svg>',
     tinker: '<svg class="title-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.5.4.8 1 .8 1.6v.7h3.6v-.7c0-.6.3-1.2.8-1.6A4.5 4.5 0 0 0 8 1.5z" fill="#fff36b" stroke="#6b5800"/><path d="M6.2 13.4h3.6M6.7 14.9h2.6" stroke="#4d5873" stroke-width="1.2"/></svg>',
   };
@@ -693,7 +693,7 @@
   const CLOSE_X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
 
   function fetchPage(page) {
-    // This page's own file (kev-bot.me/kbsp/): its content is already here, so take it out of the
+    // This page's own file (kev-bot.me/shots/): its content is already here, so take it out of the
     // hidden copy (no element is in the document twice) instead of loading it again
     const here = !page.request && $(`[data-page-file="${page.id}"]`);
     if (here) {
@@ -701,7 +701,7 @@
       here.remove();
       if (content) {
         page.winTitle = (t && t.textContent.trim()) || page.title;
-        page.docTitle = document.title;
+        page.docTitle = here.dataset.docTitle || document.title;   // (a gallery's tab shows the gallery's name)
         page.request = Promise.resolve(content);
       }
     }
@@ -722,7 +722,8 @@
           // the page file's own title bar text and <title> name its window and the browser tab
           const t = doc.querySelector("[data-page-file] .titlebar .title");
           page.winTitle = (t && t.textContent.trim()) || page.title;
-          page.docTitle = (doc.title || "").trim();
+          const file = doc.querySelector("[data-page-file]");
+          page.docTitle = ((file && file.dataset.docTitle) || doc.title || "").trim();
           return content;
         })
         .catch(err => {
@@ -3234,7 +3235,7 @@
 
   /* ---------- the inquiry form (photos page) ----------
      An XP-style dialog over the page: the ? icon by the logo, "book a shoot…" with the prices, or
-     a #kbsp/inquire link opens it (a modal <dialog>: the page behind can't be used meanwhile).
+     a /shots/#inquire link opens it (a modal <dialog>: the page behind can't be used meanwhile).
      It's moved to the document's end so its clicks, drags and keys never reach the page's pager. */
   let inquiryDialog = null;
   function initInquiryDialog(dlg) {
@@ -3562,14 +3563,14 @@
       new ResizeObserver(() => { if (!anim && !drag && index) { y = index * H(); apply(); } }).observe(body);
     setIndex(0);
     apply();
-    if (page && page.wantSection) {             // a deep link (#kbsp/inquire) asked for a section
+    if (page && page.wantSection) {             // a deep link (/shots/#inquire) asked for a section
       const sec = page.wantSection;
       page.wantSection = null;
       goSection(page, sec);
     }
   }
 
-  // Show one of a page's sections at once (e.g. "inquire" for #kbsp/inquire). Before the page's
+  // Show one of a page's sections at once (e.g. "inquire" for /shots/#inquire). Before the page's
   // content has loaded, it is remembered and done once the pager is ready.
   function goSection(page, sec) {
     if (!page || !sec) return;
@@ -3645,19 +3646,20 @@
     return isFinite(n) ? (/ms$/.test(v) ? n : n * 1000) : fallback;
   }
 
-  /* ---------- history: each page has its own address (/kbsp/). Back button closes the window ---------- */
-  // Old links still work, e.g. /#photos and /#gallery open the photos page (#kbsp).
-  // A section: /kbsp/#inquire (the inquiry form), or the older /#kbsp/inquire.
-  // Private galleries: /shots/<slug> opens kbsp with the gallery subwindow popped out on top.
+  /* ---------- history: each page has its own address (/shots/). Back button closes the window ---------- */
+  // Old links still work, e.g. /kbsp/, /#photos and /#kbsp open the photos page (/shots/).
+  // A section: /shots/#inquire (the inquiry form), or the older /#kbsp/inquire.
+  // Private galleries: /shots/<slug> opens the photos page with the gallery subwindow popped out on top.
   const ALIASES = SETTINGS.aliases || {};
   const alias = id => Object.prototype.hasOwnProperty.call(ALIASES, id) ? ALIASES[id] : id;
+  const GALLERY_PAGE = SETTINGS.galleryPage || "shots";     // the photos page: galleries open over it
   const gallerySlug = () => {
     const m = location.pathname.match(/^\/shots\/([a-z0-9][a-z0-9-]{2,63})\/?$/i);
     return m ? m[1].toLowerCase() : "";
   };
   const galleryUrl = slug => "/shots/" + encodeURIComponent(slug) + location.search;
   const pathPage = () => {
-    if (gallerySlug() && PAGES.kbsp) return "kbsp";
+    if (gallerySlug() && PAGES[GALLERY_PAGE]) return GALLERY_PAGE;
     const m = location.pathname.match(/^\/([a-z0-9-]+)\/?$/);
     const id = m ? alias(m[1]) : "";
     return PAGES[id] ? id : "";
@@ -3690,10 +3692,10 @@
       if (!gal || gallerySlug() !== slug) return;
       gal.open(slug, {
         onClose() {
-          const kbsp = PAGES.kbsp;
-          if (current === "kbsp" && kbsp) {
-            document.title = kbsp.docTitle || `${kbsp.title} – kev_bot`;
-            history.replaceState({ page: "kbsp" }, "", pageUrl("kbsp"));
+          const photos = PAGES[GALLERY_PAGE];
+          if (current === GALLERY_PAGE && photos) {
+            document.title = photos.docTitle || `${photos.title} – kev_bot`;
+            history.replaceState({ page: GALLERY_PAGE }, "", pageUrl(GALLERY_PAGE));
           }
         },
       });
@@ -3733,7 +3735,7 @@
     if (!gSlug && window.KBSPGallery && window.KBSPGallery.isOpen) window.KBSPGallery.close(true);
     const [id, sec] = urlParts();
     if (PAGES[id]) {
-      if (!gSlug && (location.pathname !== "/" + id + "/" || location.hash)) history.replaceState(st, "", pageUrl(id));   // old #photos -> /kbsp/
+      if (!gSlug && (location.pathname !== "/" + id + "/" || location.hash)) history.replaceState(st, "", pageUrl(id));   // old #photos -> /shots/
       openPage(id);
       goSection(PAGES[id], sec);
       if (gSlug) openGalleryPopup(gSlug);
@@ -3820,7 +3822,7 @@
       : [];
     const loading = startLoading([...fonts, loadPhotoSizes(), ...Object.values(PAGES).map(fetchPage), prepareImages(homeWin)], 7000);
 
-    // A link straight to a page (kev-bot.me/kbsp, or /#kbsp): no BIOS or splash, and no HOME
+    // A link straight to a page (kev-bot.me/shots/, or /#kbsp): no BIOS or splash, and no HOME
     // entrance either; once it's loaded, that page's window opens (HOME waits behind it)
     const [deepId, deepSection] = urlParts();
     const deep = PAGES[deepId] ? deepId : "";
