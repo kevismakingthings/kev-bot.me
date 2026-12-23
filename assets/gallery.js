@@ -66,6 +66,32 @@
     s.setProperty("--gal-track", t.track);
     s.setProperty("--gal-thumb", t.thumb);
     s.setProperty("--gal-thumb-hover", t.thumbHover);
+
+    // Match the outer Windows XP Luna frame & titlebar to the active theme
+    const w = win ? win.style : null;
+    if (w) {
+      if (t.defaultBg) {
+        w.removeProperty("--frame");
+        w.removeProperty("--frame-edge");
+        w.removeProperty("--frame-inner");
+        w.removeProperty("--titlebar");
+        w.removeProperty("--title-shadow");
+        w.removeProperty("--gal-meta-bg");
+      } else {
+        const base = t.dark ? t.bar.replace(/rgba?\(([^)]+)\)/, (_, v) => `rgb(${v.split(",").slice(0, 3).join(",")})`) : t.accent;
+        const frame = t.dark ? `color-mix(in srgb, ${base} 78%, ${t.accent} 22%)` : `color-mix(in srgb, ${t.accent} 78%, #ffffff 22%)`;
+        const hi = `color-mix(in srgb, ${frame} 70%, #ffffff 30%)`;
+        const lo = `color-mix(in srgb, ${frame} 72%, #000000 28%)`;
+        const edge = `color-mix(in srgb, ${frame} 55%, #000000 45%)`;
+        const inner = `color-mix(in srgb, ${frame} 65%, #000000 35%)`;
+        w.setProperty("--frame", frame);
+        w.setProperty("--frame-edge", edge);
+        w.setProperty("--frame-inner", inner);
+        w.setProperty("--title-shadow", edge);
+        w.setProperty("--titlebar", `linear-gradient(180deg, ${hi} 0%, ${frame} 12%, ${frame} 84%, ${lo} 94%, ${edge} 100%)`);
+        w.setProperty("--gal-meta-bg", "rgba(0, 0, 0, .28)");
+      }
+    }
   }
 
   // Built-in example gallery (/shots/example) using photos already on kev-bot.me
