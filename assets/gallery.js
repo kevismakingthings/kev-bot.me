@@ -243,6 +243,64 @@
     } catch { /* private mode / quota */ }
   }
 
+  const VISITOR_KEY = "kbsp-gal-visitor-name";
+  function loadVisitorName() {
+    try { return (localStorage.getItem(VISITOR_KEY) || "").trim(); } catch { return ""; }
+  }
+  function saveVisitorName(name) {
+    try { localStorage.setItem(VISITOR_KEY, String(name || "").trim()); } catch { /* private mode */ }
+  }
+  function logVisit(gallery, name) {
+    if (!gallery || gallery.isExample || !name) return;
+    fetch(`${API_BASE}/gallery/${encodeURIComponent(gallery.slug)}/visitors`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }).catch(() => { /* best effort */ });
+  }
+
+  function renderVisitorGate() {
+    const g = state.gallery;
+    const body = win.querySelector("[data-gal-body]");
+    applyTheme(body, g.theme || "darkroom");
+    win.querySelector("[data-gal-title]").textContent = `kev_bot's shots! · ${g.title}`;
+    const metaBadge = win.querySelector("[data-gal-meta]");
+    metaBadge.textContent = `PRIVATE GALLERY · ${g.photos.length} PHOTOS`;
+    metaBadge.hidden = false;
+    document.title = `${g.title} · kev_bot's shots!`;
+
+    body.innerHTML = `
+      <div class="gal-state">
+        <div class="gal-state-card gal-gate-card">
+          <img src="/assets/img/kbsp_logo.png" alt="kev_bot's shots!">
+          <h2>${esc(g.title)}</h2>
+          <p>Enter your name to view this private gallery. Your device will remember it next time.</p>
+          <form class="gal-gate-form" data-gate-form>
+            <input type="text" data-gate-name maxlength="120" required autocomplete="name" placeholder="your name">
+            <button class="gal-pill primary" type="submit">Enter Gallery →</button>
+          </form>
+          <p class="gal-gate-err" data-gate-err hidden></p>
+        </div>
+      </div>`;
+
+    const form = body.querySelector("[data-gate-form]");
+    const input = body.querySelector("[data-gate-name]");
+    const err = body.querySelector("[data-gate-err]");
+    setTimeout(() => { try { input.focus(); } catch {} }, 120);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) {
+        err.textContent = "Please enter your name.";
+        err.hidden = false;
+        return;
+      }
+      saveVisitorName(name);
+      logVisit(g, name);
+      renderGallery();
+    });
+  }
+
   function photoUrl(gallery, photo, size = "web", dl = false) {
     if (gallery.isExample) return size === "thumb" ? photo.thumb : photo.web;
     const base = `${API_BASE}/gallery/${encodeURIComponent(gallery.slug)}/photo/${encodeURIComponent(photo.id)}?size=${size}`;
@@ -563,6 +621,9 @@
       renderGrid();
     });
     applyTheme(body, g.theme || "darkroom");
+    const savedVisitor = loadVisitorName();
+    const favNameInput = body.querySelector("#gal-fav-name");
+    if (favNameInput && !favNameInput.value && savedVisitor) favNameInput.value = savedVisitor;
 
     // Wire lightbox
     body.querySelector("[data-lb-prev]").addEventListener("click", () => stepLightbox(-1));
@@ -1052,7 +1113,13 @@
       // Keep only valid photo IDs in saved favorites
       const validIds = new Set((gallery.photos || []).map((p) => p.id));
       state.favs = new Set([...state.favs].filter((id) => validIds.has(id)));
-      renderGallery();
+      const savedName = loadVisitorName();
+      if (savedName || gallery.isExample) {
+        if (savedName) logVisit(gallery, savedName);
+        renderGallery();
+      } else {
+        renderVisitorGate();
+      }
     } catch (err) {
       if (!state || state.slug !== cleanSlug) return;
       renderError(err.message || "Couldn't load this gallery.");

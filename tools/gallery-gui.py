@@ -458,6 +458,13 @@ HTML = r"""<!doctype html>
   </div>
 </div>
 
+<div class="modal-bg" id="visModal">
+  <div class="modal" style="max-width:480px">
+    <h3><span id="visTitle">Visitors</span><button type="button" id="closeVis">Close</button></h3>
+    <div id="visBody"></div>
+  </div>
+</div>
+
 <script>
 const $ = (id) => document.getElementById(id);
 
@@ -566,13 +573,14 @@ async function loadGalleries() {
           <div class="g-top">
             <div>
               <div class="g-title">${esc(g.title || g.slug)}</div>
-              <div class="g-meta">${esc(g.slug)} · ${g.photo_count ?? 0} photos · ${g.favorites_count ?? 0} fav list${g.favorites_count === 1 ? '' : 's'}</div>
+              <div class="g-meta">${esc(g.slug)} · ${g.photo_count ?? 0} photos · ${g.favorites_count ?? 0} fav list${g.favorites_count === 1 ? '' : 's'} · ${g.visitors_count ?? 0} visit${g.visitors_count === 1 ? '' : 's'}</div>
             </div>
           </div>
           <div class="g-btns">
             <a class="btn" href="${url}" target="_blank" rel="noopener">Open</a>
             <button type="button" onclick="copyText('${url}', this)">Copy Link</button>
             <button type="button" onclick="viewFavorites('${esc(g.slug)}')">Favorites</button>
+            <button type="button" onclick="viewVisitors('${esc(g.slug)}', '${esc(g.title || g.slug)}')">Visitors</button>
             <button type="button" onclick="openThemeModal('${esc(g.slug)}', '${esc(g.title || g.slug)}')">Theme</button>
             <button type="button" class="danger" onclick="deleteGallery('${esc(g.slug)}', '${esc(g.title || g.slug)}')">Delete</button>
           </div>
@@ -666,6 +674,28 @@ $('saveThemeBtn').addEventListener('click', async () => {
 });
 $('closeTheme').addEventListener('click', () => $('themeModal').classList.remove('open'));
 $('themeModal').addEventListener('click', (e) => { if (e.target === $('themeModal')) $('themeModal').classList.remove('open'); });
+
+async function viewVisitors(slug, title) {
+  $('visTitle').textContent = `Visitors — ${title}`;
+  $('visBody').innerHTML = '<div class="empty">Loading…</div>';
+  $('visModal').classList.add('open');
+  try {
+    const data = await api(`/api/galleries/${encodeURIComponent(slug)}/visitors`);
+    const rows = data.visitors || [];
+    if (!rows.length) {
+      $('visBody').innerHTML = '<div class="empty">No visitors recorded yet.</div>';
+      return;
+    }
+    $('visBody').innerHTML = rows.map((v) => {
+      const when = v.created ? new Date(v.created).toLocaleString() : '';
+      return `<div class="fav"><div class="fav-head">${esc(v.name)} <span class="g-meta">${esc(when)}</span></div></div>`;
+    }).join('');
+  } catch (e) {
+    $('visBody').innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+$('closeVis').addEventListener('click', () => $('visModal').classList.remove('open'));
+$('visModal').addEventListener('click', (e) => { if (e.target === $('visModal')) $('visModal').classList.remove('open'); });
 
 document.querySelectorAll('input[name="drive_mode"]').forEach((r) => {
   r.addEventListener('change', () => {
@@ -828,6 +858,16 @@ class Handler(BaseHTTPRequestHandler):
                     s["names"] = [id_to_name.get(pid, pid) for pid in (s.get("photo_ids") or [])]
                     subs.append(s)
                 self._send_json(200, {"title": gal.get("title", slug), "submissions": subs})
+            except Exception as e:
+                self._send_json(500, {"error": str(e)})
+            return
+
+        if path.startswith("/api/galleries/") and path.endswith("/visitors"):
+            slug = urllib.parse.unquote(path[len("/api/galleries/"):-len("/visitors")]).strip("/")
+            try:
+                api, key = _api_creds()
+                res = _pg.api_request(api, key, "GET", f"/gallery/{slug}/visitors")
+                self._send_json(200, res)
             except Exception as e:
                 self._send_json(500, {"error": str(e)})
             return

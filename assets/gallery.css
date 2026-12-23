@@ -106,8 +106,9 @@
 .gal-state-card {
   max-width: 440px;
   padding: 26px 24px;
-  border: 1px solid rgba(255, 255, 255, .14);
-  background: rgba(18, 17, 18, .72);
+  border: 1px solid var(--gal-border, rgba(255, 255, 255, .14));
+  background: var(--gal-bar-bg, rgba(18, 17, 18, .72));
+  color: var(--gal-ink, #f4efe8);
   backdrop-filter: blur(10px);
   border-radius: 4px;
 }
@@ -115,7 +116,37 @@
 .gal-state-card h2 {
   margin: 0 0 8px;
   font: 400 32px/1 var(--font-pixel, "Jersey 10", sans-serif);
-  color: #fffaf3;
+  color: var(--gal-ink, #fffaf3);
+}
+.gal-gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gal-gate-form input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--gal-tool-bd, rgba(255, 255, 255, .24));
+  background: var(--gal-tool-bg, rgba(0, 0, 0, .28));
+  color: var(--gal-ink, #fffaf3);
+  font: 14px/1.2 var(--font-ui);
+  text-align: center;
+}
+.gal-gate-form input:focus {
+  outline: 2px solid var(--gal-accent, #809951);
+  outline-offset: 1px;
+}
+.gal-gate-form .gal-pill.primary {
+  justify-content: center;
+  background: var(--gal-accent, var(--face, #ece9d8));
+  color: var(--gal-accent-ink, #161616);
+  border-color: var(--gal-accent, #fff);
+}
+.gal-gate-err {
+  margin: 10px 0 0 !important;
+  color: #f87171;
+  font-size: 12px;
 }
 .gal-state-card p {
   margin: 0 0 16px;

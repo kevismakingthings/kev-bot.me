@@ -308,6 +308,32 @@ async function galleryFavorites(request, env, slug) {
   return fail(405, "method not allowed");
 }
 
+async function galleryVisitors(request, env, slug) {
+  if (!SLUG.test(slug)) return fail(404, "not found");
+  if (request.method === "POST") {
+    const row = await env.DB.prepare("SELECT slug FROM galleries WHERE slug = ?").bind(slug).first();
+    if (!row) return fail(404, "gallery not found");
+    let raw;
+    try { raw = await request.json(); } catch { return fail(400, "send JSON"); }
+    const name = raw && raw.name != null ? String(raw.name).trim() : "";
+    if (!name || name.length > 120) return fail(400, "please enter your name");
+    const created = new Date().toISOString();
+    const res = await env.DB.prepare(
+      "INSERT INTO gallery_visitors (slug, name, created) VALUES (?1, ?2, ?3)"
+    ).bind(slug, name, created).run();
+    const id = (res.meta && res.meta.last_row_id) || 0;
+    return json({ ok: true, id, name, created }, 201);
+  }
+  if (request.method === "GET") {
+    if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
+    const { results } = await env.DB.prepare(
+      "SELECT id, name, created FROM gallery_visitors WHERE slug = ? ORDER BY created DESC"
+    ).bind(slug).all();
+    return json({ slug, visitors: results || [] });
+  }
+  return fail(405, "method not allowed");
+}
+
 async function removeGalleryFiles(env, slug) {
   const bucket = galleryBucket(env);
   if (!bucket) return;
@@ -327,6 +353,9 @@ async function handleGallery(request, env, url) {
   const gf = url.pathname.match(/^\/gallery\/([^/]+)\/favorites\/?$/);
   if (gf) return galleryFavorites(request, env, gf[1].toLowerCase());
 
+  const gv = url.pathname.match(/^\/gallery\/([^/]+)\/visitors\/?$/);
+  if (gv) return galleryVisitors(request, env, gv[1].toLowerCase());
+
   const gm = url.pathname.match(/^\/gallery(?:\/([^/]+))?\/?$/);
   if (!gm) return fail(404, "not found");
   const slug = gm[1] ? gm[1].toLowerCase() : "";
@@ -336,7 +365,8 @@ async function handleGallery(request, env, url) {
     if (!(await authorized(request, env))) return fail(401, "missing or wrong key");
     const { results } = await env.DB.prepare(
       "SELECT g.slug, json_extract(g.data, '$.title') AS title, json_array_length(g.data, '$.photos') AS photo_count, " +
-      "(SELECT COUNT(*) FROM gallery_favorites f WHERE f.slug = g.slug) AS favorites_count, g.updated " +
+      "(SELECT COUNT(*) FROM gallery_favorites f WHERE f.slug = g.slug) AS favorites_count, " +
+      "(SELECT COUNT(*) FROM gallery_visitors v WHERE v.slug = g.slug) AS visitors_count, g.updated " +
       "FROM galleries g ORDER BY g.updated DESC"
     ).all();
     return json({ galleries: results || [] });
@@ -367,6 +397,7 @@ async function handleGallery(request, env, url) {
   if (request.method === "DELETE") {
     const r = await env.DB.prepare("DELETE FROM galleries WHERE slug = ?").bind(slug).run();
     await env.DB.prepare("DELETE FROM gallery_favorites WHERE slug = ?").bind(slug).run();
+    await env.DB.prepare("DELETE FROM gallery_visitors WHERE slug = ?").bind(slug).run();
     await removeGalleryFiles(env, slug);
     return json({ slug, deleted: (r.meta && r.meta.changes) > 0 });
   }

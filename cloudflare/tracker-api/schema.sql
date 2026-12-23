@@ -23,3 +23,12 @@ CREATE TABLE IF NOT EXISTS gallery_favorites (
   created   TEXT NOT NULL     -- ISO time
 );
 CREATE INDEX IF NOT EXISTS idx_gallery_favorites_slug ON gallery_favorites (slug);
+
+-- Visitor check-ins for private galleries (name entered before viewing).
+CREATE TABLE IF NOT EXISTS gallery_visitors (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug    TEXT NOT NULL,
+  name    TEXT NOT NULL,
+  created TEXT NOT NULL       -- ISO time
+);
+CREATE INDEX IF NOT EXISTS idx_gallery_visitors_slug ON gallery_visitors (slug, created);
