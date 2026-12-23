@@ -151,7 +151,7 @@
 .gal-state-card p {
   margin: 0 0 16px;
   font: 13px/1.6 var(--font-intro, "Departure Mono", monospace);
-  color: rgba(244, 239, 232, .78);
+  color: var(--gal-muted, rgba(244, 239, 232, .78));
 }
 
 /* ---------- Pic-Time-style Cover Hero ---------- */
@@ -454,15 +454,15 @@
 .gal-empty {
   padding: 56px 20px;
   text-align: center;
-  color: rgba(244, 239, 232, .68);
+  color: var(--gal-muted, rgba(244, 239, 232, .68));
   font: 13px/1.6 var(--font-intro, "Departure Mono", monospace);
 }
 
 .gal-footer {
   text-align: center;
   padding: 28px 20px 36px;
-  border-top: 1px solid rgba(255, 255, 255, .08);
-  color: rgba(244, 239, 232, .58);
+  border-top: 1px solid var(--gal-border, rgba(255, 255, 255, .08));
+  color: var(--gal-muted, rgba(244, 239, 232, .58));
   font: 12px/1.6 var(--font-intro, "Departure Mono", monospace);
 }
 .gal-footer img { height: 34px; width: auto; margin: 0 auto 8px; opacity: .78; }
@@ -504,6 +504,15 @@
   white-space: nowrap;
 }
 .gal-lb-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gal-lightbox .gal-tool:not(.is-dl):not(.is-active) {
+  color: #f4efe8;
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 255, 255, .2);
+}
+.gal-lightbox .gal-tool:not(.is-dl):not(.is-active):hover {
+  background: rgba(255, 255, 255, .18);
+  border-color: rgba(255, 255, 255, .38);
+}
 .gal-lb-stage {
   flex: 1;
   min-height: 0;
